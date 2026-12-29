@@ -75,6 +75,8 @@ export const layout = {
   supplies: 3481,
   paths: 128 * 256,
   noise: 3481,
+  priority: 1024,
+  patrol: 3 * 256,
 }
 
 export async function createGame(bytes, seed = 42, options = {}) {
@@ -93,7 +95,7 @@ export async function createGame(bytes, seed = 42, options = {}) {
     let offset = 0
     for (const [name, size] of Object.entries(layout)) {
       game[name] = game.raw.subarray(offset, offset + size)
-      if (['b', 'u', 'e', 'fx'].includes(name))
+      if (['b', 'u', 'e', 'fx', 'patrol'].includes(name))
         game[name + 'f'] = new Float32Array(mem, ptr + offset * 4, size)
       offset += size
     }

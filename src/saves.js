@@ -1,4 +1,4 @@
-import { layout, stat as R, troop } from './sim.js'
+import { layout, stat as R, troop, tile } from './sim.js'
 
 const key = 'lastlight:outpost:v2',
   original = 'lastlight:outpost:v1'
@@ -32,6 +32,8 @@ function lengths(s) {
     queue: layout.queue,
     supplies: layout.supplies,
     noise: layout.noise,
+    priority: s[17],
+    patrol: s[18] * 3,
   }
 }
 export function serialize(g) {
@@ -84,6 +86,14 @@ function validate(g, data) {
         a.every((x) => Number.isInteger(x) && (x | 0) === x),
     )
   }
+  requireValue(s[10] >= 0 && s[10] <= 4 && s[R.recipe] >= 0 && s[R.recipe] <= 2)
+  requireValue([0, 1, 2, R.steel, R.fuel, R.ammo, R.shells, R.rescued, 11, 12, 15].every((i) => s[i] >= 0))
+  requireValue(s[14] >= 0 && s[14] <= 700)
+  for (const { slot, reload } of [{ slot: 23, reload: g.mortar.reload }, ...g.support]) {
+    requireValue(
+      s[slot] >= 0 && s[slot] <= reload && Math.abs(s[slot + 1]) <= 29 && Math.abs(s[slot + 2]) <= 29,
+    )
+  }
   requireValue(data.noise.every((n) => n >= 0 && n <= 240))
   for (const slot of [R.jobs, R.jobs + 2]) {
     const p = s[slot] - 1,
@@ -98,43 +108,114 @@ function validate(g, data) {
   requireValue([7, 10, 0][s[R.mode]] === s[R.nights] && (!s[R.nights] || s[8] <= s[R.nights]))
   requireValue(s[13] === 0 && s.every((n, i) => i === 21 || Math.abs(n) < 1e9))
   requireValue(data.terrain.every((k) => k >= 0 && k <= 4) && data.supplies.every((k) => k >= 0 && k <= 4))
-  requireValue(
-    tech.every((k) => k === 0 || k === 1) &&
-      queue.every((id, i) =>
-        i % 4 === 3 ? id >= 0 && id < 2000 : id === 0 || Math.floor((id - 1) / 8) === Math.floor(i / 4),
-      ),
-  )
+  requireValue(tech.every((k) => k === 0 || k === 1))
+  const reserved = new Set()
+  for (let lane = 0; lane < 3; lane++) {
+    const base = 4 * lane
+    let empty = false
+    for (const id of queue.slice(base, base + 3)) {
+      if (!id) {
+        empty = true
+        continue
+      }
+      requireValue(!empty && Math.floor((id - 1) / 8) === lane && !tech[id] && !reserved.has(id))
+      reserved.add(id)
+    }
+    const progress = queue[base + 3]
+    requireValue(queue[base] ? progress >= 0 && progress < 20 * g.projects[queue[base]][0] : progress === 0)
+  }
   const positions = (a, stride, slots) => {
     const f = new Float32Array(Int32Array.from(a).buffer)
-    for (let i = 0; i < a.length; i += stride) for (const j of slots) requireValue(Math.abs(f[i + j]) <= 31)
+    for (let i = 0; i < a.length; i += stride) for (const j of slots) requireValue(Math.abs(f[i + j]) < 29.5)
+    return f
   }
-  positions(b, 7, [1, 2])
+  requireValue(data.priority.every((k) => k >= 0 && k <= 5))
+  positions(data.patrol, 3, [0, 1])
+  for (let i = 0; i < s[18]; i++) {
+    const on = data.patrol[i * 3 + 2]
+    requireValue(on === 0 || (on === 1 && roster[i * 5 + 3] > 0))
+  }
+  const bf = positions(b, 7, [1, 2])
   positions(data.u, 6, [0, 1, 4, 5])
-  positions(data.e, 7, [0, 1, 4, 5])
+  const ef = positions(data.e, 7, [0, 1, 4, 5])
+  // A mismatched footprint can make a wall impossible to hit or remove.
+  // Derive every occupied tile from the same dimensions used by the builder.
+  const expected = new Int32Array(layout.owner).fill(-1)
+  requireValue(b[3] > 0 && bf[1] === 0 && bf[2] === 0)
   for (let i = 0; i < b.length; i += 7) {
     const k = b[i]
     requireValue(
       k >= 0 && k < g.spec.length && !troop(k) && (i === 0) === (k === 0) && b[i + 5] >= 1 && b[i + 5] <= 3,
     )
-    requireValue(b[i + 4] === g.spec[k][5] * b[i + 5] && b[i + 3] <= b[i + 4])
-  }
-  requireValue(owner.every((id) => id === -1 || (id >= 0 && id < s[17] && b[id * 7 + 3] > 0)))
-  for (let i = 0; i < roster.length; i += 5) {
     requireValue(
-      troop(roster[i]) &&
+      b[i + 4] === g.spec[k][5] * b[i + 5] &&
+        b[i + 3] >= 0 &&
+        b[i + 3] <= b[i + 4] &&
+        b[i + 6] >= 0 &&
+        b[i + 6] <= 1000,
+    )
+    if (b[i + 3] === 0) continue
+    const size = g.spec[k][6],
+      x = bf[i + 1] - (size - 1) / 2,
+      z = bf[i + 2] - (size - 1) / 2
+    requireValue(
+      Number.isInteger(x) && Number.isInteger(z) && x >= -29 && z >= -29 && x + size <= 30 && z + size <= 30,
+    )
+    for (let dz = 0; dz < size; dz++)
+      for (let dx = 0; dx < size; dx++) {
+        const p = tile(x + dx, z + dz)
+        requireValue(expected[p] === -1 && data.terrain[p] === 0)
+        expected[p] = i / 7
+      }
+  }
+  requireValue(owner.every((id, p) => id === expected[p]))
+  for (let i = 0; i < roster.length; i += 5) {
+    const k = roster[i],
+      j = (i / 5) * 6
+    requireValue(
+      troop(k) &&
         roster[i + 1] >= 0 &&
         roster[i + 1] <= 4 &&
+        [0, 1].includes(roster[i + 2]) &&
         roster[i + 3] >= 0 &&
-        roster[i + 3] <= 3481,
+        roster[i + 3] <= 3481 &&
+        [0, 1].includes(roster[i + 4]) &&
+        data.u[j + 2] > 0 &&
+        data.u[j + 2] <= g.spec[k][5] &&
+        data.u[j + 3] >= 0 &&
+        data.u[j + 3] <= 1000,
     )
   }
-  for (let i = 0; i < data.e.length; i += 7) requireValue(data.e[i + 3] >= 0 && data.e[i + 3] < 4000)
+  for (let i = 0; i < data.e.length; i += 7) {
+    requireValue(
+      data.e[i + 2] > 0 &&
+        data.e[i + 2] <= 1000 &&
+        data.e[i + 3] >= 0 &&
+        data.e[i + 3] < 4000 &&
+        [0, 1].includes(data.e[i + 6]),
+    )
+    requireValue(Math.abs(ef[i + 4]) <= 1 && Math.abs(ef[i + 5]) <= 1)
+  }
 }
 export function restore(g, json) {
   const parsed = JSON.parse(json)
   const data = Array.isArray(parsed) ? migrate(parsed) : parsed
-  // Saves from the original regional build predate persistent noise.
-  if (data.version === 2 && data.noise === undefined) data.noise = Array(layout.noise).fill(0)
+  // Older campaigns used nearest targeting and one-way orders. Bound counts
+  // before allocating the new fields even if the imported header is malformed.
+  if (data.version === 2) {
+    const [sites, units] = [data.s?.[17], data.s?.[18]]
+    requireValue(
+      Number.isInteger(sites) &&
+        sites > 0 &&
+        sites <= 1024 &&
+        Number.isInteger(units) &&
+        units >= 0 &&
+        units <= 256,
+    )
+    if (data.noise === undefined) data.noise = Array(layout.noise).fill(0)
+    if (data.priority === undefined) data.priority = Array(sites).fill(0)
+    if (data.patrol === undefined) data.patrol = Array(units * 3).fill(0)
+  }
   validate(g, data)
   const s = data.s
   g.reset(s[21], { mode: s[R.mode], region: s[R.region], difficulty: s[R.difficulty] })

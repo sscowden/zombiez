@@ -452,6 +452,14 @@ export async function makeWorld(canvas, g) {
       gpu.draw(cell, a, y, w * side, h, dep, (k === 5 ? 0.89 : 1.04) + 0.038 * (tier - 1))
       hits.push({ id: i / 7, a, y, w, h, dep })
       buildingFX(k, a, y, w, h, t, i, building === i / 7)
+      if (g.priority[i / 7] === 5) {
+        const m = y - h * 0.46
+        c.fillStyle = '#121616df'
+        c.fillRect(a - 8, m - 6, 16, 12)
+        c.fillStyle = '#fdbe68'
+        c.fillRect(a - 4, m - 4, 3, 8)
+        c.fillRect(a + 1, m - 4, 3, 8)
+      }
     }
     const tick = s[15] + alpha
     const marked = aim && aim.until > performance.now()
@@ -485,6 +493,12 @@ export async function makeWorld(canvas, g) {
         1.29,
       )
       if ((chosen || marked) && goal) {
+        if (g.patrol[i * 3 + 2]) {
+          const [ax, ay] = project(g.patrolf[i * 3], g.patrolf[i * 3 + 1])
+          ellipse(c, ax, ay, Math.max(5, scale * 0.21), '#ffd080', true)
+          c.fillStyle = '#ffd080'
+          c.fillRect(ax - 1.4, ay - 1.4, 2.8, 2.8)
+        }
         // Preview actual waypoints so a route across a bridge is clear.
         c.save()
         c.strokeStyle = chosen ? '#97f7e4b0' : '#97f7e46e'

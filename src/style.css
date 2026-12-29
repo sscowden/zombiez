@@ -1784,3 +1784,74 @@ section.options {
   border-color: #b78a4b;
   background: #46331f;
 }
+
+#context .selected-art {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+#context .condition,
+#context .targeting {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#context .condition span {
+  font: 500 12px Barlow;
+  color: #becbc6;
+  white-space: nowrap;
+}
+#context .condition i {
+  height: 3px;
+  background: linear-gradient(to right, var(--color) var(--hp), #303b3d var(--hp));
+}
+#context .targeting small {
+  white-space: nowrap;
+  color: #c7ccca;
+}
+#context #priority {
+  color: #f2cc89;
+  font: 600 15px 'Barlow Condensed';
+  background: #161e20;
+  border: 1px solid #74745d;
+  padding: 4px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+#context #priority:focus-visible,
+#context [data-patrol][aria-pressed='true'] {
+  outline: 1px solid var(--gold);
+  color: var(--gold);
+}
+#context:has(.condition) {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px 10px;
+  column-gap: 7px;
+}
+#context:has(.condition) button {
+  padding: 6px 9px;
+}
+@media (max-width: 1070px) {
+  #context .selected-art {
+    display: none;
+  }
+  #context:has(.condition) button {
+    padding: 6px;
+  }
+}
+@media (max-width: 760px) {
+  #context:has(.condition) {
+    gap: 5px;
+    padding: 6px;
+  }
+  #context .condition span {
+    font-size: 11px;
+  }
+  #context .targeting small {
+    display: none;
+  }
+  #context #priority {
+    font-size: 13px;
+  }
+}

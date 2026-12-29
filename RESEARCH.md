@@ -36,9 +36,9 @@ I reviewed the [public trailer](https://deadswell.com/media/trailer.mp4), the fi
 | --- | --- |
 | Plan a perimeter before each assault | Pausable days, early warning by direction, radar, attack alerts and a final encirclement |
 | Choose how to build out a colony | 31 placeable structures and defenses, an existing command post, three levels for most buildings, a workforce, electricity, manufacturing and trade |
-| Choose complementary weapons | Eight mobile roles, stationary guns, arc and flame weapons, traps, a tracking light, armor, and six player-directed support tools |
+| Choose complementary weapons | Eight mobile roles, stationary guns, arc and flame weapons, traps, a tracking light, armor, six player-directed support tools and per-gun targeting priorities |
 | Prioritize production and research | 24 projects across three queues. Sites, power, steel, ammunition and fuel constrain the available choices |
-| Risk discovery while exploring | Dormant infected, loud impacts, quiet movement orders and loot markers with double recovery by scouts |
+| Risk discovery while exploring | Dormant infected, loud impacts, quiet movement orders, repeatable patrol routes and loot markers with double recovery by scouts |
 | Recognize danger inside the perimeter | Fallen residences spread infection. An infirmary limits the outbreak and treats troops |
 | Prepare for a changing landscape | Four original, seeded environments with crossings, heating, visibility, extraction and salvage differences |
 | Read a chaotic night battle | Directional searchlights, warnings, weapon-specific tracers and sound cues, previewed support patterns, blast marks and lighting |

@@ -75,7 +75,18 @@ priv fn gun_stat(g: Game, k: i32, key: i32) -> i32 {
     else { 0 }
 }
 
-priv fn pick_target(g: Game, head: [i32], links: [i32], x:f32, z:f32, radius:f32, id:u64) -> i32 {
+// Nearest, toughest, densest cell, runners, awake only and hold fire.
+// In the two specialist modes, distance breaks ties and supplies the fallback.
+priv fn target_order(mut g:Game, id:i32, mode:i32) -> i32 {
+    if id < 0 || id >= g.s[17] || mode < 0 || mode > 5 { return 1 }
+    let b = g.buildings[id.to_u64()]
+    if b.hp <= 0 || (gun_for(b.kind) == 15 && b.kind != 24) { return 1 }
+    g.priority[id.to_u64()] = mode
+    0
+}
+
+priv fn pick_target(g: Game, head: [i32], links: [i32], x:f32, z:f32, radius:f32, mode:i32, crowd:[i32]) -> i32 {
+    if mode == 5 { return -1 }
     let best: f32 = 10000.0
     let target: i32 = -1
     let center = pos(x,z)
@@ -88,8 +99,11 @@ priv fn pick_target(g: Game, head: [i32], links: [i32], x:f32, z:f32, radius:f32
             while j >= 0 {
                 let e = g.enemies[j.to_u64()]
                 let d = d2(x-e.x,z-e.z)
-                if e.hp > 0 && d < radius*radius {
-                    let score = if id == 8 { d-e.hp.to_f32()*120.0 } else { d }
+                if e.hp > 0 && d < radius*radius && (mode != 4 || e.awake == 1) {
+                    let rank = if mode == 1 { e.hp }
+                        else if mode == 2 { crowd[row*59+col] }
+                        else if mode == 3 && e.phase/1000 == 2 { 1i32 } else { 0i32 }
+                    let score = d-rank.to_f32()*120.0
                     if score < best { target = j; best = score }
                 }
                 j = links[j.to_u64()]
@@ -129,13 +143,13 @@ priv fn strike(mut g: Game, head:[i32], links:[i32], tx:f32, tz:f32, power:i32, 
     }
 }
 
-priv fn shoot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, k:i32, level:i32) -> i32 {
+priv fn shoot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, k:i32, level:i32, mode:i32, crowd:[i32]) -> i32 {
     let id = gun_for(k)
     let gun = GUN[id]
     if gun_offline(g,id) != 0 { return 6 }
     let incendiary = id == 6 || id == 10
     let r = gun_range(g,k,level).to_f32()/100.0
-    let target = pick_target(g,head,links,x,z,r,id)
+    let target = pick_target(g,head,links,x,z,r,if id == 8 { 1 } else { mode },crowd)
     if target < 0 { return 3 }
     let t = g.enemies[target.to_u64()]
     let delay = gun_delay(g,k,level)
@@ -155,9 +169,9 @@ priv fn shoot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, k:i32, level:i
     delay-1
 }
 
-priv fn spot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, level:i32) {
+priv fn spot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, level:i32, mode:i32, crowd:[i32]) {
     if g.s[GRID] < 0 { return }
-    let target = pick_target(g,head,links,x,z,6.2+level.to_f32()*0.6,1)
+    let target = pick_target(g,head,links,x,z,6.2+level.to_f32()*0.6,mode,crowd)
     if target < 0 { return }
     let t = g.enemies[target.to_u64()]
     emit(mut g,x,z,t.x,t.z,19)

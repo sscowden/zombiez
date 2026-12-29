@@ -1,3 +1,4 @@
+import { rebuilt } from './art.js'
 import { prefs, changeSetting } from './preferences.js'
 import { mountCatalog } from './handbook.js'
 import { radar } from './radar'
@@ -29,6 +30,7 @@ let paused = true,
   tool = 0,
   selected = -1,
   squad = false,
+  routePending = false,
   modal = '',
   timer,
   drag = null
@@ -136,9 +138,11 @@ function setTab(index) {
   }
 }
 function choose(k = 0, id = -1, rally = false) {
+  if (drag && k !== tool) clearDrag()
+  routePending = false
   tool = k
   selected = id
-  squad = rally
+  squad = rally && g.s[R.chosen] > 0
   if (!squad && g.s[R.chosen]) g.call(40, -2)
   tip.hidden = true
   canvas.style.cursor = tool || squad ? 'crosshair' : 'grab'
@@ -264,7 +268,11 @@ function update() {
     selected = -1
     highlight()
   }
-  if (squad && !s[R.chosen]) squad = false
+  if (squad && !s[R.chosen]) {
+    routePending = false
+    squad = false
+    canvas.style.cursor = 'grab'
+  }
   if (!$('#performance').hidden)
     $('#performance').textContent =
       Math.round(fps) +
@@ -291,6 +299,14 @@ function upgradeInfo() {
     cost(g, k, true),
   )
 }
+const priorities = [
+  ['Nearest', 'Engage the closest infected within range.'],
+  ['Toughest', 'Prioritize the highest remaining health.'],
+  ['Crowds', 'Aim at the most crowded tile. Useful for explosive weapons.'],
+  ['Runners', 'Intercept runners first, then the closest threat.'],
+  ['Awake only', 'Save ammunition and skip sleeping targets. Loud attacks can still wake others.'],
+  ['Hold fire', 'Stay silent until you change this order.'],
+]
 function refreshContext() {
   let html = ''
   if (selected >= 0) {
@@ -299,7 +315,16 @@ function refreshContext() {
       hp = g.b[j + 3],
       max = g.b[j + 4],
       level = g.b[j + 5]
-    html = `<strong>${names[k]} · Lv ${level}</strong><span>${hp} / ${max} HP</span>`
+    const weapon = g.weapon(k, level)
+    const stats = weapon
+      ? `${weapon.range} tiles · ${weapon.offline ? 'Offline' : weapon.damage + ' dmg · ' + weapon.delay / 20 + 's'}`
+      : k === 24
+        ? `${(6.2 + level * 0.6).toFixed(1)} tiles · Searchlight`
+        : ''
+    html = `<img class="selected-art" alt=""><div class="condition"><strong>${names[k]} · Lv ${level}</strong><span>${hp} / ${max} HP</span><i style="--hp:${Math.round((100 * hp) / max)}%;--color:${hp < max * 0.38 ? '#ff7552' : '#77d6b4'}"></i></div>`
+    if (stats) {
+      html += `<label class="targeting"><small>${stats}</small><select id="priority" aria-label="Target priority">${priorities.map(([name], n) => `<option value="${n}" ${n === g.priority[selected] ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`
+    }
     const link = {
       9: 'research',
       10: 'armory',
@@ -335,13 +360,38 @@ function refreshContext() {
         kind = g.roster[i * 5]
       }
     const details = kind >= 0 ? `<button data-open="catalog" title="Catalog [K]">${names[kind]}</button>` : ''
-    html = `<strong>${g.s[R.chosen]} selected</strong>${details}<span>Click ground to move</span><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
+    let patrolling = 0
+    for (let i = 0; i < g.s[18]; i++) if (g.roster[i * 5 + 2]) patrolling += g.patrol[i * 3 + 2]
+    const status = routePending
+      ? 'Choose patrol endpoint'
+      : patrolling
+        ? patrolling + ' on patrol'
+        : 'Click ground to move'
+    html = `<div class="condition"><strong>${g.s[R.chosen]} selected</strong><span>${status}</span></div>${details}<button data-patrol aria-pressed="${routePending}" title="Set a patrol route [P]">${routePending ? 'Cancel' : 'Patrol'}</button><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
   }
   context.hidden = !html
   if (html) html += '<button data-close aria-label="Deselect">✕</button>'
-  if (context.dataset.html !== html) {
+  if (document.activeElement?.id === 'priority' && +context.dataset.site === selected) return
+  if (context.dataset.html !== html || +context.dataset.site !== selected) {
+    context.dataset.site = selected
     context.innerHTML = html
     context.dataset.html = html
+    if (selected >= 0) {
+      const kind = g.b[selected * 7],
+        alt = g.b[selected * 7 + 5] > 1 ? rebuilt[kind] : null
+      context.querySelector('img').src = alt ? world.portrait(alt[0]) : world.pictures[kind]
+      const priority = $('#priority')
+      if (priority) {
+        priority.onchange = () => {
+          const n = Number(priority.value)
+          priority.blur()
+          if (action(62, selected, n)) notice(priorities[n][0] + ' · ' + priorities[n][1])
+        }
+        bindTip(priority, () =>
+          info('Target · ' + priorities[g.priority[selected]][0], priorities[g.priority[selected]][1]),
+        )
+      }
+    }
     const upgrade = context.querySelector('[data-action="9"]')
     if (upgrade) bindTip(upgrade, upgradeInfo)
   }
@@ -404,13 +454,16 @@ function selectAt(px, py, shift = false, right = false) {
     return
   }
   const unit = unitAt(px, py)
-  if (!right && unit >= 0 && (!squad || shift)) {
+  if (!right && !routePending && unit >= 0 && (!squad || shift)) {
     g.call(40, unit, +shift)
     choose(0, -1, true)
   } else if (squad) {
-    if (action(17, x, z)) {
+    if (action(routePending ? 63 : 17, x, z)) {
       world.mark(x, z)
-      if (!right) choose()
+      if (routePending) {
+        routePending = false
+        update()
+      } else if (!right) choose()
     }
   } else {
     const hit = world.hit(px, py),
@@ -433,18 +486,39 @@ function box() {
   })
   m.hidden = false
 }
+const touches = new Map()
+function gesture() {
+  if (touches.size !== 2) return null
+  const [[ax, ay], [bx, by]] = touches.values()
+  return { x: (ax + bx) / 2, y: (ay + by) / 2, span: Math.max(8, Math.hypot(ax - bx, ay - by)) }
+}
 function clearDrag() {
+  touches.clear()
   drag = null
   $('#marquee').hidden = true
 }
 canvas.onpointerdown = (e) => {
   if (modal) return
+  tip.hidden = true
   if (e.button === 2) {
+    clearDrag()
     if (squad) selectAt(e.clientX, e.clientY, false, true)
     else choose()
     return
   }
   canvas.setPointerCapture(e.pointerId)
+  const touch = e.pointerType === 'touch'
+  if (touch) {
+    touches.set(e.pointerId, [e.clientX, e.clientY])
+    if (touches.size > 1) {
+      // Neither release of a camera gesture should issue an order.
+      drag = null
+      cursor = null
+      $('#marquee').hidden = true
+      highlight()
+      return
+    }
+  }
   const wall = barrier(tool) && e.button === 0
   drag = {
     id: e.pointerId,
@@ -452,15 +526,27 @@ canvas.onpointerdown = (e) => {
     y: e.clientY,
     moved: e.button === 1,
     wall,
+    pending: wall && touch,
     box: e.shiftKey && !tool && e.button === 0,
   }
   if (wall) {
     drag.prev = tileUnder(e.clientX, e.clientY)
-    action(order(tool), ...drag.prev)
+    if (!drag.pending) action(order(tool), ...drag.prev)
   }
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointermove = (e) => {
+  if (touches.has(e.pointerId)) {
+    const before = gesture()
+    touches.set(e.pointerId, [e.clientX, e.clientY])
+    if (before) {
+      const after = gesture()
+      world.pan(before.x - after.x, before.y - after.y)
+      world.zoomBy(after.span / before.span, after.x, after.y)
+      return
+    }
+    if (!drag) return
+  }
   cursor = [e.clientX, e.clientY]
   if (drag && drag.id === e.pointerId) {
     const dx = drag.x - e.clientX,
@@ -472,6 +558,10 @@ canvas.onpointermove = (e) => {
         return
       }
       if (drag.wall) {
+        if (drag.pending) {
+          action(order(tool), ...drag.prev)
+          drag.pending = false
+        }
         let [x, z] = drag.prev
         const [a, b] = tileUnder(...cursor)
         while (x !== a || z !== b) {
@@ -488,6 +578,7 @@ canvas.onpointermove = (e) => {
   highlight()
 }
 canvas.onpointerup = (e) => {
+  touches.delete(e.pointerId)
   if (!drag || e.pointerId !== drag.id) return
   if (drag.box && drag.moved) {
     const r = $('#marquee').getBoundingClientRect()
@@ -497,10 +588,14 @@ canvas.onpointerup = (e) => {
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) g.call(40, i, 1)
     }
     choose(0, -1, true)
-  } else if (!drag.moved && !drag.wall) selectAt(e.clientX, e.clientY, e.shiftKey)
+  } else if (drag.pending) action(order(tool), ...drag.prev)
+  else if (!drag.moved && !drag.wall) selectAt(e.clientX, e.clientY, e.shiftKey)
   clearDrag()
 }
 canvas.onpointercancel = clearDrag
+canvas.onlostpointercapture = (e) => {
+  if (drag?.id === e.pointerId || touches.has(e.pointerId)) clearDrag()
+}
 canvas.onpointerleave = () => {
   cursor = null
   highlight()
@@ -559,7 +654,11 @@ context.onclick = (e) => {
   if (!btn) return
   tip.hidden = true
   if (btn.hasAttribute('data-close')) choose()
-  else if (btn.dataset.order) {
+  else if (btn.hasAttribute('data-patrol')) {
+    routePending = !routePending
+    refreshContext()
+  } else if (btn.dataset.order) {
+    if (btn.dataset.order === '43') routePending = false
     g.call(+btn.dataset.order, +btn.dataset.quiet || 0)
     update()
   } else if (btn.dataset.action) {
@@ -840,6 +939,7 @@ $('#import').onchange = async (e) => {
 
 window.onkeydown = (e) => {
   const k = e.key.toLowerCase()
+  if (e.target?.id === 'priority' && k !== 'escape') return
   if (modal) {
     if (k === 'escape' && modal !== 'end') {
       e.preventDefault()
@@ -857,12 +957,16 @@ window.onkeydown = (e) => {
   if (e.repeat) return
   keys.add(k)
   if (k === 'escape') {
-    if (tool || selected >= 0 || squad) choose()
+    if (routePending) {
+      routePending = false
+      refreshContext()
+    } else if (tool || selected >= 0 || squad) choose()
     else show('menu')
   }
   if (k === ' ') setPause(!paused)
   if (/^[1-8]$/.test(k)) buttons[+k - 1]?.click()
   if (k === 'r') $('#rally').click()
+  if (k === 'p' && squad) context.querySelector('[data-patrol]')?.click()
   for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
   const screen = { k: 'catalog', h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
   if (screen) show(screen)

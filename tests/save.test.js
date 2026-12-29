@@ -45,6 +45,21 @@ test('an invalid import cannot overwrite the current game', async () => {
     (a) => (a.u[0] = 0x7fc00000),
     (a) => (a.s[17] = 0),
     (a) => (a.queue[4] = 120),
+    (a) => a.queue.splice(0, 2, 1, 1),
+    (a) => (a.queue[1] = 2),
+    (a) => (a.queue[3] = 40),
+    (a) => (a.b[3] = 0),
+    (a) => (a.b[8] = a.b[1]),
+    (a) => (a.owner[a.owner.indexOf(2)] = -1),
+    (a) => (a.owner[0] = 1),
+    (a) => (a.roster[4] = -1),
+    (a) => (a.roster[2] = 5),
+    (a) => (a.u[2] = 0),
+    (a) => (a.e[6] = 66),
+    (a) => (a.s[10] = 12),
+    (a) => (a.s[R.recipe] = 77),
+    (a) => (a.s[66] = 31),
+    (a) => (a.s[23] = -5),
   ]) {
     const data = JSON.parse(original)
     breakIt(data)

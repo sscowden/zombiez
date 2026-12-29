@@ -18,6 +18,9 @@ pub struct Event { x: f32, z: f32, tx: f32, tz: f32, kind: i32 }
 pub struct Member { kind: i32, team: i32, selected: i32, goal: i32, quiet: i32 }
 
 @repr(C)
+@derive(Copy)
+pub struct Patrol { x:f32, z:f32, active:i32 }
+@repr(C)
 pub struct Game {
     s: [i32; 128]
     terrain: [i32; 3481]
@@ -34,6 +37,8 @@ pub struct Game {
     supplies: [i32; 3481]
     paths: [[i32;128];256]
     noise: [i32;3481]
+    priority:[i32;1024]
+    patrol:[Patrol;256]
 }
 
 priv fn tile(x: i32, z: i32) -> u64 { ((z + 29) * 59 + x + 29).to_u64() }
@@ -47,6 +52,7 @@ priv fn put(mut g: Game, k: u64, x: i32, z: i32) {
     let a = x.to_f32() + (s[6]-1).to_f32()*0.5
     let b = z.to_f32() + (s[6]-1).to_f32()*0.5
     if troop(k) {
+        g.patrol[g.s[18].to_u64()] = IDLE
         g.roster[g.s[18].to_u64()] = Member { kind:k.to_i32(), team:0, selected:0, goal:0, quiet:0 }
         g.guards[g.s[18].to_u64()] = Guard { x:a, z:b, hp:s[5], cd:0, tx:a, tz:b }
         g.s[18] += 1
@@ -60,6 +66,7 @@ priv fn put(mut g: Game, k: u64, x: i32, z: i32) {
             g.owner[tile(x+i.to_i32(),z+j.to_i32())] = id
         }
     }
+    g.priority[id.to_u64()] = 0
     g.buildings[id.to_u64()] = Building { kind:k.to_i32(), x:a, z:b, hp:s[5], max_hp:s[5], level:1, cd:0 }
     if id == g.s[17] { g.s[17] += 1 }
     g.s[20] = 1
@@ -144,6 +151,7 @@ priv fn spawn(mut g: Game, x: f32, z: f32, phase: i32, awake: i32) {
 
 priv fn wave(mut g: Game, size: i32, flank: i32) {
     let rng = std.rand.seeded((g.s[21]+g.s[8]).to_u64())
+    let open = exterior(g)
     for i in 0..size.to_u64() {
         let side = if flank == 4 { (i%4).to_i32() } else { flank }
         // Retry blocked arrivals across the front. A central fallback
@@ -158,7 +166,8 @@ priv fn wave(mut g: Game, size: i32, flank: i32) {
             let a = (u+v)*0.70710678
             let b = (v-u)*0.70710678
             if !ground(g,pos(a,b)) { continue }
-            spawn(mut g,a,b,phase,1)
+            if open[pos(a,b)] == 1 { spawn(mut g,a,b,phase,1) }
+            else { arrive(mut g,side,phase) }
             break
         }
     }
@@ -225,6 +234,8 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     }
     else if command == 46 { return gun_range(g,x,z) }
     else if command == 61 { return gun_stat(g,x,z) }
+    else if command == 62 { return target_order(mut g,x,z) }
+    else if command == 63 { return patrol_order(mut g,x,z) }
     else if command >= 50 && command <= 53 { return call_in(mut g,(command-50).to_u64(),x,z) }
     else if command == 54 { return SUPPORT[x.to_u64()][z.to_u64()] }
     else if command == 55 { return available(g,x.to_u64()) }
@@ -256,7 +267,7 @@ priv fn blank() -> Game {
         buildings: [Building { kind:0,x:0.0,z:0.0,hp:0,max_hp:0,level:1,cd:0 }; 1024],
         guards: [Guard { x:0.0,z:0.0,hp:0,cd:0,tx:0.0,tz:0.0 }; 256],
         enemies: [Zombie { x:0.0,z:0.0,hp:0,phase:0,vx:0.0,vz:0.0,awake:0 }; 24576],
-        walk: [-1; 3481],
+        walk: [-1; 3481], priority:[0;1024], patrol:[IDLE;256],
         events: [Event { x:0.0,z:0.0,tx:0.0,tz:0.0,kind:0 }; 1024]
     }
 }

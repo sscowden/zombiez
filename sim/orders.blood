@@ -1,5 +1,7 @@
 namespace lastlight;
 
+priv const IDLE:Patrol = Patrol { x:0.0,z:0.0,active:0 }
+
 // Stored orders belong to individual people, not to the current selection.
 // The per-order breadth-first search is copied into short, private paths.
 // Paths are transient and rebuilt from the saved destination on load.
@@ -108,9 +110,25 @@ priv fn rally(mut g: Game, x: i32, z: i32) -> i32 {
         let dz: f32 = if team_size <= 2 { 0.0 } else if j%4 < 2 { -0.27 } else { 0.27 }
         g.guards[i].tx = (cell%59-29).to_f32()+dx
         g.guards[i].tz = (cell/59-29).to_f32()+dz
+        g.patrol[i] = IDLE
         g.roster[i].goal = cell+1
         plan_path(mut g,i)
         j += 1
+    }
+    0
+}
+
+// Each guard keeps the opposite end of its route, including the exact
+// formation offset. A rejected patrol leaves the previous orders untouched.
+priv fn patrol_order(mut g: Game, x: i32, z: i32) -> i32 {
+    if g.s[CHOSEN] <= 0 { return 10 }
+    let result = rally(mut g,x,z)
+    if result != 0 { return result }
+    for i in 0..g.s[18].to_u64() {
+        let u = g.guards[i]
+        if g.roster[i].selected == 1 && d2(u.tx-u.x,u.tz-u.z) >= 0.25 {
+            g.patrol[i] = Patrol { x:u.x,z:u.z,active:1 }
+        }
     }
     0
 }
@@ -135,6 +153,7 @@ priv fn command_squad(mut g: Game, cmd: i32, id: i32, modifier: i32) -> i32 {
             u.selected = if u.team == id { 1 } else { 0 }
         } else if cmd == 43 && u.selected == 1 {
             u.goal = 0
+            g.patrol[i] = IDLE
             g.guards[i].tx = g.guards[i].x
             g.guards[i].tz = g.guards[i].z
         } else if cmd == 44 && u.selected == 1 { u.quiet = if id == 1 { 1 } else { 0 } }
@@ -155,7 +174,7 @@ priv fn move_member(mut g: Game, i: u64) {
     // If a long route consumed all 126 waypoints, plan its next segment.
     if next < 0 && p.to_i32()+1 != m.goal {
         plan_path(mut g,i)
-        if g.paths[i][1] == 0 { g.roster[i].goal = 0 }
+        if g.paths[i][1] == 0 { g.roster[i].goal = 0; g.patrol[i] = IDLE }
         return
     }
     let tx = u.tx
@@ -166,7 +185,16 @@ priv fn move_member(mut g: Game, i: u64) {
     }
     let d = std.f32.sqrt(d2(tx-u.x,tz-u.z))
     if d < 0.055 {
-        if next < 0 || next+1 == m.goal { g.roster[i].goal = 0 }
+        if next < 0 || next+1 == m.goal {
+            let reverse = g.patrol[i]
+            if reverse.active == 1 {
+                g.patrol[i] = Patrol { x:u.tx,z:u.tz,active:1 }
+                g.guards[i].tx = reverse.x
+                g.guards[i].tz = reverse.z
+                g.roster[i].goal = pos(reverse.x,reverse.z).to_i32()+1
+                plan_path(mut g,i)
+            } else { g.roster[i].goal = 0 }
+        }
         return
     }
     let speed: f32 = if m.kind == 34 { 0.135 } else if m.kind == 31 || m.kind == 33 { 0.072 } else { 0.09 }
