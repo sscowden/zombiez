@@ -4,7 +4,7 @@ A single-player zombie colony survival RTS for a modern WebGL 2 browser. The sim
 
 ## Play
 
-Open **Lastlight.html** in Chrome or another modern WebGL 2 browser. The single-file build includes the art, fonts, JavaScript and WASM. It works offline. From a source checkout, run `npm ci` and `npm run dev` to serve the game with the prebuilt module. Use Node 22.12+ or 24.
+Open **Lastlight.html** in Chrome or another modern WebGL 2 browser. The single-file build includes the art, audio, fonts, JavaScript and WASM. It works offline. From a source checkout, run `npm ci` and `npm run dev` to serve the game with the prebuilt module. Use Node 22.12+ or 24.
 
 Protect the radio bunker for seven nights. Start paused, cover the eastern approach with a tower and close the breaks in the perimeter. Farms provide food, shelters add workers and gold, and production buildings provide timber and stone. Income arrives every five seconds. Guns wake nearby infected. A destroyed shelter releases more of them inside the perimeter.
 
@@ -22,6 +22,8 @@ Protect the radio bunker for seven nights. Start paused, cover the eastern appro
 | Call horde | Skip the remaining daylight and its potential income |
 
 Watchtowers sweep the approaches and point their lights at targets when firing. Aim the mortar a little ahead of an advancing group. The three reticles show where the shells will land after 1.0, 1.4 and 1.8 game seconds. Each impact moves closer to the bunker. You can queue a salvo while paused or save while shells are in flight.
+
+Sound starts after your first click or keypress. The forest ambience, horde and mortar effects were created with OpenAI Sound and mixed with synthesized effects. The horde gets louder as awake infected move closer to the camera. Headphones help you hear which side they are approaching from. Use the speaker button to mute all audio.
 
 The game saves locally at dawn and when the tab becomes hidden. The menu also saves and loads one slot. A browser may isolate saves by file path or site origin. Local storage must be enabled for persistence. A new colony replaces the saved slot.
 

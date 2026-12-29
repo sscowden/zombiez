@@ -12,6 +12,10 @@ for (const name of ['outpost', 'infected', 'woods', 'soil']) {
   const path = 'art/' + name + '.png'
   files['/' + path] = uri(path, 'image/png')
 }
+for (const name of ['wood', 'horde', 'impact', 'launch']) {
+  const path = 'audio/' + name + '.mp3'
+  files['/' + path] = uri(path, 'audio/mpeg')
+}
 const page = readFileSync('index.html', 'utf8')
   .replaceAll('/mark.svg', uri('mark.svg', 'image/svg+xml'))
   .replace(

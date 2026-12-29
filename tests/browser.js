@@ -6,6 +6,29 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  // Tap the output without changing playback. Verify that the portable build
+  // actually decodes, starts and mutes its embedded tracks in Chrome.
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect,
+      start = AudioBufferSourceNode.prototype.start
+    window.clips = []
+    AudioNode.prototype.connect = function (target, ...rest) {
+      if (target === this.context.destination) {
+        const meter = this.context.createAnalyser()
+        connect.call(this, meter)
+        window.peak = () => {
+          const samples = new Float32Array(meter.fftSize)
+          meter.getFloatTimeDomainData(samples)
+          return Math.max(...samples.map(Math.abs))
+        }
+      }
+      return connect.call(this, target, ...rest)
+    }
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.numberOfChannels === 2) window.clips.push(Math.round(this.buffer.duration * 10))
+      return start.apply(this, args)
+    }
+  })
   const errors = []
   page.on('pageerror', (e) => {
     errors.push(e)
@@ -35,6 +58,14 @@ try {
   await press('r')
   await page.mouse.click(820, 544, { button: 'right' })
   assert.equal(await page.locator('#context').isVisible(), false)
+  await page.waitForFunction(() => clips.includes(225) && clips.includes(155) && peak() > 0.0001, null, {
+    timeout: 4000,
+  })
+  await click('#sound')
+  await page.waitForTimeout(270)
+  assert.ok(await page.evaluate(() => peak() < 0.00001))
+  await click('#sound')
+  await page.waitForFunction(() => peak() > 0.0001, null, { timeout: 2000 })
   await click('#start')
   await click('[data-speed="3"]')
   await click('#skip')
@@ -54,6 +85,7 @@ try {
   await click('[data-speed="1"]')
   await page.waitForTimeout(470)
   await press('Space')
+  assert.ok(await page.evaluate(() => clips.includes(10)), 'generated mortar launch')
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/flight.png' })
   await click('#menu')
   await click('[data-option="save"]')
@@ -68,6 +100,11 @@ try {
   await page.waitForTimeout(950)
   await press('Space')
   assert.ok(parseInt(await text('#mortar em')) < 20)
+  assert.equal(
+    await page.evaluate(() => clips.filter((n) => n === 24).length),
+    3,
+    'generated impacts after reload',
+  )
   await click('#guide')
   await press('Escape')
   await click('#menu')

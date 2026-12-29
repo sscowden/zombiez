@@ -130,7 +130,7 @@ export function initHUD(g, world) {
    <div id="title"><img src="${document.querySelector('link[rel=icon]').href}" alt="">LASTLIGHT</div>
    <div id="stock">${resources.map((r, i) => '<div class="resource" data-id="' + i + '">' + art[i] + '<div><b></b><small>' + r + '</small></div></div>').join('')}</div>
    <div id="time"><button id="pause" title="Pause or resume [Space]"></button>${[1, 2, 3].map((n) => '<button data-speed="' + n + '">' + n + '×</button>').join('')}</div>
-   <nav><button id="guide" title="Field manual [H]">${icon('book-open')}</button><button id="sound" title="Toggle sound effects">${icon('volume-2')}</button><button id="menu" title="Game menu [Esc]">${icon('settings')}</button></nav>
+   <nav><button id="guide" title="Field manual [H]">${icon('book-open')}</button><button id="sound" title="Mute sound" aria-label="Sound" aria-pressed="true">${icon('volume-2')}</button><button id="menu" title="Game menu [Esc]">${icon('settings')}</button></nav>
  </header>
  <div id="day" class="panel">
    <div class="row"><span id="phase"></span><b>DAY <span id="dayNum">01</span></b><small>/ 07</small><strong id="clock"></strong></div>

@@ -1,5 +1,5 @@
 import { radar } from './radar'
-import { enable, sound, toggle } from './sound'
+import { ambience, enable, sound, toggle } from './sound'
 import './style.css'
 import { createGame, tile } from './sim.js'
 import { makeWorld } from './world.js'
@@ -96,6 +96,7 @@ function setPause(state) {
 function update() {
   const s = g.s,
     day = s[9] > 0
+  ambience(g, world.view, paused || modal)
   res.forEach((el, i) => {
     const val = s[i] + (i < 3 ? '<i>+' + s[5 + i] + '</i>' : '')
     if (el.querySelector('b').innerHTML !== String(val)) el.querySelector('b').innerHTML = val
@@ -350,7 +351,10 @@ bindTip($('#rally'), () =>
   info('Squad', 'Select all rangers to order them to a new position. Rangers shoot automatically.'),
 )
 $('#sound').onclick = () => {
-  $('#sound').innerHTML = icon(toggle() ? 'volume-2' : 'volume-x')
+  const on = toggle()
+  $('#sound').innerHTML = icon(on ? 'volume-2' : 'volume-x')
+  $('#sound').title = on ? 'Mute sound' : 'Enable sound'
+  $('#sound').setAttribute('aria-pressed', String(on))
   paint()
   sound('click')
 }
@@ -553,8 +557,10 @@ function frame(now) {
 
       for (let j = 0; j < g.s[19] * 5; j += 5) {
         const kind = g.fx[j + 4]
-        if (kind === 5) sound('launch')
-        if (kind === 6) sound('impact')
+        if (kind === 5 || kind === 6) {
+          const [x] = world.project(g.fxf[j], g.fxf[j + 1])
+          sound(kind === 5 ? 'launch' : 'impact', (x * 2) / innerWidth - 1)
+        }
         if (kind === 0 || kind === 1 || kind === 4) sound(kind === 1 ? 'tower' : 'shot')
         if (kind === 3) {
           world.refresh()
