@@ -1,3 +1,4 @@
+import { mountArchive, checkpoint, download } from './archive.js'
 import { scenarios, openScenario } from './scenarios.js'
 import { supportProfile } from './records.js'
 import { surveyed } from './visibility.js'
@@ -794,10 +795,12 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-open]')
   if (btn && !modal) show(btn.dataset.open)
 })
-function save(manual = false) {
-  if (stress || g.s[13] || (mission && !manual)) return
+function save(dawn = false) {
+  if (stress || g.s[13] || mission) return
+  const json = serialize(g)
+  if (dawn) checkpoint(json).catch(() => notice('Dawn backup unavailable · Use Export save'))
   try {
-    writeSave(g)
+    writeSave(json)
     return true
   } catch {
     notice('Local save unavailable · Export from the menu')
@@ -875,6 +878,7 @@ function show(mode, message = '', featured) {
   if (mode) {
     section.className = 'panel ' + mode
     section.innerHTML = panel(mode, g, world, stress, mission, !!previousColony)
+    if (mode === 'archive') mountArchive(section.querySelector('#saved-slots'), g, restart)
     if (mode === 'catalog')
       mountCatalog(
         section.querySelector('#library'),
@@ -986,7 +990,7 @@ dialog.onclick = (e) => {
   if (opt === 'retry' && mission) return takeCommand(mission)
   if (opt === 'save') {
     show('')
-    if (save(true)) notice('Colony saved locally')
+    if (save()) notice('Colony saved locally')
   } else if (opt === 'load') loadLast()
   else if (opt === 'new') restart()
   else if (opt === 'retry')
@@ -998,11 +1002,7 @@ dialog.onclick = (e) => {
     show('')
     if (action(34, 1, 0)) notice('Repairs complete')
   } else if (opt === 'export') {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([serialize(g)], { type: 'application/json' }))
-    a.download = 'lastlight-' + g.seed + '-day-' + g.s[8] + '.json'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    download(serialize(g), g.seed, g.s[8])
   } else if (opt === 'import') $('#import').click()
   else if (opt === 'close') show('')
   else if (opt) show(opt)
@@ -1203,7 +1203,7 @@ function frame(now) {
         dispatch(['east', 'south', 'west', 'north', 'all'][g.s[10]])
       } else if (day !== g.s[8]) {
         notice('Night survived · Day ' + g.s[8])
-        save()
+        save(true)
       }
       if (stocked && g.s[R.ammo] < 35) dispatch('ammo')
       if (tool) highlight()

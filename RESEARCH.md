@@ -42,7 +42,7 @@ I reviewed the [public trailer](https://deadswell.com/media/trailer.mp4), the fi
 | Recognize danger inside the perimeter | Fallen residences spread infection. An infirmary limits the outbreak and treats troops |
 | Prepare for a changing landscape | Four original, seeded environments with crossings, heating, visibility, extraction and salvage differences |
 | Read a chaotic night battle | Directional searchlights, captioned radio warnings, weapon-specific tracers and sound cues, numbered support patterns with a live count of visible targets, blast marks and lighting |
-| Continue between sessions | Local autosave, manual save and portable JSON. Three run types and three difficulty settings |
+| Continue between sessions | An automatic quicksave, dawn recovery, three local slots, portable JSON and four playable scenarios. Three run types and three difficulty settings |
 
 The public materials establish visible feature categories. They do not disclose the complete commercial catalog, internal combat formulas, model pipeline, source code, rendering API, hardware or game performance. This review did not inspect the private build. Lastlight has independent art, layouts, unit roles, map generation, difficulty curves and scoring. Its fixed isometric camera uses illustrated sprites. Its browser release does not include a desktop wrapper.
 

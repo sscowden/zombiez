@@ -39,7 +39,7 @@ Press **O** or select **Scenarios** to take over a colony at a particular moment
 | Across the ice | Reinforce the western crossing in Frostline before the sixth night. Remember the heating load. | `#ice` |
 | Dust front | Take command during the eighth siege in Cinder Basin with gun range limited by dust. | `#dust` |
 
-Scenario autosaving is off. **Esc → Back to campaign** restores the colony you left, including unsaved orders, while this tab stays open. You can export a scenario as JSON and import it later as a regular campaign. To open a scenario directly, add its URL ending after `Lastlight.html` in your browser.
+Scenario autosaving is off. **Esc → Back to campaign** restores the colony you left, including unsaved orders, while this tab stays open. To continue a scenario as a regular campaign, save to a manual slot and load it, or export it and import it later. To open a scenario directly, add its URL ending after `Lastlight.html` in your browser.
 
 ## Controls
 
@@ -71,7 +71,9 @@ Automatic graphics mode lowers render resolution on slower devices during large 
 
 ## Move a colony to another computer
 
-Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, active escorts, targeting priorities, research queues and projectiles in flight. A fog-enabled game also preserves your charted territory. The local slot autosaves at dawn and when a running game goes into the background. Each origin or file path may get separate storage. Starting a new colony replaces that local slot. Export first to keep a backup.
+Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, active escorts, targeting priorities, research queues and projectiles in flight. A fog-enabled game also preserves your charted territory. The local quicksave updates at dawn and when a running game goes into the background. Starting a new colony replaces the quicksave.
+
+Choose **Esc → Saved colonies** to keep three separate manual saves. The **Latest dawn** checkpoint records the start of the newest day after a campaign night. You can reload it from the results screen after a defeat. Each save has a separate Export button. Stored colonies can be local to an origin or file path, and clearing browser data may remove them. If local storage is disabled, export a JSON file before leaving.
 
 ## Development
 
@@ -97,5 +99,5 @@ For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS`
 - `sim/` holds the Blood game state, economy, project queues, combat, routing, squad commands and support abilities.
 - `src/sim.js` provides the shared typed-array views, seeded terrain and starting placements. Its layout and the Blood Game struct must agree. A command or batch of simulation ticks uses one WASM call.
 - `src/renderer.js` batches indexed WebGL 2 sprites. The renderer groups four small sprite sheets per texture layer and averages premultiplied edges at a distance. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/activity.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
-- `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files.
+- `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files. `src/archive.js` stores manual saves and the dawn checkpoint in IndexedDB.
 - [Research and scope](RESEARCH.md) and [art prompts](ART.md) document the references and original assets.

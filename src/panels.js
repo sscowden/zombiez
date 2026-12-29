@@ -21,6 +21,7 @@ export const labels = {
   options: 'Sound & display',
   setup: 'New colony',
   scenarios: 'Scenarios',
+  archive: 'Saved colonies',
   confirm: 'Replace colony?',
   end: 'Debrief',
   repairs: 'Repair colony',
@@ -155,7 +156,7 @@ ${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 
 <p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
 
 function situations() {
-  return `<p class="briefing">Take over a Keeper colony. Each scenario starts paused and leaves your autosave alone. Save or export to keep your progress.</p>
+  return `<p class="briefing">Take over a Keeper colony. Each scenario starts paused and leaves your autosave alone. Use Saved colonies or export a file to keep your progress.</p>
   <div class="situations">${scenarios
     .map(
       (m) => `<button class="situation" data-scenario="${m.id}">
@@ -207,6 +208,10 @@ export function panel(mode, g, world, stress, mission, canReturn) {
   else if (mode === 'market') content = market(g)
   else if (mode === 'setup') content = setup(g)
   else if (mode === 'scenarios') content = situations()
+  else if (mode === 'archive')
+    content =
+      `<p>The latest dawn updates after each campaign night. Manual slots stay here when you start a new colony. Loading a save opens it as your active campaign.</p><div id="saved-slots">Opening local saves…</div>` +
+      (s[13] ? button('end', 'Return to results') : button('menu', 'Back to menu'))
   else if (mode === 'options') content = optionsPanel()
   else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
@@ -238,6 +243,7 @@ export function panel(mode, g, world, stress, mission, canReturn) {
       .map(([n, label]) => `<div><strong>${n.toLocaleString()}</strong><small>${label}</small></div>`)
       .join('')}</div>
    <p>${regionNames[s[R.region]]} · Seed ${g.seed} · ${difficulties[s[R.difficulty]]}</p>` +
+      (!stress ? button('archive', 'Saved colonies') : '') +
       (canLoad && !stress ? button('load', 'Load last save') : '') +
       (canReturn ? button('return', 'Back to campaign') : '') +
       button('retry', mission ? 'Replay scenario' : 'Replay this map') +
@@ -249,12 +255,11 @@ export function panel(mode, g, world, stress, mission, canReturn) {
       button('close', 'Return to colony', true) +
       (canReturn ? button('return', 'Back to campaign') : '') +
       button('options', 'Sound & display') +
-      button('guide', 'Field manual') +
-      button('catalog', 'Field catalog') +
+      `<div class="pair">${button('guide', 'Field manual')}${button('catalog', 'Field catalog')}</div>` +
       button('intel', 'Field report') +
       (!stress
-        ? button('save', 'Save colony') +
-          (canLoad ? button('load', 'Load last save') : '') +
+        ? button('archive', 'Saved colonies') +
+          `<div class="pair">${mission ? '' : button('save', 'Save colony')}${canLoad ? button('load', 'Load last save') : ''}</div>` +
           `<div class="pair">${button('export', 'Export save')}${button('import', 'Import save')}</div>`
         : '') +
       (!stress

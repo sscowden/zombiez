@@ -9,8 +9,8 @@ export function readSave() {
     return null
   }
 }
-export function writeSave(g) {
-  localStorage.setItem(key, serialize(g))
+export function writeSave(json) {
+  localStorage.setItem(key, json)
 }
 export function clearSave() {
   try {
