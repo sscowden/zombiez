@@ -139,7 +139,7 @@ const guide = `<div class="guide">
 <h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The + values show potential output per five seconds.</p>
 <h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three.</p></article>
 <article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. Press P then mark a patrol endpoint. The squad returns to its starting positions and repeats until you move or stop it. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them.</p>
-<h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
+<h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select any gun to set targeting. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
 ${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
@@ -167,6 +167,8 @@ function intel(g) {
  <article><small>Day ${day} · ${weather[s[R.weather]]}</small><h3>${front[s[10]]} · ${s[R.wave].toLocaleString()} expected attackers</h3>
  <p>${climates[r]} ${campaigns[mode]}</p>
  <p>${s[R.residents]} residents · ${s[18]} troops · ${s[R.caches]} caches recovered · ${s[R.cleared]} tiles cleared · ${s[R.roused]} awakened by noise · ${s[R.research]} projects complete</p></article>
+ <article><small>Rescue network</small><h3>${2 * g.rescue[3]} people escorted home</h3>
+ <p>${g.rescue[0] ? 'Locate today’s call with F. Select troops, send them to the signal, and hold for four seconds. Noise can attract infected. Guide the escort within four tiles of the command post before dusk.' : 'On even days before the finale, watch for a green signal outside the perimeter. The survivors bring their own supplies. Each pair adds two workers and two gold per cycle.'}</p></article>
  <article><small>Power balance</small><h3>${s[R.power]} spare · ${s[R.gridSize]} generated</h3><p>Solar shuts off at dusk. A deficit suspends research, foundries, pumps, ammo mills, arc spires and floods. Diesel plants consume up to one fuel per level each cycle.</p></article>`
 }
 export function panel(mode, g, world, stress) {
@@ -204,6 +206,9 @@ export function panel(mode, g, world, stress) {
       [s[R.research], 'Projects'],
       [s[R.spent], 'Rounds fired'],
       [s[R.caches], 'Caches'],
+      [2 * g.rescue[3], 'Escorted home'],
+      [s[R.residents], 'Residents'],
+      [s[R.roused], 'Woken by noise'],
     ]
       .map(([n, label]) => `<div><strong>${n.toLocaleString()}</strong><small>${label}</small></div>`)
       .join('')}</div>

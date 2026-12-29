@@ -17,13 +17,13 @@ priv fn forecast(mut g: Game) {
 priv fn refresh(mut g: Game) {
     for i in 0..40 { g.s[SITES+i] = 0 }
     g.s[3] = 14
-    g.s[4] = 12
+    g.s[4] = 12+2*g.rescue[3]
     for m in 0..2 { if g.s[JOBS+m*2] > 0 { g.s[4] -= LABOR } }
-    g.s[5] = 8+g.s[RESCUES]
+    g.s[5] = 8+g.s[RESCUES]+2*g.rescue[3]
     g.s[6] = 3
     g.s[7] = 2
     g.s[GRID] = 0
-    g.s[RESIDENTS] = 12
+    g.s[RESIDENTS] = 12+2*g.rescue[3]
     g.s[CHOSEN] = 0
     for i in 0..g.s[18].to_u64() {
         let k = g.roster[i].kind.to_u64()

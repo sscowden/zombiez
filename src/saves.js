@@ -35,6 +35,7 @@ function lengths(s) {
     priority: s[17],
     patrol: s[18] * 3,
     rounds: s[R.airborne] * 7,
+    rescue: layout.rescue,
   }
 }
 export function serialize(g) {
@@ -131,6 +132,17 @@ function validate(g, data) {
     return f
   }
   requireValue(data.priority.every((k) => k >= 0 && k <= 5))
+  const [beacon, leader, held, saved] = data.rescue
+  requireValue(
+    beacon >= 0 &&
+      beacon <= 3481 &&
+      leader >= 0 &&
+      leader <= s[18] &&
+      saved >= 0 &&
+      saved <= Math.floor(s[8] / 2),
+  )
+  requireValue(held >= 0 && held <= g.contact && leader > 0 === (held === g.contact))
+  requireValue(beacon ? s[9] > 0 && [0, 4].includes(data.terrain[beacon - 1]) : !leader && !held)
   positions(data.rounds, 7, [0, 1, 2, 3])
   for (let j = 0; j < data.rounds.length; j += 7) {
     const weapon = data.rounds[j + 4],
@@ -222,6 +234,7 @@ export function restore(g, json) {
         units >= 0 &&
         units <= 256,
     )
+    if (data.rescue === undefined) data.rescue = Array(4).fill(0)
     if (data.rounds === undefined) data.rounds = []
     if (data.noise === undefined) data.noise = Array(layout.noise).fill(0)
     if (data.priority === undefined) data.priority = Array(sites).fill(0)

@@ -15,7 +15,8 @@ Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops,
 3. Use the signal lab, foundry and barracks to research in parallel. Each facility can reserve three projects. Click a queued project to cancel it and recover its cost. The exchange trades lots of timber, stone, steel, fuel and ammunition.
 4. Select a gun and choose **Nearest**, **Toughest**, **Crowds**, **Runners**, **Awake only** or **Hold fire**. Crowds aims at the densest tile in range. Awake only skips sleepers. Splash damage and noise can still alert them.
 5. Take a scout to gold diamonds for supplies. Scouts double the haul. Use Hold fire to skirt sleeping infected. Noise from industry, clearing and gunfire builds up on the terrain and fades in quiet areas. Red tiles on the noise overlay wake sleepers. A breached residence can turn people into infected inside the perimeter.
-6. Aim artillery ahead of moving groups. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Automated siege mortars and rockets lead targets, then hit their predicted landing sites after 0.5 and 0.3 seconds. Advanced strikes require research and stock. The last night comes from all directions.
+6. On even days before the finale, check for a green distress call. Press **F** to locate it. Send a squad and hold for four uninterrupted seconds, then use **Guide home** before dusk. If the escort dies, another unit can recover the pair. Each rescue adds two residents who can work and two gold per cycle. Calling the horde ends the rescue window.
+7. Aim artillery ahead of moving groups. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Automated siege mortars and rockets lead targets, then hit their predicted landing sites after 0.5 and 0.3 seconds. Advanced strikes require research and stock. The last night comes from all directions.
 
 Blackpine channels movement over a creek crossing. In Frostline the ice is passable, and heating draws power at dusk. In Cinder Basin sunlight and fuel are plentiful, timber is scarce and dust limits gun range. Old Quarter has more than twice as many salvage sites. Inspect the field report under the day clock to see current conditions and priorities.
 
@@ -37,6 +38,7 @@ The seed changes the shape of the forest, ruins, water and rock formations. Duri
 | Click the ground with troops selected | Move in formation. Right-click to move and keep the group selected |
 | P, then click the ground | Patrol between current positions and a second point. Stop or issue a move order to end the patrol |
 | Ctrl + 1–4, Alt + 1–4 | Assign and recall squads |
+| F | Locate an active distress signal or escort |
 | B, N | Clear land or toggle the noise overlay |
 | T, I, M | Research, armory and trade |
 | K | Search the catalog or inspect the current selection |
@@ -47,13 +49,13 @@ The seed changes the shape of the forest, ruins, water and rock formations. Duri
 | H, Esc, F3 | Field manual, cancel or open menu, performance |
 | Call horde | Skip the remaining daylight and its potential income |
 
-Sound starts after the first click or keypress. Use the speaker button to mute. OpenAI Sound supplied the outdoor ambience, horde, mortar, warning horn, helicopter, rain, electrical discharge and gun burst recordings. The mix follows the camera. Synthesized transients add detail. Two original instrumental loops from OpenAI Sound crossfade at dusk. Open **Esc → Sound & display** to adjust the master, ambience, effects and score independently. Settings stay on this device when you transfer a colony.
+Sound starts after the first click or keypress. Use the speaker button to mute. OpenAI Sound supplied the outdoor ambience, horde, mortar, warning horn, helicopter, rain, electrical discharge and gun burst recordings. The mix follows the camera. Synthesized transients add detail. Two original instrumental loops from OpenAI Sound crossfade at dusk. A radio operator voices nine short field reports, including the approaching direction, breaches, low ammunition and survivor alerts. Their captions stay on when muted. Open **Esc → Sound & display** to adjust the master, radio, ambience, effects and score independently. Settings stay on this device when you transfer a colony.
 
 Automatic graphics mode lowers render resolution on slower devices during large waves. Full detail keeps it fixed, and Performance always uses a smaller battlefield buffer. All three retain sharp interface text and identical game rules. The reduced-flash setting suppresses lightning, bright impact flashes, and moving weather particles. A lost WebGL context pauses the simulation and exposes the save menu until the driver recovers.
 
 ## Move a colony to another computer
 
-Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saved orders include patrols, targeting priorities, research queues and support strikes in flight. The local slot autosaves at dawn and when a running game goes into the background. Each origin or file path may get separate storage. Starting a new colony replaces that local slot. Export first to keep a backup.
+Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, active escorts, targeting priorities, research queues and projectiles in flight. The local slot autosaves at dawn and when a running game goes into the background. Each origin or file path may get separate storage. Starting a new colony replaces that local slot. Export first to keep a backup.
 
 ## Development
 
@@ -66,7 +68,7 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run portable` | Rebuild the standalone `Lastlight.html` |
 | `blood check`, `blood lint`, `blood test` | Run the compiler checks and native test |
 | `npm test` | Rebuild and exercise the actual WASM with Node |
-| `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research and a late siege |
+| `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research, a rescue and a late siege |
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
 | `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |

@@ -11,7 +11,7 @@ import {
   availableLevels,
   supportProfile,
 } from './records.js'
-import { names, research, resources, errors, reason } from './catalog.js'
+import { names, research, resourceCost, errors, reason } from './catalog.js'
 import { art, icon, paint } from './hud.js'
 import { rebuilt } from './art.js'
 import './handbook.css'
@@ -22,7 +22,7 @@ const control = (attr, label, disabled = false) =>
   `<button class="btn primary" ${attr} ${disabled ? 'disabled' : ''}>${label}</button>`
 const stock = (g, pairs) =>
   pairs.length
-    ? `<div class="price">${pairs.map(([id, n]) => `<span class="${g.s[id] < n ? 'short' : ''}">${art[id]}${n} ${resources[id].toLowerCase()}</span>`).join('')}</div>`
+    ? `<div class="price">${pairs.map(([id, n]) => `<span class="${g.s[id] < n ? 'short' : ''}">${art[id]}${resourceCost(id, n)}</span>`).join('')}</div>`
     : ''
 const stats = (rows) =>
   `<dl>${rows.map(([key, value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl>`

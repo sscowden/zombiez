@@ -14,14 +14,14 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 | Farm | 160 | 2×2 | 50 gold, 25 timber, 2 workers | — | Grows food for 12 people per level. Keep a surplus for recruits and housing. |
 | Sawmill | 200 | 2×2 | 60 gold, 15 timber, 2 workers | — | Cuts 8 timber per cycle per level. Dry conditions reduce this to 5 in Cinder Basin. |
 | Quarry | 260 | 2×2 | 70 gold, 25 timber, 3 workers, 1 power | — | Provides 6 stone per cycle per level. Foundries use stone to refine steel. |
-| Depot | 285 | 2×2 | 65 gold, 24 timber, 5 stone, 1 workers | — | Raises stock limits per level by 430 basic materials, 215 steel, 143 fuel and 860 rounds. |
+| Depot | 285 | 2×2 | 65 gold, 24 timber, 5 stone, 1 worker | — | Raises stock limits per level by 430 basic materials, 215 steel, 143 fuel and 860 rounds. |
 | Infirmary | 355 | 2×2 | 95 gold, 18 timber, 15 stone, 5 steel, 3 workers, 3 power | Field medicine | Heals all troops by 8 per level each cycle. While powered it also halves infections in fallen homes. |
 | Exchange | 295 | 2×2 | 75 gold, 24 timber, 8 stone, 2 workers | Open channel | Trade surplus goods for gold or buy scarce materials. Opens Trade. |
-| Turbine | 175 | 1×1 | 55 gold, 18 timber, 5 stone, 1 workers | — | Generates 12 power per level day and night. No fuel needed. |
+| Turbine | 175 | 1×1 | 55 gold, 18 timber, 5 stone, 1 worker | — | Generates 12 power per level day and night. No fuel needed. |
 | Solar array | 125 | 1×1 | 40 gold, 5 timber, 5 stone, 3 steel | Microgrids | Nine daytime power per level, or 14 in Cinder Basin. Shuts down at dusk. |
-| Diesel plant | 380 | 2×2 | 90 gold, 10 timber, 20 stone, 12 steel, 1 workers | Microgrids | Burns one fuel every five seconds per level to generate 40 power. Stops on an empty tank. |
-| Boiler | 310 | 1×1 | 65 gold, 12 timber, 14 stone, 1 workers | — | Supplies heat for 72 residents in Frostline. Saves up to 18 grid power per level at dusk. |
-| Relay | 210 | 1×1 | 85 gold, 12 timber, 12 stone, 6 steel, 1 workers, 2 power | Repeaters | Extends the construction radius to 13 tiles. A powered relay adds 0.45 tiles to weapon range colony-wide. |
+| Diesel plant | 380 | 2×2 | 90 gold, 10 timber, 20 stone, 12 steel, 1 worker | Microgrids | Burns one fuel every five seconds per level to generate 40 power. Stops on an empty tank. |
+| Boiler | 310 | 1×1 | 65 gold, 12 timber, 14 stone, 1 worker | — | Supplies heat for 72 residents in Frostline. Saves up to 18 grid power per level at dusk. |
+| Relay | 210 | 1×1 | 85 gold, 12 timber, 12 stone, 6 steel, 1 worker, 2 power | Repeaters | Extends the construction radius to 13 tiles. A powered relay adds 0.45 tiles to weapon range colony-wide. |
 | Foundry | 320 | 2×2 | 90 gold, 24 timber, 15 stone, 3 workers, 3 power | — | Refines one stone into four steel per cycle per level. Runs engineering research. |
 | Ammo mill | 260 | 2×2 | 75 gold, 15 timber, 8 stone, 4 steel, 2 workers, 2 power | — | Spends two steel for 45 rounds per level each cycle. Switch recipes or pause in the Armory. |
 | Signal lab | 325 | 2×2 | 85 gold, 20 timber, 15 stone, 2 workers, 2 power | — | Research civic infrastructure and air operations. Upgrading accelerates projects. |
@@ -50,13 +50,13 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 
 | Name | HP | Size | Cost and demand | Requires | Field use |
 | --- | --- | --- | --- | --- | --- |
-| Ranger | 75 | 1×1 | 40 gold, 5 stone, 1 food, 1 workers | — | Mobile rifle infantry. Click a soldier to issue orders. Press R to move the entire force. |
-| Scout | 55 | 1×1 | 32 gold, 4 timber, 1 food, 1 workers | — | Swift and quiet. Crossbow bolts do not alert sleepers nearby. Recovers double loot from caches. |
-| Sharpshooter | 68 | 1×1 | 95 gold, 4 steel, 1 food, 1 workers | Field optics + Barracks | Picks off the toughest infected first. High damage and long range, with a slow reload. |
-| Gunner | 130 | 1×1 | 110 gold, 4 stone, 6 steel, 1 food, 1 workers | Suppressive fire + Barracks | Rapid bursts cost two rounds. Loud and effective against dense packs. |
-| Fire crew | 125 | 1×1 | 115 gold, 8 steel, 3 fuel, 1 food, 1 workers | Heat shields + Barracks | Burns clusters at close range. Draws fuel from the same supply as cinder jets. |
-| Rocketeer | 105 | 1×1 | 155 gold, 8 stone, 12 steel, 1 food, 1 workers | Shaped charges + Barracks | Slow explosive rockets blast large clusters. Three rounds per shot. |
-| Corpsman | 75 | 1×1 | 65 gold, 2 steel, 1 food, 1 workers | Field medicine + Barracks | Heals allies within 3.5 tiles every second. Fires a light pistol. |
+| Ranger | 75 | 1×1 | 40 gold, 5 stone, 1 food, 1 worker | — | Mobile rifle infantry. Click a soldier to issue orders. Press R to move the entire force. |
+| Scout | 55 | 1×1 | 32 gold, 4 timber, 1 food, 1 worker | — | Swift and quiet. Crossbow bolts do not alert sleepers nearby. Recovers double loot from caches. |
+| Sharpshooter | 68 | 1×1 | 95 gold, 4 steel, 1 food, 1 worker | Field optics + Barracks | Picks off the toughest infected first. High damage and long range, with a slow reload. |
+| Gunner | 130 | 1×1 | 110 gold, 4 stone, 6 steel, 1 food, 1 worker | Suppressive fire + Barracks | Rapid bursts cost two rounds. Loud and effective against dense packs. |
+| Fire crew | 125 | 1×1 | 115 gold, 8 steel, 3 fuel, 1 food, 1 worker | Heat shields + Barracks | Burns clusters at close range. Draws fuel from the same supply as cinder jets. |
+| Rocketeer | 105 | 1×1 | 155 gold, 8 stone, 12 steel, 1 food, 1 worker | Shaped charges + Barracks | Slow explosive rockets blast large clusters. Three rounds per shot. |
+| Corpsman | 75 | 1×1 | 65 gold, 2 steel, 1 food, 1 worker | Field medicine + Barracks | Heals allies within 3.5 tiles every second. Fires a light pistol. |
 | Staghound | 510 | 1×1 | 285 gold, 5 timber, 22 stone, 25 steel, 10 fuel, 2 food, 3 workers | Mobile armor + Barracks | Armored mobile cannon. Costs three workers, two food and ten fuel to deploy. |
 
 ## Weapons at level one
@@ -87,7 +87,7 @@ Range and splash are in tiles. Without enough rounds a gun takes twice as long t
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Mortar | E | 1.65 | 3 | 1 | 20 | — | — | Three shells walk back toward the command post. Lead the horde by one second. |
 | Firestrike | Q | 4 | 1 | 0 | 35 | — | — | An instant four-tile blast. Its roar wakes nearby sleepers. |
-| Grenade | G | 2.1 | 1 | 0 | 5 | 1 grenades | — | Spend one grenade. Throw within six tiles of any soldier. |
+| Grenade | G | 2.1 | 1 | 0 | 5 | 1 grenade | — | Spend one grenade. Throw within six tiles of any soldier. |
 | Scatter | C | 1.79 | 7 | 0.7 | 36 | 18 ammo | Scatter shells | Seven overlapping blasts for 18 rounds. Aim just ahead of a dense group. |
 | Skyhook | X | 1.98 | 9 | 0.8 | 48 | 12 fuel | Flight control + Flight deck | A helicopter strafes a long east–west line. Costs 12 fuel. |
 | Firebreak | V | 4.65 | 15 | 1.3 | 74 | 24 fuel | Gel ignition + Flight deck | Ignite a wide zone for seven seconds. Incoming enemies take repeated damage. Costs 24 fuel. |

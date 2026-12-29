@@ -14,8 +14,9 @@ export const audioClips = [
   'horn',
   'radio',
   'breach',
+  'dispatch',
 ]
-let audio, noise, master, musicBus, effectsBus, environmentBus
+let audio, noise, master, musicBus, effectsBus, environmentBus, dispatchBus
 const last = new Map()
 const clips = new Map()
 const loops = new Map()
@@ -50,6 +51,7 @@ export function volume() {
     [effectsBus, prefs.effects],
     [environmentBus, prefs.environment],
     [musicBus, prefs.music],
+    [dispatchBus, prefs.voice],
   ]) {
     node.gain.setTargetAtTime(value / 100, now, 0.009)
   }
@@ -103,7 +105,8 @@ export function enable() {
   musicBus = audio.createGain()
   effectsBus = audio.createGain()
   environmentBus = audio.createGain()
-  for (const bus of [musicBus, effectsBus, environmentBus]) bus.connect(master)
+  dispatchBus = audio.createGain()
+  for (const bus of [musicBus, effectsBus, environmentBus, dispatchBus]) bus.connect(master)
   volume()
   const limit = audio.createDynamicsCompressor()
   limit.threshold.value = -12
@@ -194,3 +197,41 @@ export function sound(id, pan = 0) {
     for (let i = 0; i < 7; i++) burst(now + 0.17 + i * 0.073, 0.066, 1620, 0.054 * (1 - i / 7))
   }
 }
+
+// Discrete reads from one dry performance. Keep the announcements short and
+// never pitch-shift speech. Captions and sound share the same timing.
+const calls = {
+  east: [0.24, 2.3, 'Movement on the east side.'],
+  south: [2.85, 5.06, 'Horde coming from the south.'],
+  west: [5.8, 8, 'Watch the western approach.'],
+  north: [8.57, 10.69, 'Contact to the north.'],
+  all: [11.38, 14.59, "All posts, they're coming from every direction!"],
+  rescue: [15.4, 19.48, 'Distress call. Two survivors need an escort before dark.'],
+  home: [20.25, 23.46, 'Both survivors made it back. Good work.'],
+  breach: [23.9, 26.7, "Breach! They're inside the perimeter!"],
+  ammo: [27.28, 29.88, 'Ammunition running low.'],
+}
+let current = null
+const cooldown = new Map()
+export function clearRadio() {
+  current?.source?.stop()
+  current = null
+  cooldown.clear()
+}
+export function dispatch(id) {
+  const now = performance.now()
+  if (current?.until > now || now < (cooldown.get(id) || 0)) return
+  const [start, end, caption] = calls[id]
+  const duration = end - start
+  current = { caption, until: now + duration * 1000 }
+  cooldown.set(id, now + (id === 'ammo' ? 40000 : id === 'breach' ? 18000 : 3000))
+  if (!audio || !prefs.enabled || !prefs.voice || !clips.has('dispatch')) return
+  const source = audio.createBufferSource()
+  const level = audio.createGain()
+  level.gain.value = 0.74
+  source.buffer = clips.get('dispatch')
+  source.connect(level).connect(dispatchBus)
+  source.start(audio.currentTime, start, duration)
+  current.source = source
+}
+export const caption = () => (current?.until > performance.now() ? current.caption : '')

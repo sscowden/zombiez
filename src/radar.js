@@ -1,3 +1,4 @@
+import { locationOf } from './rescue.js'
 import { stat as R, barrier } from './sim.js'
 export function radar(el, world, g) {
   const ctx = el.getContext('2d')
@@ -73,6 +74,21 @@ export function radar(el, world, g) {
     ctx.strokeStyle = '#e1e6d6'
     ctx.lineWidth = 2
     ctx.strokeRect(W / 2 + (u - span / 2) * s, H / 2 + (v - h / 2) * s * 0.76, span * s, h * s * 0.76)
+    if (g.rescue[0]) {
+      const [x, z] = locationOf(g)
+      ctx.save()
+      ctx.translate(W / 2 + (x - z) * Math.SQRT1_2 * s, H / 2 + (x + z) * Math.SQRT1_2 * s * 0.76)
+      ctx.beginPath()
+      ctx.arc(0, 0, 12, 0, 2 * Math.PI)
+      ctx.fillStyle = '#081a15'
+      ctx.fill()
+      ctx.lineWidth = 2
+      ctx.strokeStyle = ctx.fillStyle = '#80ffd1'
+      ctx.stroke()
+      ctx.fillRect(-8, -2, 16, 4)
+      ctx.fillRect(-2, -8, 4, 16)
+      ctx.restore()
+    }
     ctx.fillStyle = '#f7eacd'
     ctx.font = 'bold 20px Barlow'
     ctx.fillText('N', W / 2 - 7, 23)

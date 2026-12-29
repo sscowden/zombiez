@@ -1,8 +1,9 @@
+import { rescueControls } from './rescue.js'
 import { rebuilt } from './art.js'
 import { prefs, changeSetting } from './preferences.js'
 import { mountCatalog } from './handbook.js'
 import { radar } from './radar'
-import { ambience, enable, sound, toggle, volume } from './sound'
+import { ambience, enable, sound, toggle, volume, dispatch, caption, clearRadio } from './sound'
 import './style.css'
 import { createGame, tile, order, barrier, stat as R, modes, regionNames } from './sim.js'
 import { makeWorld } from './world.js'
@@ -176,7 +177,14 @@ function setPause(state) {
   paint()
   update()
 }
+const rescueStatus = rescueControls(g, world, { choose, action, notice })
 function update() {
+  rescueStatus()
+  const speech = caption()
+  const subtitles = $('#radio-call')
+  subtitles.hidden = !speech
+  if (speech && subtitles.querySelector('span').textContent !== speech)
+    subtitles.querySelector('span').textContent = speech
   const s = g.s,
     day = s[9] > 0
   ambience(g, world.view, paused || modal)
@@ -766,12 +774,13 @@ function restart({ json, seed, options } = {}) {
     clearSave()
   }
   alerts.clear()
+  clearRadio()
   $('#notice').hidden = true
   world.reset()
   mini.reset()
   speed = 1
   setTab(0)
-  choose()
+  choose(0, -1, Boolean(json))
   setPause(true)
   show('')
 }
@@ -971,6 +980,7 @@ window.onkeydown = (e) => {
   const screen = { k: 'catalog', h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
   if (screen) show(screen)
   if (k === 'b') $('#clearland').click()
+  if (k === 'f' && g.rescue[0]) $('#locate').click()
   if (k === 'n') $('#noise').click()
   if (k === 'home') world.focus()
   if (k === 'f3') $('#performance').hidden = !$('#performance').hidden
@@ -1030,6 +1040,7 @@ function eventSounds() {
     } else if (kind === 3 || kind === 22) {
       report(x, z, a, kind === 3, kind === 3 ? b : 0)
       if (kind === 3) {
+        if (!g.s[9] && a !== 19 && a !== 20) dispatch('breach')
         world.refresh()
         sound('blast')
       }
@@ -1039,6 +1050,15 @@ function eventSounds() {
     } else if (kind === 8) {
       notice(loot[a] + ' recovered' + (b === 2 ? ' · Double haul' : ''))
       sound('build')
+    } else if (kind === 27) {
+      dispatch('rescue')
+    } else if (kind === 28) {
+      notice('Escort ready · Guide both survivors home')
+    } else if (kind === 29) {
+      dispatch('home')
+      notice('Rescue complete · +2 workers · +2 gold per cycle')
+    } else if (kind === 30) {
+      notice('Escort lost · Send another unit to the signal')
     } else if (kind === 25) {
       world.refresh()
       mini.reset()
@@ -1089,6 +1109,7 @@ function frame(now) {
     const ticks = Math.floor(acc)
     if (ticks > 0) {
       acc -= ticks
+      const stocked = g.s[R.ammo] >= 35
       const night = g.s[9] === 0,
         day = g.s[8]
       const start = performance.now()
@@ -1102,10 +1123,12 @@ function frame(now) {
       } else if (!night && !g.s[9]) {
         notice('Horde approaching · ' + front[g.s[10]])
         sound('horn')
+        dispatch(['east', 'south', 'west', 'north', 'all'][g.s[10]])
       } else if (day !== g.s[8]) {
         notice('Night survived · Day ' + g.s[8])
         save()
       }
+      if (stocked && g.s[R.ammo] < 35) dispatch('ammo')
       if (tool) highlight()
     }
   }

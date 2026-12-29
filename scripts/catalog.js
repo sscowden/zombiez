@@ -11,7 +11,7 @@ import {
   prerequisites,
   infected,
 } from '../src/records.js'
-import { resources, names, research } from '../src/catalog.js'
+import { resourceCost, names, research } from '../src/catalog.js'
 const g = await createGame(fs.readFileSync(new URL('../public/lastlight.wasm', import.meta.url)))
 const lines = [
   '# Lastlight field catalog',
@@ -23,7 +23,7 @@ const lines = [
   'These values describe a clear first day in Blackpine. The in-game catalog updates for your upgrades, completed research, weather and supply shortages. A full production cycle takes five game seconds. Movement and combat advance at 20 ticks per second.',
   '',
 ]
-const fmt = (list) => list.map(([id, n]) => n + ' ' + resources[id].toLowerCase()).join(', ') || '—'
+const fmt = (list) => list.map(([id, n]) => resourceCost(id, n)).join(', ') || '—'
 const requires = (id, site) =>
   [id ? research[id][0] : '', site ? names[site] : ''].filter(Boolean).join(' + ') || '—'
 const group = (name, heads, rows) => {

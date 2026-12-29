@@ -79,6 +79,7 @@ export const layout = {
   priority: 1024,
   patrol: 3 * 256,
   rounds: 7 * 1280,
+  rescue: 4,
 }
 
 export async function createGame(bytes, seed = 42, options = {}) {
@@ -124,6 +125,8 @@ export async function createGame(bytes, seed = 42, options = {}) {
       flight: read(7),
     }
   }
+  game.contact = call(64, 0)
+  game.extract = call(64, 1)
   game.flights = { 5: game.weapon(23).flight, 11: game.weapon(33).flight }
   game.projects = Array.from({ length: 25 }, (_, k) => Array.from({ length: 4 }, (_, j) => call(28, k, j)))
   game.market = Array.from({ length: 5 }, (_, k) => Array.from({ length: 3 }, (_, j) => call(33, k, j)))

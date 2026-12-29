@@ -371,6 +371,10 @@ resources[R.fuel] = 'Fuel'
 resources[R.ammo] = 'Ammo'
 resources[R.power] = 'Power'
 resources[R.shells] = 'Grenades'
+export function resourceCost(id, n) {
+  const label = resources[id].toLowerCase()
+  return n + ' ' + (n === 1 && (id === 4 || id === R.shells) ? label.slice(0, -1) : label)
+}
 export const loot = ['', 'Building supplies', 'Weapons cache', 'Fuel convoy', 'Survivor camp']
 export const errors = [
   '',

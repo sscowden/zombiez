@@ -1,0 +1,68 @@
+namespace lastlight;
+
+// The one-based beacon tile, one-based escort, rendezvous ticks and completed
+// evacuations live in the save. There can only be one call at a time.
+priv const CONTACT:i32 = 80
+priv const EXTRACT:i32 = 4
+
+priv fn end_call(mut g:Game) {
+    for n in 0..3 { g.rescue[n] = 0 }
+}
+
+priv fn distress(mut g:Game) {
+    let day = g.s[8]
+    if day%2 != 0 || day == g.s[NIGHTS] { return }
+    let open = exterior(g)
+    // An independent sequence avoids changing the wave when a job is skipped.
+    let rng = std.rand.seeded((g.s[21]+day*41+g.s[REGION]*73).to_u64())
+    let start = rng.range_i32(0,3481)
+    for n in 0..3481 {
+        let p = ((start+n.to_i32()*997)%3481).to_u64()
+        if open[p] != 1 || g.terrain[p] != 0 || g.owner[p] >= 0 || g.supplies[p] > 0 { continue }
+        let x = (p%59).to_f32()-29.0
+        let z = (p/59).to_f32()-29.0
+        let d = d2(x,z)
+        if d < 156.25 || d > 361.0 { continue }
+        let close = for j in 0..g.s[18].to_u64() {
+            let u = g.guards[j]
+            if d2(u.x-x,u.z-z) < 25.0 { break true }
+        } else { false }
+        if close { continue }
+        g.rescue[0] = p.to_i32()+1
+        emit(mut g,x,z,0.0,0.0,27)
+        return
+    }
+}
+
+// Resolve after combat. A casualty on the way back leaves the pair at the
+// last known position. Any surviving unit can collect them before dusk.
+priv fn escort(mut g:Game) {
+    if g.rescue[0] == 0 { return }
+    if g.s[9] <= 0 { end_call(mut g); return }
+    if g.rescue[1] > 0 {
+        let u = g.guards[(g.rescue[1]-1).to_u64()]
+        g.rescue[0] = pos(u.x,u.z).to_i32()+1
+        if d2(u.x,u.z) > (EXTRACT*EXTRACT).to_f32() { return }
+        g.rescue[3] += 1
+        emit(mut g,u.x,u.z,0.0,0.0,29)
+        end_call(mut g)
+        return
+    }
+    let p = g.rescue[0]-1
+    let x = (p%59-29).to_f32()
+    let z = (p/59-29).to_f32()
+    let best:f32 = 3.24
+    let leader:i32 = 0
+    for i in 0..g.s[18].to_u64() {
+        let u = g.guards[i]
+        let d = d2(u.x-x,u.z-z)
+        if d <= best { best = d; leader = i.to_i32()+1 }
+    }
+    if leader == 0 { g.rescue[2] = 0; return }
+    if g.rescue[2]%20 == 0 { disturb(mut g,x,z,6) }
+    g.rescue[2] += 1
+    if g.rescue[2] == CONTACT {
+        g.rescue[1] = leader
+        emit(mut g,x,z,0.0,0.0,28)
+    }
+}

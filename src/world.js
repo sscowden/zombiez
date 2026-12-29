@@ -1,3 +1,4 @@
+import { drawRescue } from './rescue.js'
 import { activity } from './activity.js'
 import { prefs } from './preferences.js'
 import { sunlight } from './shadows.js'
@@ -630,6 +631,7 @@ export async function makeWorld(canvas, g) {
         c.fillRect(a + (face === 18 ? -0.08 : face === 19 ? 0.12 : 0) * size - 1, y - size * 0.78, 2, 1.35)
       }
     }
+    drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, prefs.gentle)
     gpu.end(daylight, g.s[R.region], combat.heat, scale, u)
     drawWeather(t, daylight, width, height)
     combat.draw(dt, alpha)

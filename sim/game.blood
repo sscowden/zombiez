@@ -43,6 +43,7 @@ pub struct Game {
     priority:[i32;1024]
     patrol:[Patrol;256]
     rounds:[Shell;1280]
+    rescue:[i32;4]
 }
 
 priv fn tile(x: i32, z: i32) -> u64 { ((z + 29) * 59 + x + 29).to_u64() }
@@ -84,7 +85,7 @@ priv fn valid(g: Game, k: u64, x: i32, z: i32) -> i32 {
     for a in 0..n.to_u64() {
         for b in 0..n.to_u64() {
             let j = tile(x+a.to_i32(),z+b.to_i32())
-            if g.owner[j] >= 0 || g.terrain[j] != 0 || g.supplies[j] > 0 { return 1 }
+            if g.owner[j] >= 0 || g.terrain[j] != 0 || g.supplies[j] > 0 || (g.rescue[1] == 0 && g.rescue[0] == j.to_i32()+1) { return 1 }
         }
     }
     let cx = x.to_f32() + (n-1).to_f32()*0.5
@@ -240,6 +241,7 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     else if command == 61 { return gun_stat(g,x,z) }
     else if command == 62 { return target_order(mut g,x,z) }
     else if command == 63 { return patrol_order(mut g,x,z) }
+    else if command == 64 { return if x == 0 { CONTACT } else { EXTRACT } }
     else if command >= 50 && command <= 53 { return call_in(mut g,(command-50).to_u64(),x,z) }
     else if command == 54 { return SUPPORT[x.to_u64()][z.to_u64()] }
     else if command == 55 { return available(g,x.to_u64()) }
@@ -271,6 +273,7 @@ priv fn blank() -> Game {
         buildings: [Building { kind:0,x:0.0,z:0.0,hp:0,max_hp:0,level:1,cd:0 }; 1024],
         guards: [Guard { x:0.0,z:0.0,hp:0,cd:0,tx:0.0,tz:0.0 }; 256],
         enemies: [Zombie { x:0.0,z:0.0,hp:0,phase:0,vx:0.0,vz:0.0,awake:0 }; 24576],
+        rescue:[0;4],
         rounds:[Shell {x:0.0,z:0.0,tx:0.0,tz:0.0,weapon:0,power:0,left:0};1280],
         walk: [-1; 3481], priority:[0;1024], patrol:[IDLE;256],
         events: [Event { x:0.0,z:0.0,tx:0.0,tz:0.0,kind:0 }; 1024]

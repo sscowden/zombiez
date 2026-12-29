@@ -218,6 +218,11 @@ export function initHUD(g, world) {
   <div class="meter"><div></div></div>
   <div class="row warning">${icon('skull')}<span id="horde"></span><strong id="timer"></strong></div>
   <button id="forecast" data-open="intel"></button>
+  <div id="distress" hidden>
+   <button id="locate" title="Locate the rescue signal [F]">${icon('radio')}<span></span>${icon('locate-fixed')}</button>
+   <small id="escort-note"></small>
+   <button id="assign"></button>
+  </div>
   <div id="crews"></div><div id="noise-status" hidden></div>
  </div>
  <div id="operations">
@@ -248,7 +253,10 @@ export function initHUD(g, world) {
  <button id="skip" class="panel" hidden>${icon('fast-forward')} Call horde</button>
  <button id="run" data-open="setup" class="panel">${icon('map')}<span></span>${icon('chevron-down')}</button>
  </div>
+ <div id="feedback">
+ <div id="radio-call" hidden role="status">${icon('radio')}<span></span></div>
  <div id="notice" hidden role="status"></div>
+ </div>
  <div id="tooltip" class="panel" hidden></div>
  <div id="dialog" role="dialog" aria-modal="true" hidden><section class="panel"></section></div>
  <input id="import" type="file" accept=".json" hidden>`,

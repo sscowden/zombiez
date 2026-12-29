@@ -287,6 +287,7 @@ priv fn tick(mut g: Game) {
     for i in 0..g.s[18].to_u64() {
         let u = g.guards[i]
         if u.hp > 0 {
+            if g.rescue[1] == i.to_i32()+1 { g.rescue[1] = n+1 }
             if i != n.to_u64() {
                 g.guards[n.to_u64()] = u
                 g.roster[n.to_u64()] = g.roster[i]
@@ -294,9 +295,18 @@ priv fn tick(mut g: Game) {
                 g.patrol[n.to_u64()] = g.patrol[i]
             }
             n += 1
-        } else { g.s[LOST] += 1 }
+        } else {
+            g.s[LOST] += 1
+            if g.rescue[1] == i.to_i32()+1 {
+                g.rescue[0] = pos(u.x,u.z).to_i32()+1
+                g.rescue[1] = 0
+                g.rescue[2] = 0
+                emit(mut g,u.x,u.z,0.0,0.0,30)
+            }
+        }
     }
     g.s[18] = n
+    escort(mut g)
     compact(mut g)
     if g.s[9] == 0 && g.s[16] == 0 {
         if g.s[8] == g.s[NIGHTS] { g.s[13] = 1 }
@@ -304,6 +314,7 @@ priv fn tick(mut g: Game) {
             g.s[8] += 1
             g.s[9] = DAY
             if g.s[MODE] != 0 { wanderers(mut g) } else { supply(mut g,AMMO,240) }
+            distress(mut g)
         }
     }
     refresh(mut g)

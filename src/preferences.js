@@ -2,13 +2,20 @@
 // machine should not change resolution, motion or sound.
 const key = 'lastlight:preferences:v1'
 export const qualityLabels = { auto: 'Automatic', full: 'Full detail', fast: 'Performance' }
-export const volumeLabels = { volume: 'Master', effects: 'Effects', environment: 'Ambience', music: 'Score' }
+export const volumeLabels = {
+  volume: 'Master',
+  effects: 'Effects',
+  environment: 'Ambience',
+  music: 'Score',
+  voice: 'Radio',
+}
 const defaults = {
   quality: 'auto',
   volume: 90,
   effects: 100,
   environment: 100,
   music: 46,
+  voice: 86,
   enabled: true,
   gentle: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
 }
