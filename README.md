@@ -1,50 +1,67 @@
 # Lastlight
 
-A single-player zombie colony survival RTS for a modern WebGL 2 browser. The simulation is written in Blood and compiled to standalone WebAssembly. The included WASM has no host imports.
+An original single-player zombie colony survival RTS. Defend an isolated radio post, grow a town, and survive a siege on all four fronts. The simulation runs at 20 Hz in Blood compiled to standalone WebAssembly. The included WASM has no host imports.
 
-## Play
+**[Download the offline game](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open `Lastlight.html` in Chrome with WebGL 2 enabled. The file includes the art, sound, fonts, JavaScript and WASM. Play with a mouse and keyboard for the full controls. For a source checkout, use Node 22.12+ or 24, `npm ci` and `npm run dev`. The prebuilt module is checked in.
 
-Open **Lastlight.html** in Chrome or another modern WebGL 2 browser. The single-file build includes the art, audio, fonts, JavaScript and WASM. It works offline. From a source checkout, run `npm ci` and `npm run dev` to serve the game with the prebuilt module. Use Node 22.12+ or 24.
+## First watch
 
-Protect the radio bunker for seven nights. Start paused, cover the eastern approach with a tower and close the breaks in the perimeter. Farms provide food, shelters add workers and gold, and production buildings provide timber and stone. Income arrives every five seconds. Guns wake nearby infected. A destroyed shelter releases more of them inside the perimeter.
+You begin paused. Select the map button beside Start day for a new seed, region, difficulty or objective. Patrol is a seven-night introduction with extra ammunition each dawn. Long watch is a ten-night campaign with a final 20,000 attackers on Keeper difficulty. Endless keeps sending waves until the command post falls. Scout reduces the wave size and Dire raises it.
+
+1. Check the red arrow on the radar. Start by closing gaps with walls or gates. Inspect the watchtower on the threatened side to upgrade it.
+2. Build a foundry, quarry and ammo mill. Each cycle lasts five game seconds. The foundry makes steel from stone. An ammo mill uses steel for rounds or grenades. Keep a surplus of workers, food and power. Build turbines before expanding in cold climates.
+3. Use the signal lab, foundry and barracks to research in parallel. Each facility can reserve three projects. Click a queued project to cancel it and recover its cost. The exchange trades lots of timber, stone, steel, fuel and ammunition.
+4. Take a scout to gold diamonds for supplies. Scouts double the haul. Use Hold fire to skirt sleeping infected. A loud shot or shell wakes enemies around the impact. A breached residence can turn people into infected inside the perimeter.
+5. Aim artillery ahead of moving groups. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Advanced strikes require research and stock. The last night comes from all directions.
+
+Blackpine channels movement over a creek crossing. In Frostline the ice is passable, and heating draws power at dusk. In Cinder Basin sunlight and fuel are plentiful, timber is scarce and dust limits gun range. Old Quarter has more than twice as many salvage sites. Inspect the field report under the day clock to see current conditions and priorities.
+
+## Controls
 
 | Control | Action |
 | --- | --- |
-| Space, 1× / 2× / 3× | Pause or resume, change speed |
-| 1–7, click | Select and place a structure or ranger |
-| Shift, drag with Wall selected | Repeat placement, draw walls |
-| Click a building | Upgrade, repair or salvage |
-| R, then click or right-click | Rally the ranger squad |
-| Q, then click | Instant Firestrike with a 35-second cooldown |
-| E, then click | Aim a three-shell mortar salvo with a separate 20-second cooldown |
+| Space, 1× / 2× / 3× | Pause, resume or change speed |
+| 1–8, click | Choose a tool from the open construction tab and deploy it |
+| Shift while placing, drag with a barrier selected | Repeat an order or lay a line of defenses |
+| Click a structure | Upgrade, repair, salvage or open the associated panel |
+| Click a unit, Shift-drag, R | Select a soldier, a group or all troops |
+| Click the ground with troops selected | Issue a move order |
+| Ctrl + 1–4, Alt + 1–4 | Assign and recall squads |
+| T, I, M | Research, armory and trade |
+| E, Q, G | Mortar, Firestrike and grenade |
+| C, X, V | Scatter, Skyhook and Firebreak |
 | Drag, WASD, wheel, Home | Pan, zoom and recenter |
+| Click the radar or an alert | Jump to a location |
 | H, Esc, F3 | Field manual, cancel or open menu, performance |
 | Call horde | Skip the remaining daylight and its potential income |
 
-Watchtowers sweep the approaches and point their lights at targets when firing. Aim the mortar a little ahead of an advancing group. The three reticles show where the shells will land after 1.0, 1.4 and 1.8 game seconds. Each impact moves closer to the bunker. You can queue a salvo while paused or save while shells are in flight.
+Sound starts after the first click or keypress. Use the speaker button to mute. OpenAI Sound supplied the outdoor ambience, horde, mortar, warning horn, helicopter, rain, electrical discharge and gun burst recordings. The mix follows the camera. Synthesized transients add detail.
 
-Sound starts after your first click or keypress. The forest ambience, horde and mortar effects were created with OpenAI Sound and mixed with synthesized effects. The horde gets louder as awake infected move closer to the camera. Headphones help you hear which side they are approaching from. Use the speaker button to mute all audio.
+## Move a colony to another computer
 
-The game saves locally at dawn and when the tab becomes hidden. The menu also saves and loads one slot. A browser may isolate saves by file path or site origin. Local storage must be enabled for persistence. A new colony replaces the saved slot.
+Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saved orders include research queues and support strikes in flight. The local slot autosaves at dawn and when a running game goes into the background. Each origin or file path may get separate storage. Starting a new colony replaces that local slot. Export first to keep a backup.
 
-## Develop
+## Development
 
-- Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang and wasm-ld. Tested with LLVM 21 on Linux. Make the tools available on PATH. The build script also checks the user-local tool directories on this machine.
-- `npm run wasm` compiles the Blood simulation into public/lastlight.wasm. Rerun after simulation edits.
-- `npm run build` creates a static site in dist. Serve at the origin root with `npm run preview`.
-- `npm run portable` creates the self-contained Lastlight.html in the project root.
-- `blood check`, `blood lint` and `blood test` validate Blood code. `npm test` compiles and exercises the actual WASM with Node, including three winning matches, a defeat, deterministic replay, construction and infection.
-- `npm run test:browser` generates the portable build and drives Chrome using Playwright. Set CHROME to override /usr/bin/google-chrome. Set SHOTS to an existing directory to keep test screenshots.
-- Add `?swarm=20000` to the URL for a one-off all-sides stress test. Press Space to start. The overlay reports live simulation population, smoothed millisecond cost per tick and frame rate. The camera culls off-screen units and collapses nearly coincident sprites in dense crowds. Stress mode disables saving.
+Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang and wasm-ld on PATH. Tested with LLVM 21 on Linux. Blood is pre-alpha. Use the pinned compiler for reproducible builds.
+
+| Command | Result |
+| --- | --- |
+| `npm run wasm` | Compile the Blood simulation into `public/lastlight.wasm` |
+| `npm run build` | Build a static site in `dist` for origin-root hosting |
+| `npm run portable` | Rebuild the standalone `Lastlight.html` |
+| `blood check`, `blood lint`, `blood test` | Run the compiler checks and native test |
+| `npm test` | Rebuild and exercise the actual WASM with Node |
+| `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research and a late siege |
+| `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
+| `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
+
+For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
 
 ## Project map
 
-- sim/game.blood contains costs, orders, wave sizes, upgrades and resource accounting. sim/combat.blood handles routing, targeting, unit movement, area damage, infection, victory and defeat.
-- src/sim.js owns the typed-array views, map layout and starting placements. Both the JS view layout and Blood Game struct must change together. Blood receives one command or a batch of simulation steps per call.
-- src/renderer.js draws the sprite atlases with indexed WebGL 2 sprite batches. src/world.js handles the camera. src/effects.js projects searchlights, tracers and shell trajectories. src/terrain.js prepares the ground layer from the seeded grid.
-- src/main.js handles the simulation clock, saves and input. src/hud.js and src/radar.js provide the controls and minimap.
-- [Research and scope](RESEARCH.md) and [art prompts](ART.md) record the design sources and the original art workflow.
-
-## Performance notes
-
-At 1440 × 900 a two-second headless Chrome sample using SwiftShader averaged 49 FPS in the opening scene and 44 FPS in the 20,000-infected stress scene. The stress sample includes simulation and rendering. The displayed simulation timer was around 2.4 ms per 50 ms tick. These are short local measurements. Hardware, viewing distance and crowd density will affect performance. Stress mode is a rendering and simulation exercise, not a balanced survival challenge.
+- `sim/` holds the Blood game state, economy, project queues, combat, routing, squad commands and support abilities.
+- `src/sim.js` provides the shared typed-array views, seeded terrain and starting placements. Its layout and the Blood Game struct must agree. A command or batch of simulation ticks uses one WASM call.
+- `src/renderer.js` batches indexed WebGL 2 sprites. `src/world.js` projects the battlefield. `src/terrain.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
+- `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files.
+- [Research and scope](RESEARCH.md) and [art prompts](ART.md) document the references and original assets.

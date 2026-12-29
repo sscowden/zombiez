@@ -26,9 +26,17 @@ function shaft() {
 }
 
 const half = Math.SQRT1_2
-export function battlefield(g, c, project, ellipse, flash, pitch) {
+export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
   const beam = shaft(),
     light = new Float32Array(59 * 59),
+    stains = [],
+    scorch = [],
+    // Combat notices that carry ids instead of target coordinates must
+    // never be interpreted as tracers.
+    lifetime = [
+      0.16, 0.18, 3.5, 3.5, 0.16, 0.18, 3.5, 0, 0.83, 0.23, 0.15, 0.63, 0.32, 0.16, 0.21, 0.15, 0.48, 0.19,
+      0.18, 0, 0.41, 0.46, 0.27, 0, 0.31,
+    ],
     locks = new Map()
   let events = [],
     scale = 1
@@ -40,25 +48,38 @@ export function battlefield(g, c, project, ellipse, flash, pitch) {
     for (let j = 0; j < g.s[19] * 5; j += 5) {
       const [x, z, tx, tz] = g.fxf.subarray(j, j + 4),
         kind = g.fx[j + 4]
-      if (kind === 1) {
+      if (kind === 24) {
+        stains.push({ x, z, phase: tx, t: g.s[15] })
+        continue
+      }
+      if ([2, 3, 6].includes(kind))
+        scorch.push({ x, z, ruin: kind === 3, r: kind === 3 ? 1.4 : tx, t: g.s[15] })
+      if (kind === 1 || kind === 19) {
         const key = tile(x, z)
         const prev = locks.get(key)
         locks.set(key, { tx, tz, time: now, startX: prev?.aimX, startZ: prev?.aimZ })
       }
-      events.push({ x, z, tx, tz, kind, t: 0 })
+      if (lifetime[kind]) {
+        const [a, b] = project(x, z)
+        if (a > -scale * 11 && b > -scale * 11 && a < innerWidth + scale * 11 && b < innerHeight + scale * 11)
+          events.push({ x, z, tx, tz, kind, t: 0 })
+      }
     }
+    if (events.length > 340) events.splice(0, events.length - 340)
+    if (stains.length > 270) stains.splice(0, stains.length - 270)
+    if (scorch.length > 75) scorch.splice(0, scorch.length - 75)
     g.s[19] = 0
   }
   function lamp(x, z) {
     const [a, b] = project(x, z, 1.957)
     return [a + (x < z ? -1 : 1) * 0.679 * scale, b]
   }
-  function searchlight(x, z, now, daylight) {
-    const [a, b] = lamp(x, z),
+  function searchlight(x, z, now, daylight, flood = false) {
+    const [a, b] = flood ? project(x, z, 1.235) : lamp(x, z),
       lock = locks.get(tile(x, z))
     const phase = x * 2.48 + z * 3.17
     const angle = Math.atan2(z + x, x - z) + 0.69 * Math.sin(0.59 * now + phase)
-    const reach = 5.3 + 0.61 * Math.sin(now * 0.93 + phase)
+    const reach = (flood ? 6.6 : 5.3) + 0.61 * Math.sin(now * 0.93 + phase)
     const u = reach * Math.cos(angle),
       v = reach * Math.sin(angle)
     let tx = x + (u + v) * half,
@@ -78,13 +99,15 @@ export function battlefield(g, c, project, ellipse, flash, pitch) {
     const dx = endX - a,
       dy = endY - b,
       len = Math.hypot(dx, dy)
-    const strength = 1 - 0.81 * daylight
+    const strength = Math.min(1, (flood ? 1.27 : 1) - (flood ? 0.73 : 0.8) * daylight)
     c.save()
     c.globalAlpha = strength
     c.globalCompositeOperation = 'lighter'
     c.translate(a, b)
     c.rotate(Math.atan2(dy, dx))
-    c.drawImage(beam, 0, -scale * 1.13, len + scale * 0.55, scale * 2.26)
+    const halfWidth = scale * (flood ? 1.83 : 1.18)
+    c.drawImage(beam, 0, -halfWidth, len + scale * 0.55, 2 * halfWidth)
+    if (flood) c.drawImage(beam, 0, -halfWidth * 0.74, len + 0.32 * scale, halfWidth * 1.48)
     c.restore()
     c.save()
     c.globalAlpha = strength
@@ -95,6 +118,15 @@ export function battlefield(g, c, project, ellipse, flash, pitch) {
     flash(0, 0, 1.83 * scale, '#c3daed22')
     flash(0, 0, 1.08 * scale, '#fffbd830')
     c.restore()
+    if (flood) {
+      for (const sign of [-1, 1]) flash(a + sign * scale * 0.2, b, scale * 0.24, '#fff6bdc2')
+      if (lock) {
+        c.save()
+        c.globalAlpha = Math.max(0, 1 - (now - lock.time) * 2.5)
+        ellipse(c, endX, endY, (0.4 + (now - lock.time) * 2) * scale, '#9ae4ff7a', true)
+        c.restore()
+      }
+    }
     flash(a, b, 0.7 * scale, '#ffd6838e')
     flash(a, b, 0.17 * scale, '#fffbead0')
     // Fixed-size lookup keeps the cost per visible infected independent of tower count.
@@ -163,34 +195,30 @@ export function battlefield(g, c, project, ellipse, flash, pitch) {
     c.globalAlpha = 1
   }
   function explosion(a, b, r, t) {
-    c.save()
-    c.globalAlpha = Math.min(1, (3.5 - t) * 0.65)
-    c.translate(a, b)
-    c.scale(1, pitch)
-    gradient(c, 0, 0, r, '#120904df')
-    c.restore()
-    if (t < 0.48) {
-      c.globalAlpha = 1 - t / 0.48
-      ellipse(c, a, b, r * Math.sqrt(t / 0.48), '#ffbb6980', true)
-      flash(a, b, r * 1.65, '#ff6b13e3')
-      flash(a, b, r * 0.72, '#fff8bdef')
+    if (t < 0.39) {
+      c.globalAlpha = 1 - t / 0.39
+      ellipse(c, a, b, r * Math.sqrt(t / 0.39), '#ffbb6980', true)
+      flash(a, b, r * 1.85, '#ff6b13c3')
+      flash(a, b, r * 0.85, '#fff8bdb8')
     }
-    if (t < 1.85)
-      for (let i = 0; i < 17; i++) {
-        const angle = i * 2.4
-        const d = r * (0.16 + 0.15 * Math.sin(7 * i) + 0.14 * (i % 3)) * Math.min(1, Math.sqrt(3 * t))
-        const x = a + d * Math.cos(angle) + t * t * 0.24 * scale
-        const y = b + pitch * d * Math.sin(angle) - t * scale * (0.43 + (i % 4) * 0.21)
-        const f = t / (1.21 + 0.21 * (i % 4))
-        if (f >= 1) continue
-        c.globalAlpha = (1 - f) * 0.95
-        gradient(c, x, y, r * (0.24 + f * 0.37), '#322e2dec')
-        if (f < 0.42) {
-          c.globalAlpha = 1 - f / 0.42
-          flash(x, y, r * 0.32, '#ff5706f6')
-          flash(x, y, r * 0.17, '#ffdc5eff')
-        }
-      }
+    // The bright pressure front leads a rolling fireball and a longer,
+    // downwind smoke column. Their times overlap to hide frame changes.
+    const extent = Math.min(r, scale * 2.5)
+    if (t < 0.37) {
+      const h = extent * (1 + Math.sqrt(t) * 1.08)
+      c.globalAlpha = Math.min(1, (0.37 - t) * 5)
+      sprite(c, 81, a, b - h * 0.34, h * 1.12, h)
+    }
+    if (t > 0.076 && t < 1.08) {
+      const h = extent * 1.47
+      c.globalAlpha = Math.min(1, (t - 0.076) * 6, (1.08 - t) * 2.04)
+      sprite(c, 82, a + scale * t * 0.12, b - h * 0.39 - t * scale * 0.38, h, h)
+    }
+    if (t > 0.45 && t < 2.85) {
+      const h = extent * 1.55
+      c.globalAlpha = 0.78 * Math.min(1, (t - 0.45) * 2.6, (2.85 - t) * 0.52)
+      sprite(c, 83, a + scale * t * t * 0.15, b - h * 0.43 - t * scale * 0.46, h, h)
+    }
     if (t < 0.9)
       for (let i = 1; i <= 32; i++) {
         const f = t / (0.5 + 0.1 * (i % 5))
@@ -205,42 +233,258 @@ export function battlefield(g, c, project, ellipse, flash, pitch) {
       }
     c.globalAlpha = 1
   }
-  function draw(dt, alpha) {
-    if (g.s[23] > reload - flight - 2 * spacing) salvo(g.s[24], g.s[25], reload - g.s[23] + alpha)
-    events = events.filter(({ t, kind }) => t < ([2, 3, 6].includes(kind) ? 3.5 : 0.19))
-    for (const p of events) {
-      const { x, z, tx, tz, kind, t } = p
-      p.t += dt
-      if (kind === 2 || kind === 3 || kind === 6) {
-        explosion(...project(x, z), scale * (kind === 3 ? 1.67 : tx), t)
-        continue
+  // Support trajectories are rebuilt directly from saved aim coordinates
+  // and tick counters, including the fire left behind by the helicopter.
+  function target(id, x, z, elapsed) {
+    const { delay, interval, pattern, radius } = g.support[id]
+    const preview = elapsed === undefined
+    const [cx, cy] = project(x, z)
+    const finish = delay + (pattern.length - 1) * interval
+    if (!preview && elapsed > finish + 25) return
+    const r = radius * scale
+    if (id === 3 && !preview && elapsed >= delay) {
+      if (elapsed <= finish + 5) {
+        const time = (elapsed - delay) / 20
+        const fade = Math.min(1, (finish + 5 - elapsed) / 16)
+        c.save()
+        c.globalAlpha = fade
+        ellipse(c, cx, cy, r, '#d2470c1d')
+        flash(cx, cy, r * 1.4, '#fc320256')
+        for (let i = 0; i < 49; i++) {
+          const theta = i * 2.39996,
+            dist = r * 0.96 * Math.sqrt((i + 1) / 49)
+          const a = cx + Math.cos(theta) * dist,
+            b = cy + Math.sin(theta) * dist * pitch
+          const f = (time * 0.94 + i * 0.137) % 1
+          c.globalAlpha = Math.sin(Math.PI * f) * fade
+          const h = scale * (1.04 + 0.17 * (i % 5))
+          flash(a, b, 1.13 * scale, '#fe57008f')
+          sprite(
+            c,
+            84 + ((i + Math.floor(time * 0.94 + i * 0.137)) % 3),
+            a + 0.12 * scale * f,
+            b - h * 0.36,
+            h * 0.93,
+            h,
+          )
+          if (i % 3 === 0)
+            gradient(c, a + f * 0.47 * scale, b - f * 1.83 * scale, (0.21 + 0.39 * f) * scale, '#2d251fb8')
+        }
+        c.restore()
       }
-      const [a, b] = kind === 1 ? lamp(x, z) : project(x, z, kind === 4 ? 0.52 : 1.8)
-      const f = t / 0.19
-      c.globalAlpha = 1 - f
-      flash(a, b, scale * (kind === 5 ? 0.98 : 0.55), '#ffab44e0')
-      if (kind !== 5) {
-        const [dx, dy] = project(tx, tz, 0.33)
-        const head = Math.min(1, 0.48 + f * 1.8),
-          tail = Math.max(0, head - 0.46 + f * 0.27)
-        line(
-          a + (dx - a) * tail,
-          b + (dy - b) * tail,
-          a + (dx - a) * head,
-          b + (dy - b) * head,
-          kind === 1 ? 1.8 : 0.97,
-          '#ffdf8b',
+    }
+    if (id >= 2 && !preview && elapsed <= delay + 33) {
+      const t = elapsed - delay
+      const dx = scale * (id === 2 ? (t - 10) * 0.551 : t * 0.94)
+      const a = cx + dx,
+        b = cy - scale * (3.9 - Math.cos(t * 0.07) * 0.2)
+      ellipse(c, a - scale * 0.41, cy, 1.56 * scale, '#17181f5a')
+      sprite(c, 61, a, b, 4.5 * scale, 3.78 * scale)
+      // Motion blur across the tip path of the rotor, not the fuselage.
+      c.save()
+      c.translate(a, b - scale * 0.62)
+      c.scale(1, 0.47)
+      c.strokeStyle = '#e7f0ff4a'
+      c.lineWidth = 0.055 * scale
+      for (let i = 0; i < 4; i++) {
+        c.beginPath()
+        c.arc(0, 0, scale * 2.1, t * 0.68 + (i * Math.PI) / 2, t * 0.68 + (i * Math.PI) / 2 + 0.77)
+        c.stroke()
+      }
+      c.restore()
+      flash(a + scale * 1.23, b + scale * 0.54, 0.39 * scale, '#ffbd67d6')
+      if (Math.floor(elapsed / 3) % 2 === 0)
+        flash(a - 1.81 * scale, b - scale * 1.11, 0.28 * scale, '#ff2100f7')
+    }
+    c.save()
+    for (let i = 0; i < (id === 3 ? 1 : pattern.length); i++) {
+      const [ox, oz] = pattern[i]
+      const [a, b] = project(x + ox, z + oz)
+      const left = preview ? Infinity : delay + interval * i - elapsed
+      if (left < 0) continue
+      const shade = id === 0 ? '#ffdf88' : id === 1 ? '#ffc06b' : id === 2 ? '#abcfff' : '#ff784f'
+      if (preview) ellipse(c, a, b, r, shade + '19')
+      c.setLineDash([6, 4])
+      ellipse(c, a, b, r, shade + (preview ? 'd7' : '87'), true)
+      c.setLineDash([])
+      if (preview || left > 12) continue
+      ellipse(c, a, b, (r * left) / 12, shade + 'a5', true)
+      const f = left / 12
+      const px = a + scale * f * (id === 1 ? -2.4 : id === 2 ? -1.1 : 0.14)
+      const py = b - scale * (id === 1 ? f * 8 : 3.5 * f * f)
+      line(px, py, px - 0.1 * scale, py - 0.43 * scale, Math.max(1.7, 0.052 * scale), '#ffecc5')
+      flash(px, py, 0.33 * scale, '#ff6901ca')
+      flash(px, py, 0.15 * scale, '#fff799f7')
+    }
+    c.restore()
+  }
+  function aftermath(gpu) {
+    const time = g.s[15]
+    while (stains.length && time - stains[0].t > 710) stains.shift()
+    while (scorch.length && time - scorch[0].t > 1200) scorch.shift()
+    for (const { x, z, r, t, ruin } of scorch) {
+      const [a, b] = project(x, z)
+      const extent = scale * Math.min(3.3, r * 1.25)
+      gpu.draw(
+        ruin ? 89 : 87,
+        a,
+        b,
+        extent,
+        extent * 0.77,
+        -46,
+        0.85,
+        Math.min(0.91, (1200 - time + t) / 400),
+      )
+    }
+    for (const { x, z, phase, t } of stains) {
+      const [a, b] = project(x, z)
+      const w = scale * (phase >= 1000 && phase < 2000 ? 1.42 : 0.79)
+      gpu.draw(88, a, b, phase % 2 ? -w : w, w * 0.64, -45, 1.25, Math.min(0.84, (710 - time + t) / 270))
+    }
+  }
+  function arc(a, b, dx, dy, phase) {
+    c.beginPath()
+    c.moveTo(a, b)
+    for (let j = 1; j <= 11; j++) {
+      const noise = j === 11 ? 0 : Math.sin(phase * 3 + j * 12.81 + j * j) * 0.19 * scale
+      c.lineTo(a + ((dx - a) * j) / 11 + noise, b + ((dy - b) * j) / 11 - noise * 0.66)
+    }
+    c.strokeStyle = '#4d93ff82'
+    c.lineWidth = 5
+    c.stroke()
+    c.strokeStyle = '#d6faff'
+    c.lineWidth = 1.46
+    c.stroke()
+  }
+  function weapon({ x, z, tx, tz, kind, t }) {
+    const f = t / lifetime[kind]
+    const [a, b] =
+      kind === 1
+        ? lamp(x, z)
+        : project(
+            x,
+            z,
+            kind === 0
+              ? 1.8
+              : kind === 9
+                ? 1.59
+                : kind === 10
+                  ? 0.99
+                  : kind === 11
+                    ? 0.84
+                    : kind === 18
+                      ? 0.9
+                      : 0.54,
+          )
+    c.globalAlpha = 1 - f
+    if (kind === 5) {
+      flash(a, b, scale * 0.98, '#ffab44ed')
+      return
+    }
+    if (kind === 22) {
+      flash(a, b, scale * 0.7, '#ff450495')
+      for (let i = 0; i < 5; i++) {
+        const w = Math.sin(i * 5) * f * 0.37 * scale,
+          h = (i * 0.36 * f - f * f * 2.14) * scale
+        line(a + w, b - h, a + w * 1.16, b - h * 0.85, 1.2, '#ff9c53')
+      }
+      return
+    }
+    if (kind === 8 || kind === 20) {
+      const [x0, y0] = kind === 8 ? [a, b] : project(tx, tz, 0.6)
+      const m = y0 - 0.7 * f * scale,
+        r = scale * 0.12
+      const col = kind === 20 ? '#82fbbd' : '#ffda82'
+      flash(x0, m, 0.8 * scale, col + '9f')
+      line(x0 - r, m, x0 + r, m, 2.6, col)
+      line(x0, m - r, x0, m + r, 2.6, col)
+      return
+    }
+    const [dx, dy] = project(tx, tz, 0.33)
+    if (kind === 9) {
+      flash(a, b, 0.61 * scale, '#4195fff2')
+      flash(dx, dy, 1.47 * scale, '#459cfff6')
+      arc(a, b, dx, dy, Math.floor(t * 24))
+      for (let j = 0; j < 3; j++)
+        arc(
+          dx,
+          dy,
+          dx + Math.cos(j * 3.8) * scale * 0.81,
+          dy + Math.sin(j * 3.8) * scale * 0.58,
+          j * 4 + Math.floor(t * 24),
         )
-        if (head === 1) {
-          flash(dx, dy, scale * (kind === 1 ? 0.83 : 0.32), '#ff6c28ed')
-          for (let i = 0; i < 5; i++) {
-            const ox = Math.sin(i * 2.4) * scale * f * 0.31,
-              oy = Math.cos(i * 2.4) * scale * f * 0.28
-            line(dx + ox, dy + oy, dx + ox * 0.56, dy + oy * 0.56, 1.3, '#ffd477')
-          }
+      return
+    }
+    if (kind === 12) {
+      for (let i = 0; i < 14; i++) {
+        const p = Math.min(1.11, i / 15 + 0.19 * f),
+          d = scale * p
+        const px = a + (dx - a) * p + Math.sin(i * 31) * d * 0.35
+        const py = b + (dy - b) * p + Math.cos(i * 5) * d * 0.23 - scale * f * 0.49
+        flash(px, py, 0.13 * scale + 0.47 * d, '#ff6703d6')
+        flash(px, py, 0.07 * scale + 0.1 * d, '#ffec7aee')
+        if (i > 6 && i % 3 === 0) sprite(c, 84 + (i % 2), px, py - d * 0.21, d * 0.78, d * 0.89)
+      }
+      return
+    }
+    if (kind === 11 || kind === 16 || kind === 21) {
+      const p = Math.min(1, f * 1.48),
+        amp = kind === 11 ? 2.66 : kind === 16 ? 0.37 : 0.78
+      const acid = kind === 21
+      const col = acid ? '#a6fb23' : '#ff9719'
+      if (p < 1) {
+        for (let i = 0; i < 6; i++) {
+          const q = Math.max(0, p - 0.047 * i)
+          const px = a + (dx - a) * q,
+            py = b + (dy - b) * q - q * (1 - q) * 4 * scale * amp
+          gradient(c, px, py, scale * (0.08 + i * 0.023), acid ? '#b7f04a67' : '#ddd4c87b')
+          if (i === 0) flash(px, py, 0.26 * scale, col + 'f6')
+        }
+      } else {
+        c.globalAlpha = (1 - f) * 2.78
+        flash(dx, dy, scale * (acid ? 0.89 : 1.72), col + 'df')
+        flash(dx, dy, scale * 0.62, acid ? '#a3ed44a5' : '#ffedb6f1')
+        ellipse(c, dx, dy, scale * (f - 0.64) * (acid ? 2.35 : 4.2), col + 'b6', true)
+      }
+      return
+    }
+    const heavy = kind === 1 || kind === 18 || kind === 13
+    const tracer = kind === 17 ? '#a4beac' : kind === 14 ? '#a7f0ff' : '#ffdf8b'
+    if (kind !== 17) flash(a, b, scale * (heavy ? 0.65 : 0.35), '#ffb64be0')
+    for (let i = 0; i < (kind === 10 || kind === 15 ? 3 : 1); i++) {
+      const head = Math.min(1, 0.48 + f * 1.8) - i * 0.19,
+        tail = Math.max(0, head - (kind === 14 ? 0.94 : 0.46) + f * 0.27)
+      line(
+        a + (dx - a) * tail,
+        b + (dy - b) * tail,
+        a + (dx - a) * head,
+        b + (dy - b) * head + i * 1.7,
+        heavy || kind === 14 ? 1.8 : 0.97,
+        tracer,
+      )
+      if (head === 1 && kind !== 17) {
+        flash(dx, dy, scale * (heavy ? 0.83 : 0.32), '#ff6c28ed')
+        for (let j = 0; j < 4; j++) {
+          const ox = Math.sin(j * 2.4) * scale * f * 0.31,
+            oy = Math.cos(j * 2.4) * scale * f * 0.28
+          line(dx + ox, dy + oy, dx + ox * 0.56, dy + oy * 0.56, 1.3, '#ffd477')
         }
       }
+    }
+  }
+  function draw(dt, alpha) {
+    if (g.s[23] > reload - flight - 2 * spacing) salvo(g.s[24], g.s[25], reload - g.s[23] + alpha)
+    for (let id = 1; id < g.support.length; id++) {
+      const { slot, reload } = g.support[id]
+      if (g.s[slot]) target(id, g.s[slot + 1], g.s[slot + 2], reload - g.s[slot] + alpha)
+    }
+    events = events.filter(({ t, kind }) => t < lifetime[kind])
+    for (const p of events) {
+      if (p.kind === 2 || p.kind === 3 || p.kind === 6)
+        explosion(...project(p.x, p.z), scale * (p.kind === 3 ? 1.67 : p.tx), p.t)
+      else weapon(p)
       c.globalAlpha = 1
+      p.t += dt
     }
   }
   return {
@@ -250,8 +494,11 @@ export function battlefield(g, c, project, ellipse, flash, pitch) {
     light,
     salvo,
     draw,
+    target,
+    aftermath,
     reset() {
       events = []
+      stains.length = scorch.length = 0
       locks.clear()
     },
   }

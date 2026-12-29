@@ -1,39 +1,27 @@
-import { uv, tile, random } from './sim.js'
+import { types, widths, heights, offsets } from './catalog.js'
+import { atlases, shadow, crops } from './art.js'
+import { uv, tile, barrier, stat as R } from './sim.js'
 import { gradient, paintTerrain } from './terrain.js'
 import { battlefield } from './effects.js'
+import { weather } from './weather.js'
 import { renderer } from './renderer.js'
 const pitch = 0.604,
   half = Math.SQRT1_2,
   pi = Math.PI
-const types = [0, 1, 2, 3, 4, 24, 5, 8]
-const widths = [4.8, 2.69, 2.88, 2.94, 2.91, 0.98, 2.45, 0.89]
-const heights = [4.84, 2.54, 2.75, 2.85, 2.81, 1.22, 2.87, 0.96]
-const offsets = [0.31, 0.27, 0.25, 0.24, 0.27, 0.25, 0.38, 0.47]
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
-const cell = 418
 export async function makeWorld(canvas, g) {
   const images = await Promise.all(
-    ['outpost', 'woods', 'infected', 'soil'].map(async (n) => {
+    [...atlases, 'soil'].map(async (n) => {
       const im = new Image()
-      const path = '/art/' + n + '.png'
+      const path = '/art/' + n + '.webp'
       im.src = globalThis.lastlightAssets?.[path] ?? path
       await im.decode()
       return im
     }),
   )
-  const gpu = renderer(canvas, images.slice(0, 3))
+  const gpu = renderer(canvas, images.slice(0, -1))
   function sprite(c, k, x, y, w, h) {
-    c.drawImage(
-      images[Math.floor(k / 9)],
-      (k % 3) * cell + 3,
-      Math.floor((k % 9) / 3) * cell + 3,
-      cell - 6,
-      cell - 6,
-      x - w / 2,
-      y - h / 2,
-      w,
-      h,
-    )
+    c.drawImage(images[Math.floor(k / 9)], ...crops[k], x - w / 2, y - h / 2, w, h)
   }
   const pictures = types.map((k) => {
     const icon = document.createElement('canvas')
@@ -45,8 +33,7 @@ export async function makeWorld(canvas, g) {
     fx = document.querySelector('#fx')
   const base = ground.getContext('2d'),
     c = fx.getContext('2d')
-  const rng = random(457),
-    ash = Array.from({ length: 146 }, () => [rng(), rng(), rng()])
+  const drawWeather = weather(g, c)
   const occupied = new Uint8Array(512 * 512)
   let width,
     height,
@@ -63,8 +50,10 @@ export async function makeWorld(canvas, g) {
     hits = [],
     aim
   function move(dx, dz) {
-    u = clamp(u + dx, -23, 23)
-    v = clamp(v + dz, -23, 23)
+    // Clamp in world coordinates so all four map corners can be inspected.
+    const [x, z] = uv(u + dx, v + dz).map((n) => clamp(n, -29, 29))
+    u = (x - z) * half
+    v = (x + z) * half
     dirty = true
   }
   function resize() {
@@ -82,7 +71,7 @@ export async function makeWorld(canvas, g) {
     dirty = true
   }
   function reset() {
-    map = paintTerrain(g, images[3])
+    map = paintTerrain(g, images.at(-1))
     u = 0
     v = -0.37
     zoom = 1
@@ -100,7 +89,7 @@ export async function makeWorld(canvas, g) {
   function orientation(x, z) {
     for (const dx of [-1, 1]) {
       const id = g.owner[tile(x + dx, z)]
-      if (id >= 0 && [5, 6].includes(g.b[id * 7])) return 24
+      if (id >= 0 && (barrier(g.b[id * 7]) || [6, 21, 22, 28].includes(g.b[id * 7]))) return 24
     }
     return 25
   }
@@ -137,7 +126,7 @@ export async function makeWorld(canvas, g) {
       gradient(base, 0, 0, scale * widths[k] * 0.79, '#010306f5')
       gradient(base, 0.18 * scale, 0.03 * scale, scale * widths[k] * 0.65, '#010307dd')
       gradient(base, scale * 0.21, -scale * 0.13, scale * widths[k] * 0.43, '#010304fc')
-      if (k !== 5) {
+      if (!barrier(k)) {
         gradient(base, -0.34 * scale, scale * 0.45, scale * (k === 0 ? 2.3 : 1.4), '#ff8c263e')
         if (k === 0) gradient(base, 0, 0, scale * 5.3, '#ff91341f')
       }
@@ -147,7 +136,7 @@ export async function makeWorld(canvas, g) {
     base.globalAlpha = (1 - daylight) * 0.65
     base.fillRect(0, 0, width, height)
     base.globalAlpha = 1
-    if (hovered?.k > 0 && hovered.k < 8) {
+    if (hovered?.k > 0 && hovered.k < 40) {
       base.strokeStyle = '#eee8ba38'
       base.lineWidth = 0.9
       base.beginPath()
@@ -165,7 +154,7 @@ export async function makeWorld(canvas, g) {
     gradient(c, x, y, r, col)
     c.globalCompositeOperation = 'source-over'
   }
-  const combat = battlefield(g, c, project, ellipse, flash, pitch)
+  const combat = battlefield(g, c, project, ellipse, flash, pitch, sprite)
   function buildingFX(k, x, y, w, h, t, i, selected) {
     if (k === 0) {
       flash(
@@ -176,9 +165,16 @@ export async function makeWorld(canvas, g) {
       )
       for (let dir of [-1, 1]) flash(x + w * dir * 0.37, y - h * 0.073, scale * 0.8, '#ff9b43aa')
       flash(x, y + h * 0.049, scale * 1.54, '#ff871933')
-    } else if (k === 6) {
-      combat.searchlight(g.bf[i + 1], g.bf[i + 2], t, daylight)
-    } else if (k === 1 || k === 3) {
+    } else if (k === 6 || (k === 24 && g.s[R.power] >= 0)) {
+      combat.searchlight(g.bf[i + 1], g.bf[i + 2], t, daylight, k === 24)
+    } else if (k === 21 && g.s[R.power] >= 0) {
+      flash(x, y - h * 0.35, 0.49 * scale, '#48bbffc4')
+      flash(x, y - h * 0.35, 0.22 * scale, '#d9fbffd8')
+    } else if (k === 38 && g.s[R.power] >= 0) {
+      if (t % 1.6 < 0.28) flash(x, y - h * 0.47, 0.48 * scale, '#ff4305cc')
+    } else if (k === 20) {
+      if ((t + 0.17 * i) % 1.25 < 0.22) flash(x, y, 0.17 * scale, '#ff1700ef')
+    } else if (k === 1 || k === 3 || [9, 10, 14, 29, 39].includes(k)) {
       flash(x + (k === 1 ? -0.15 : 0.14) * w, y + 0.067 * h, scale * 0.71, '#ff82225d')
       for (let j = 0; j < 8; j++) {
         const f = (t * 0.27 + j / 8 + i * 0.44) % 1
@@ -193,6 +189,7 @@ export async function makeWorld(canvas, g) {
       }
       c.globalAlpha = 1
     }
+    if (k > 6 && !barrier(k) && ![8, 21, 24, 38, 37].includes(k)) flash(x, y, 0.68 * scale, '#ff984430')
     const ratio = g.b[i + 3] / g.b[i + 4]
     if (ratio < 0.4) combat.damage(x, y, Math.min(0.74 * scale, w * 0.42), t + i * 0.31)
     if (selected || ratio < 1) {
@@ -208,54 +205,30 @@ export async function makeWorld(canvas, g) {
       }
     }
   }
-  function drawWeather(t) {
-    const fog = 1 - daylight
-    c.fillStyle = '#112536'
-    c.globalAlpha = 0.03 + fog * 0.075
-    c.fillRect(0, 0, width, height)
-    c.globalAlpha = 1
-    for (let j = 0; j < 20; j++) {
-      const x = (((ash[j][0] + t * 0.009) % 1) * 1.5 - 0.25) * width,
-        y = (ash[j][1] + Math.sin(j + t * 0.09) * 0.06) * height
-      c.save()
-      c.translate(x, y)
-      c.scale(1, 0.42)
-      gradient(c, 0, 0, width * 0.24, j % 3 ? '#a5b8bd1d' : '#19314521')
-      c.restore()
-    }
-    for (const [a, b, s] of ash) {
-      c.fillStyle = s > 0.87 ? '#ffb75b99' : '#ccdfdd63'
-      c.fillRect(
-        ((a + t * 0.013 * s) % 1) * width,
-        ((b + 10 - ((t * 0.017 * s) % 1)) % 1) * height,
-        1.7 * s,
-        2 * s,
-      )
-    }
-  }
   function highlight() {
-    if (!hovered) return
+    if (!hovered || (!hovered.k && hovered.id < 0)) return
     const { k, x, z, ok, id } = hovered
-    if (k >= 8 && !ok) return
-    if (k === 9) {
-      combat.salvo(x, z)
+    if (k >= 40) {
+      if (!ok) return
+      if (k === 40) combat.salvo(x, z)
+      else if (k === 41) {
+        ellipse(c, ...project(x, z), 4 * scale, '#ff3c202e')
+        ellipse(c, ...project(x, z), 4 * scale, '#ff7951', true)
+      } else combat.target(k - 42, x, z)
       return
     }
     const n = g.spec[k]?.[6] || 1,
       kind = id >= 0 ? g.b[id * 7] : k
     const [a, b] =
       id >= 0 ? project(g.bf[id * 7 + 1], g.bf[id * 7 + 2]) : project(x + (n - 1) / 2, z + (n - 1) / 2)
-    if (k === 8 || k === 6 || k === 7 || id >= 0) {
-      const r =
-        kind === 8 || kind === 7
-          ? 4
-          : kind === 6 || kind === 0
-            ? 4.35 + 0.35 * (id >= 0 ? g.b[id * 7 + 5] : 1)
-            : g.spec[kind][6] * 0.76
-      ellipse(c, a, b, r * scale, k === 8 ? '#ff3c202e' : '#ffdc8915')
-      ellipse(c, a, b, r * scale, k === 8 ? '#ff7951' : '#ffdc89', true)
+    const level = id >= 0 ? g.b[id * 7 + 5] : 1
+    const range = g.call(46, kind, level) / 100 || (kind === 24 ? 6.2 + level * 0.6 : kind === 38 ? 13 : 0)
+    if (range || id >= 0) {
+      const r = range || g.spec[kind][6] * 0.76
+      ellipse(c, a, b, r * scale, '#ffdc8915')
+      ellipse(c, a, b, r * scale, '#ffdc89', true)
     }
-    if (k > 0 && k < 8) {
+    if (k > 0 && k < 40) {
       c.beginPath()
       for (const [i, j] of [
         [0, 0],
@@ -284,14 +257,41 @@ export async function makeWorld(canvas, g) {
     }
     if (dirty) redraw()
     c.clearRect(0, 0, width, height)
+    combat.begin(scale, t)
+    combat.aftermath(gpu)
     for (const [k, x, z, w, h, off] of map.decor) {
       const a = width / 2 + ((x - z) * half - u) * scale,
         dep = (x + z) * half
       const y = height / 2 + ((dep - v) * pitch - h * off) * scale
       gpu.draw(k, a, y, w * scale, h * scale, dep, k < 9 || k === 26 ? 1 : 0.92)
     }
+    for (let p = 0; p < g.supplies.length; p++) {
+      const loot = g.supplies[p]
+      if (!loot) continue
+      const x = (p % 59) - 29,
+        z = Math.floor(p / 59) - 29,
+        [a, b] = project(x, z)
+      if (a < -2 * scale || a > width + 2 * scale || b < -scale || b > height + 3 * scale) continue
+      const ruin = loot === 4 || s[R.region] === 3,
+        k = ruin ? (p % 2 ? 51 : 52) : 62
+      const h = scale * (ruin ? 2 : 0.93)
+      gpu.draw(shadow, a, b, h * 1.22, h * 0.53, (x + z) * half - 0.1)
+      gpu.draw(k, a, b - h * 0.3, h * 1.15, h, (x + z) * half, 1.04)
+      const y = b - h * 0.87 - 8 + 2 * Math.sin(3 * t + p)
+      flash(a, y, 14, '#ffa93c96')
+      c.save()
+      c.translate(a, y)
+      c.rotate(Math.PI / 4)
+      c.fillStyle = '#2b1e12'
+      c.fillRect(-5, -5, 10, 10)
+      c.strokeStyle = '#ffeeab'
+      c.lineWidth = 1.2
+      c.strokeRect(-5, -5, 10, 10)
+      c.fillStyle = '#ffb553'
+      c.fillRect(-2.3, -2.3, 4.6, 4.6)
+      c.restore()
+    }
     hits = []
-    combat.begin(scale, t)
     for (let i = 0; i < s[17] * 7; i += 7) {
       if (b[i + 3] <= 0) continue
       const k = b[i],
@@ -301,7 +301,7 @@ export async function makeWorld(canvas, g) {
       const w = widths[k] * scale,
         h = heights[k] * scale,
         y = foot - h * offsets[k]
-      const side = k === 6 && x < z ? -1 : 1
+      const side = (k === 6 && x < z) || ([17, 18, 19].includes(k) && orientation(x, z) === 25) ? -1 : 1
       if (a + w < 0 || a - w > width || y + h < 0 || y - h > height) continue
       const dep = (x + z) * half
       gpu.draw(k === 5 ? orientation(x, z) : types[k], a, y, w * side, h, dep, k === 5 ? 0.9 : 1.05)
@@ -313,19 +313,38 @@ export async function makeWorld(canvas, g) {
         x = uf[j],
         z = uf[j + 1],
         [a, y] = project(x, z)
+      const kind = g.roster[i * 5],
+        chosen = g.roster[i * 5 + 2]
       const walk = Math.hypot(uf[j + 4] - x, uf[j + 5] - z) > 0.095
       const dir = walk ? uf[j + 4] - x - uf[j + 5] + z : x - z
-      gpu.draw(27, a + scale * 0.06, y, scale * 0.75, scale * 0.33, (x + z) * half - 0.08)
+      gpu.draw(shadow, a + scale * 0.06, y, scale * 0.75, scale * 0.33, (x + z) * half - 0.08)
       gpu.draw(
-        8,
+        types[kind],
         a,
-        y - scale * (0.42 + (walk ? 0.046 * Math.sin(t * 11) : 0)),
-        scale * 0.88 * (dir >= 0 ? 1 : -1),
-        scale * 0.94,
+        y - scale * (heights[kind] * offsets[kind] + (walk && kind !== 36 ? 0.046 * Math.sin(t * 11) : 0)),
+        scale * widths[kind] * (dir >= 0 ? 1 : -1),
+        scale * heights[kind],
         (x + z) * half + 0.1,
         1.29,
       )
-      ellipse(c, a, y, 0.29 * scale, selected ? '#9ff6ff' : '#88d0c399', true)
+      ellipse(c, a, y, (kind === 36 ? 0.69 : 0.29) * scale, chosen ? '#9ff6ff' : '#88d0c37d', true)
+      if (chosen && g.roster[i * 5 + 3]) {
+        c.save()
+        c.strokeStyle = '#94e4de88'
+        c.setLineDash([3, 5])
+        c.beginPath()
+        c.moveTo(a, y)
+        c.lineTo(...project(uf[j + 4], uf[j + 5]))
+        c.stroke()
+        c.restore()
+      }
+      if (chosen || g.u[j + 2] < g.spec[kind][5]) {
+        const top = y - heights[kind] * scale - 4
+        c.fillStyle = '#101719'
+        c.fillRect(a - 12, top, 24, 4)
+        c.fillStyle = '#8ee4cf'
+        c.fillRect(a - 12, top, (24 * g.u[j + 2]) / g.spec[kind][5], 3)
+      }
     }
     // Avoid overdrawing dozens of almost exactly coincident bodies in large swarms.
     const packed = s[16] > 3500
@@ -345,25 +364,38 @@ export async function makeWorld(canvas, g) {
       }
       const active = e[j + 6],
         phase = e[j + 3],
-        size = scale * (e[j + 2] > 1 ? 1.02 : 0.64 + (phase % 7) * 0.018)
-      const face = (dep < 0 ? 18 : 21) + (Math.abs(x - z) < 2 ? 2 : x > z ? 0 : 1)
-      if (s[16] < 6000) gpu.draw(27, a + size * 0.1, y, size * 0.9, size * 0.39, dep - 0.1)
+        variant = Math.floor(phase / 1000),
+        size =
+          scale *
+          (variant === 1
+            ? 1.46
+            : variant === 3
+              ? 0.92
+              : variant === 2
+                ? 0.75
+                : e[j + 2] > 1
+                  ? 0.91
+                  : 0.64 + (phase % 7) * 0.018)
+      const face = variant
+        ? 63 + (variant - 1) * 3 + (dep > 0 ? 1 : Math.abs(x - z) < 2 ? 2 : 0)
+        : (dep < 0 ? 18 : 21) + (Math.abs(x - z) < 2 ? 2 : x > z ? 0 : 1)
+      if (s[16] < 6000) gpu.draw(shadow, a + size * 0.1, y, size * 0.9, size * 0.39, dep - 0.1)
       gpu.draw(
         face,
         a,
         y - size * (0.43 + (active ? 0.041 : 0.012) * Math.sin(t * (active ? 9 : 2) + phase)),
-        size * 0.81,
+        size * (variant ? 0.96 : 0.81) * (variant && x > z ? -1 : 1),
         size,
         dep + 0.03,
         1.07 + (phase % 13) * 0.033 + (combat.light[tile(x, z)] || 0),
       )
-      if (s[16] < 1700 && dep < 0) {
+      if (s[16] < 1700 && dep < 0 && !variant) {
         c.fillStyle = '#ff4d30cf'
         c.fillRect(a + (face === 18 ? -0.08 : face === 19 ? 0.12 : 0) * size - 1, y - size * 0.78, 2, 1.35)
       }
     }
-    gpu.end(daylight)
-    drawWeather(t)
+    gpu.end(daylight, g.s[R.region])
+    drawWeather(t, daylight, width, height)
     combat.draw(dt, alpha)
     highlight()
     if (aim && aim.until > performance.now())
@@ -372,6 +404,7 @@ export async function makeWorld(canvas, g) {
   reset()
   return {
     pictures,
+    sprite,
     point,
     project,
     render,
@@ -390,9 +423,11 @@ export async function makeWorld(canvas, g) {
     },
     pan: (dx, dy) => move(dx / scale, dy / scale / pitch),
     focus: (x = 0, z = 0) => move(x - u, z - v),
-    zoomBy(f) {
-      zoom = clamp(zoom * f, 0.44, 2.8)
+    zoomBy(f, px = width / 2, py = height / 2) {
+      const prior = scale
+      zoom = clamp(zoom * f, 0.32, 2.8)
       resize()
+      move((px - width / 2) * (1 / prior - 1 / scale), ((py - height / 2) * (1 / prior - 1 / scale)) / pitch)
     },
     get view() {
       return { u, v, span, scale, pitch }

@@ -1,0 +1,222 @@
+import { stat as R, regionNames, modes, difficulties } from './sim.js'
+import { names, tools, front, research, faculties, climates, campaigns, resources } from './catalog.js'
+import { icon, art, amount } from './hud.js'
+import { readSave } from './saves.js'
+
+export const pad = (n) => String(n).padStart(2, '0')
+export const time = (seconds) => pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60)
+export const weather = ['Clear', 'Dust storm', 'Deep freeze', 'Rain']
+export const labels = {
+  research: 'Research',
+  market: 'Exchange',
+  armory: 'Armory',
+  intel: 'Field report',
+  guide: 'Field manual',
+  menu: 'Lastlight',
+  setup: 'New colony',
+  confirm: 'Replace colony?',
+  end: 'Debrief',
+  repairs: 'Repair colony',
+}
+const button = (id, text, primary = false) =>
+  `<button data-option="${id}" class="btn ${primary ? 'primary' : ''}">${text}</button>`
+const tag = (g, id) => `<span class="sum">${art[id]}${g.s[id].toLocaleString()}</span>`
+const site = (g, k) => g.s[R.sites + k] > 0
+const build = (k, code = 'Build') =>
+  `<button class="inline" data-place="${k}">${icon('hammer')} ${code} ${names[k]}</button>`
+const costText = (g, ids) => `<div class="cost">${ids.map((id) => tag(g, id)).join('')}</div>`
+
+export function objective(g) {
+  const s = g.s
+  if (s[R.power] < 0) return ['Grid offline', 'Restore power to restart industry', 8]
+  if (s[3] < 0) return ['Food shortage', 'Build another farm', 2]
+  if (s[4] < 0) return ['Crew shortage', 'Provide more housing', 1]
+  if (!s[9])
+    return ['Hold the line', front[s[10]] + ' · ' + (s[12] - s[R.beforeWave]).toLocaleString() + ' killed', 0]
+  if (!site(g, 9)) return ['Refine steel', 'Place a foundry to supply the mills', 9]
+  if (!site(g, 10)) return ['Feed the guns', 'Build an ammo mill', 10]
+  if (s[R.ammo] < 35) return ['Low ammunition', 'Check the armory and steel supply', -1]
+  if (!site(g, 11)) return ['Restore contact', 'Build a signal lab for new support', 11]
+  if (!site(g, 15)) return ['Train specialists', 'Build a barracks for field tactics', 15]
+  if (!s[R.research] && !s[R.queued]) return ['First research', 'Queue a project at a facility', -2]
+  if (!s[R.caches]) return ['Scout the ruins', 'Send troops to a gold cache marker', 0]
+  return ['Defend ' + regionNames[s[R.region]], modes[s[R.mode]] + ' · ' + difficulties[s[R.difficulty]], 0]
+}
+
+function projects(g, pictures) {
+  const s = g.s
+  return `<div class="lead">Three teams work in parallel. Reserve up to three projects per team. Click a queued project to cancel and refund it. Close to resume play.
+ ${costText(g, [0, R.steel])}</div>
+ ${s[R.power] < 0 ? '<p class="short">Grid offline. Research is suspended.</p>' : ''}
+ <div class="research-grid">${faculties
+   .map((k, lane) => {
+     const off = lane * 4,
+       id = g.queue[off],
+       lv = s[R.sites + k]
+     const rate = Math.min(3, lv),
+       pct = id ? Math.min(100, (g.queue[off + 3] * 5) / g.projects[id][0]) : 0
+     const remaining = id && rate ? Math.ceil((g.projects[id][0] * 20 - g.queue[off + 3]) / 20 / rate) : 0
+     return `<div class="lane"><div class="lane-head"><b>${names[k]}</b>${!lv ? build(k) : `<span>${rate}× · ${id ? research[id][0] + ' · ' + remaining + 's' : 'Available'}</span>`}</div><div class="meter"><div style="width:${pct}%"></div></div>
+   ${research
+     .slice(lane * 8 + 1, lane * 8 + 9)
+     .map(([name, detail, sprite], n) => {
+       const j = lane * 8 + n + 1,
+         [secs, gold, steel, prev] = g.projects[j]
+       const queue = Array.from(g.queue.slice(off, off + 3)).indexOf(j)
+       const req = prev && !g.tech[prev],
+         done = g.tech[j]
+       const state = done ? 'done' : queue >= 0 ? 'reserved' : req || !lv ? 'locked' : ''
+       let phrase = done
+         ? 'Learned'
+         : queue === 0
+           ? 'In progress · Cancel'
+           : queue > 0
+             ? 'Queued ' + (queue + 1) + ' · Cancel'
+             : req
+               ? 'Needs ' + research[prev][0]
+               : time(Math.ceil(secs / (rate || 1)))
+       return `<button data-tech="${j}" class="project ${state}" ${done ? 'disabled' : ''}>
+        <img alt="" src="${pictures[sprite]}"><span><strong>${name}</strong><span>${detail}</span></span>
+        <div class="price">${!done && queue < 0 && !req ? `<div class="cost">${amount(g, 0, gold)}${steel ? amount(g, R.steel, steel) : ''}</div>` : ''}<small>${phrase}</small></div>
+        </button>`
+     })
+     .join('')}</div>`
+   })
+   .join('')}</div>`
+}
+
+function market(g) {
+  return `<div class="lead">Each order trades one lot. Hold Shift for five lots.${costText(g, [0])}</div>
+ ${site(g, 12) ? '' : `<p>The exchange needs Open channel research from the signal lab.</p>${g.tech[1] ? build(12) : button('research', 'Open research')}`}
+ <div class="lots">${[1, 2, R.steel, R.fuel, R.ammo]
+   .map((id, i) => {
+     const [buy, sell, qty] = g.market[i]
+     return `<div>${art[id]}<span><strong>${qty} ${resources[id].toLowerCase()}</strong><small>${g.s[id]} / ${g.call(35, id)} stored</small></span>
+   <button data-buy="${i}" class="inline" ${site(g, 12) ? '' : 'disabled'}>Buy ${art[0]}${buy}</button>
+   <button data-sell="${i}" class="inline" ${site(g, 12) ? '' : 'disabled'}>Sell ${art[0]}${sell}</button>
+   </div>`
+   })
+   .join('')}</div>`
+}
+
+function armory(g) {
+  const s = g.s,
+    p = s[R.recipe]
+  return `<div class="lead">One cycle every five seconds. Ballistic weapons reload twice as slowly without enough ammunition.${costText(g, [R.steel, R.ammo, R.shells])}</div>
+ ${!site(g, 10) ? build(10) : ''}
+ <div class="arm-grid"><article><small>Production</small>
+ <h3>${['Ammunition', 'Grenades', 'Paused'][p]}</h3>
+ <p>${!site(g, 10) ? 'Build an ammo mill to start production.' : s[R.power] < 0 ? 'Grid offline. Restore power to restart the mills.' : p === 0 ? 'Each level turns 2 steel into 45 rounds.' : p === 1 ? 'Each level turns 4 steel into a grenade.' : 'Steel is being held in reserve.'}</p>
+ <button class="inline" data-recipe="0">Switch to ${['grenades', 'reserve', 'ammo'][p]}</button></article>
+ <article><small>Instant orders</small><h3>Field supplies</h3>
+ <button class="inline" data-recipe="1">${art[R.ammo]}60 rounds · 3 steel</button>
+ <button class="inline" data-recipe="2">${art[R.shells]}1 grenade · 4 steel</button></article></div>
+ <small>Support readiness</small>
+ <div class="tools-list">${tools
+   .map(([id, name, key, symbol, cmd, index, ticks, detail], i) => {
+     const done = s[index] === 0
+     const blocked = i >= 2 ? g.call(55, i - 2) : 0
+     const status = !done
+       ? Math.ceil(s[index] / 20) + 's'
+       : blocked === 16
+         ? 'Research'
+         : blocked === 26
+           ? 'Build flight deck'
+           : blocked
+             ? 'Resupply'
+             : 'Ready'
+     return `<button data-arm="${i}" class="entry">${icon(symbol)}<span><strong>${name} · ${key}</strong><span>${detail}</span></span><b>${status}</b></button>`
+   })
+   .join('')}</div>`
+}
+
+const guide = `<div class="guide">
+<article><h3>First daylight</h3><p>Keep the command post alive. Close the gaps with walls or gates. Reinforce the side marked on the minimap and set a second line of guns behind it. Use Space to plan while paused.</p>
+<h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The + values show potential output per five seconds.</p>
+<h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Click a building to repair, salvage or upgrade it up to level three.</p></article>
+<article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. Use Hold fire to slip past sleepers.</p>
+<h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
+<h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets.</p></article>
+<article><h3>Command keys</h3>
+${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom · Home to center'], ['Esc', 'Cancel or open menu'], ['T / I / M', 'Research, armory, trade'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+<p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
+
+function setup(g) {
+  const s = g.s
+  return `<form id="scenario">
+ <div class="lead">Choose your outpost. A new run replaces the active local save when deployed.</div>
+ <div class="biomes">${regionNames.map((name, i) => `<label><input type="radio" name="region" value="${i}" ${s[R.region] === i ? 'checked' : ''}><div class="landscape scene${i}"></div><strong>${name}</strong><span>${climates[i]}</span></label>`).join('')}</div>
+ <div class="modes">${modes.map((name, i) => `<label><input type="radio" name="mode" value="${i}" ${s[R.mode] === i ? 'checked' : ''}><strong>${name}</strong><span>${campaigns[i]}</span></label>`).join('')}</div>
+ <div class="settings"><label>Difficulty<select name="difficulty">${difficulties.map((n, i) => `<option value="${i}" ${s[R.difficulty] === i ? 'selected' : ''}>${n} · ${[60, 100, 120][i]}% swarm</option>`).join('')}</select></label>
+ <label>Map seed<input name="seed" type="number" value="${Math.floor(Math.random() * 100000000) + 1}" required min="0" max="999999999" step="1"></label>
+ <button class="btn primary" type="submit">Deploy colony ${icon('arrow-right')}</button></div></form>`
+}
+
+function intel(g) {
+  const s = g.s,
+    day = s[8],
+    mode = s[R.mode],
+    r = s[R.region],
+    [title, tip, action] = objective(g)
+  return `<div class="lead">${regionNames[r]} · ${modes[mode]} · ${difficulties[s[R.difficulty]]} · Seed ${g.seed}</div>
+ <article><small>Priority</small><h3>${title}</h3><p>${tip}</p>${action > 0 ? build(action) : action < 0 ? button(action === -1 ? 'armory' : 'research', 'Open orders') : ''}</article>
+ <article><small>Day ${day} · ${weather[s[R.weather]]}</small><h3>${front[s[10]]} · ${s[R.wave].toLocaleString()} expected attackers</h3>
+ <p>${climates[r]} ${campaigns[mode]}</p>
+ <p>${s[R.residents]} residents · ${s[18]} troops · ${s[R.caches]} caches recovered · ${s[R.research]} projects complete</p></article>
+ <article><small>Power balance</small><h3>${s[R.power]} spare · ${s[R.gridSize]} generated</h3><p>Solar shuts off at dusk. A deficit suspends research, foundries, pumps, ammo mills, arc spires and floods. Diesel plants consume up to one fuel per level each cycle.</p></article>`
+}
+export function panel(mode, g, world, stress) {
+  const s = g.s,
+    end = mode === 'end',
+    canLoad = !!readSave()
+  let title = labels[mode],
+    content = ''
+  if (mode === 'research') content = projects(g, world.pictures)
+  else if (mode === 'armory') content = armory(g)
+  else if (mode === 'market') content = market(g)
+  else if (mode === 'setup') content = setup(g)
+  else if (mode === 'guide') content = guide
+  else if (mode === 'intel') content = intel(g)
+  else if (mode === 'repairs') {
+    const cost = g.call(34, 0)
+    content =
+      `<p>Restore all standing buildings, including the command post. Daylight only.</p>` +
+      button('fix', 'Repair all · ' + cost + ' gold', true)
+  } else if (mode === 'confirm')
+    content =
+      '<p>Starting a new colony replaces the current local save. You can export a copy from the menu first.</p>' +
+      button('new', 'Start new colony') +
+      button('menu', 'Cancel', true)
+  else if (end) {
+    title = s[13] > 0 ? 'Signal received' : 'Last transmission'
+    content =
+      `<p>${s[13] > 0 ? 'Dawn breaks. Your outpost held through all ' + s[R.nights] + ' nights.' : 'The command post fell on day ' + s[8] + '.'}</p><div class="results">
+    ${[
+      [s[12], 'Infected killed'],
+      [s[R.breaches], 'Structures lost'],
+      [s[R.losses], 'Troops lost'],
+      [s[R.research], 'Projects'],
+      [s[R.spent], 'Rounds fired'],
+      [s[R.caches], 'Caches'],
+    ]
+      .map(([n, label]) => `<div><strong>${n.toLocaleString()}</strong><small>${label}</small></div>`)
+      .join('')}</div>
+   <p>${regionNames[s[R.region]]} · Seed ${g.seed} · ${difficulties[s[R.difficulty]]}</p>` +
+      (canLoad && !stress ? button('load', 'Load last save') : '') +
+      button('retry', 'Replay this map') +
+      button('setup', 'Choose new run', true)
+  } else
+    content =
+      `<p>${regionNames[s[R.region]]} · ${modes[s[R.mode]]} · Day ${s[8]} · Seed ${g.seed}</p>` +
+      button('close', 'Return to colony', true) +
+      button('guide', 'Field manual') +
+      button('intel', 'Field report') +
+      (!stress
+        ? button('save', 'Save colony') +
+          (canLoad ? button('load', 'Load last save') : '') +
+          `<div class="pair">${button('export', 'Export save')}${button('import', 'Import save')}</div>`
+        : '') +
+      button('setup', 'Choose map & rules') +
+      button('confirm', 'New colony')
+  return `<div class="heading"><h2>${title}</h2>${end ? '' : `<button data-option="close" aria-label="Close">${icon('x')}</button>`}</div>${content}<div class="response" role="status"></div>`
+}

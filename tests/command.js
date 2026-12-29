@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { tabs } from '../src/catalog.js'
+import { regionNames } from '../src/sim.js'
+import { mkdirSync } from 'node:fs'
+const dir = process.env.SHOTS
+if (dir) mkdirSync(dir, { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || '/usr/bin/google-chrome',
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }),
+    errors = []
+  page.setDefaultTimeout(5000)
+  page.on('pageerror', (e) => {
+    errors.push(e.message)
+    console.error(e.message.slice(0, 190))
+  })
+  page.on('requestfailed', (r) => {
+    if (!r.url().startsWith('data:')) errors.push(r.url().slice(0, 140))
+  })
+  const click = (s) => page.locator(s).click(),
+    key = (k) => page.keyboard.press(k),
+    get = (s) => page.locator(s).innerText()
+  const shot = async (name) => {
+    if (!dir) return
+    await page.mouse.move(35, 55)
+    await page.screenshot({ path: dir + '/' + name + '.png' })
+  }
+  await page.goto(new URL('../Lastlight.html', import.meta.url).href)
+  await page.locator('#start').waitFor({ timeout: 19000 })
+  const buttons = new Set()
+  for (const [i, [name, items]] of tabs.entries()) {
+    await click('[data-tab="' + i + '"]')
+    const ids = await page
+      .locator('#build [data-kind]')
+      .evaluateAll((a) => a.map((n) => Number(n.dataset.kind)))
+    assert.deepEqual(ids, items)
+    ids.forEach((id) => buttons.add(id))
+    if (name === 'Troops') await shot('roster')
+  }
+  assert.equal(buttons.size, 39)
+  for (const [letter, mode, count, selector] of [
+    ['t', 'research', 24, '[data-tech]'],
+    ['i', 'armory', 6, '[data-arm]'],
+    ['m', 'market', 5, '[data-sell]'],
+    ['h', 'guide'],
+  ]) {
+    await key(letter)
+    await page.locator('section.' + mode).waitFor()
+    if (count) assert.equal(await page.locator(selector).count(), count)
+    await shot(mode)
+    await key('Escape')
+  }
+  for (const [region, name] of regionNames.entries()) {
+    await click('#run')
+    if (!region) await shot('setup')
+    await click('input[name="region"][value="' + region + '"]')
+    await page.locator('input[name=seed]').fill('67')
+    await click('#scenario button[type=submit]')
+    assert.ok((await get('#run')).includes(name))
+    await shot('region-' + region)
+  }
+  await key('r')
+  await click('[data-team="1"]')
+  await key('Escape')
+  await click('[data-team="1"]')
+  await shot('group')
+  assert.match(await get('#context'), /6 selected/i)
+  await key('Escape')
+  for (const [width, height] of [
+    [1280, 720],
+    [1024, 768],
+    [850, 630],
+    [390, 844],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await key('t')
+    if (width === 390 || width === 1280) await shot('research-' + width)
+    await key('Escape')
+    await shot('hud-' + width)
+    const overflow = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          'header, #stock, #actions, #tabs, #build, #groups, #transport, #links, #commands, #mini',
+        ),
+      ]
+        .filter((n) => {
+          const r = n.getBoundingClientRect()
+          return (
+            r.x < -0.5 ||
+            r.right > innerWidth + 0.5 ||
+            r.y < -0.5 ||
+            r.bottom > innerHeight + 0.5 ||
+            (n.id !== 'mini' && n.scrollWidth > n.clientWidth + 1)
+          )
+        })
+        .map((n) => n.id || n.tagName),
+    )
+    assert.deepEqual(overflow, [], 'HUD overflow at ' + width + 'px · ' + overflow)
+  }
+  assert.deepEqual(errors, [])
+  console.log('Command screens verified')
+} finally {
+  await browser.close()
+}

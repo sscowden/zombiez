@@ -134,9 +134,10 @@ test('mortar launches and impacts on fixed ticks, survives reload and recharges 
     for (let i = 0; i < 3; i++) {
       game.call(15, 1)
       assert.equal(game.s[12], 1)
-      assert.equal(game.s[19], 4 + i)
+      assert.equal(game.s[19], 5 + i)
+      assert.equal(game.fx[24], 24, 'casualty on first impact')
       const launch = i * 5,
-        impact = launch + 15
+        impact = launch + 15 + (i === 0 ? 0 : 5)
       assert.equal(game.fx[launch + 4], 5)
       assert.equal(game.fx[impact + 4], 6)
       assert.equal(game.fxf[launch + 2], game.fxf[impact])

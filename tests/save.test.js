@@ -1,0 +1,54 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createGame, stat as R } from '../src/sim.js'
+import { serialize, restore } from '../src/saves.js'
+const bytes = fs.readFileSync(new URL('../public/lastlight.wasm', import.meta.url))
+test('save round trip preserves routes, production, queues, weather and artillery', async () => {
+  const g = await createGame(bytes, 42, { region: 1, mode: 1, difficulty: 2 })
+  assert.equal(g.call(111, -2, -4), 0)
+  assert.equal(g.call(30, 1), 0)
+  g.call(40, 1)
+  g.call(41, 3)
+  g.call(17, 8, 8)
+  g.call(19, 14, -14)
+  g.call(15, 14)
+  g.s[19] = 0
+  const a = await createGame(bytes, 555)
+  restore(a, serialize(g))
+  for (const game of [a, g]) {
+    game.call(15, 356)
+    game.s[19] = 0
+  }
+  assert.equal(a.s[R.research], 1)
+  assert.deepEqual(JSON.parse(serialize(a)), JSON.parse(serialize(g)))
+})
+test('legacy v1 saves load into Patrol, retaining resources, buildings and rangers', async () => {
+  const g = await createGame(bytes)
+  const { s, terrain, owner, b, u, e } = JSON.parse(serialize(g))
+  const old = JSON.stringify([s.slice(0, 32), terrain, owner, b, u, e])
+  g.reset(52, { mode: 1 })
+  restore(g, old)
+  assert.equal(g.s[21], 42)
+  assert.equal(g.s[R.nights], 7)
+  assert.equal(g.roster[0], 7)
+  assert.equal(g.s[0], 350)
+})
+test('an invalid import cannot overwrite the current game', async () => {
+  const g = await createGame(bytes)
+  const original = serialize(g)
+  for (const breakIt of [
+    (a) => (a.s[8] = -1),
+    (a) => (a.b[7] = 1000),
+    (a) => (a.roster[3] = 999999),
+    (a) => a.terrain.pop(),
+    (a) => (a.u[0] = 0x7fc00000),
+    (a) => (a.s[17] = 0),
+    (a) => (a.queue[4] = 120),
+  ]) {
+    const data = JSON.parse(original)
+    breakIt(data)
+    assert.throws(() => restore(g, JSON.stringify(data)))
+    assert.equal(serialize(g), original)
+  }
+})

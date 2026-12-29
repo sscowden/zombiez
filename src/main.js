@@ -1,12 +1,15 @@
 import { radar } from './radar'
 import { ambience, enable, sound, toggle } from './sound'
 import './style.css'
-import { createGame, tile } from './sim.js'
+import { createGame, tile, order, barrier, stat as R, modes, regionNames } from './sim.js'
 import { makeWorld } from './world.js'
-import { initHUD, paint, $, icon, names, desc, resources, errors, cost } from './hud.js'
+import { initHUD, paint, $, icon, cost, renderTab } from './hud.js'
+import { names, desc, resources, errors, reason, research, tabs, tools, front, loot } from './catalog.js'
+import { panel, weather, objective, time, pad } from './panels.js'
+import { readSave, writeSave, clearSave, restore, serialize } from './saves.js'
 const bytes = await fetch(globalThis.lastlightAssets?.['/lastlight.wasm'] ?? '/lastlight.wasm')
 if (!bytes.ok) throw Error('Could not load the Blood simulation')
-const g = await createGame(await bytes.arrayBuffer())
+const g = await createGame(await bytes.arrayBuffer(), 42, { mode: 1 })
 const canvas = $('#game')
 const world = await makeWorld(canvas, g)
 initHUD(g, world)
@@ -14,7 +17,6 @@ $('#boot').remove()
 
 const mini = radar($('#radar'), world, g),
   keys = new Set()
-const controls = [...document.querySelectorAll('[data-kind]')]
 const speeds = [...document.querySelectorAll('[data-speed]')]
 const res = [...document.querySelectorAll('.resource')]
 const tip = $('#tooltip'),
@@ -23,8 +25,8 @@ const tip = $('#tooltip'),
 let paused = true,
   speed = 1,
   tool = 0,
-  squad = false,
   selected = -1,
+  squad = false,
   modal = '',
   timer,
   drag = null
@@ -36,6 +38,9 @@ let cursor = null,
   costMs = 0,
   frames = 0,
   sampleStart = last
+let tab = 0,
+  buttons = []
+const alerts = new Map()
 const query = new URLSearchParams(location.search)
 const stress = Math.max(0, Number(query.get('swarm')) || 0)
 if (stress > 0) {
@@ -43,16 +48,14 @@ if (stress > 0) {
   $('#performance').hidden = false
   world.zoomBy(0.45)
 }
-const directions = ['East', 'South', 'West', 'North', 'All sides']
-const pad = (n) => String(n).padStart(2, '0')
 function notice(text) {
   clearTimeout(timer)
   $('#notice').textContent = text
   $('#notice').hidden = false
-  timer = setTimeout(() => ($('#notice').hidden = true), 2400)
+  timer = setTimeout(() => ($('#notice').hidden = true), 2800)
 }
 function info(name, description, extra = '') {
-  return '<b>' + name + '</b>' + description + (extra ? '<div class="cost">' + extra + '</div>' : '')
+  return `<b>${name}</b>${description}${extra ? '<div class="cost">' + extra + '</div>' : ''}`
 }
 function tooltip(el, html, below = false) {
   const r = el.getBoundingClientRect()
@@ -60,26 +63,96 @@ function tooltip(el, html, below = false) {
   tip.hidden = false
   tip.style.left =
     Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px'
-  tip.style.top = (below ? r.bottom + 18 : r.top - tip.offsetHeight - 12) + 'px'
+  tip.style.top =
+    Math.max(
+      6,
+      Math.min(innerHeight - tip.offsetHeight - 6, below ? r.bottom + 9 : r.top - tip.offsetHeight - 9),
+    ) + 'px'
 }
 function bindTip(el, fn, below = false) {
   el.onpointerenter = (e) => {
     if (e.pointerType !== 'touch') tooltip(el, fn(), below)
   }
-  el.onpointerleave = () => (tip.hidden = true)
+  el.onpointerleave = el.onblur = () => (tip.hidden = true)
+  el.onfocus = () => {
+    if (el.matches(':focus-visible')) tooltip(el, fn(), below)
+  }
+}
+function resourceHelp(id) {
+  const s = g.s
+  if (id < 3)
+    return (
+      'Potential gain of ' +
+      s[id + 5] +
+      ' every five seconds.' +
+      (id === 2 ? ' Each foundry level consumes one stone per cycle.' : '')
+    )
+  if (id === 3) return 'Surplus after feeding residents and troops. Low food halves basic income.'
+  if (id === 4) return s[R.residents] + ' residents. Build housing to recruit more workers and troops.'
+  if (id === R.steel)
+    return 'Each foundry turns one stone into four steel per cycle. Mills consume steel to make rounds or grenades.'
+  if (id === R.power)
+    return (
+      s[R.gridSize] +
+      ' generated. ' +
+      s[R.heating] +
+      ' needed for heat. A deficit suspends factories, electric defenses and research.'
+    )
+  if (id === R.ammo)
+    return 'Rangers and ballistic defenses fire at half speed when short. Set production in the armory.'
+  if (id === R.fuel)
+    return (
+      'Used by air support, fire weapons and diesel power. ' +
+      s[R.fuelDraw] +
+      ' consumed by generators per cycle.'
+    )
+  return 'Thrown by soldiers within six tiles. Craft more in the armory.'
+}
+function setTab(index) {
+  tab = index
+  renderTab(world, index)
+  $('#build').hidden = false
+  $('#drawer').classList.remove('folded')
+  buttons = [...document.querySelectorAll('[data-kind]')]
+  for (const btn of buttons) {
+    const k = +btn.dataset.kind
+    btn.onclick = () => selectTool(k)
+    bindTip(btn, () => {
+      const code = g.call(29, k),
+        r = g.call(46, k, 1)
+      return info(
+        names[k],
+        desc[k] +
+          (r ? `<div>Range ${r / 100} tiles</div>` : '') +
+          (code ? `<div class="short">${reason(g, code, k)}</div>` : ''),
+        cost(g, k),
+      )
+    })
+  }
 }
 function choose(k = 0, id = -1, rally = false) {
   tool = k
   selected = id
   squad = rally
+  if (!squad && g.s[R.chosen]) g.call(40, -2)
   tip.hidden = true
   canvas.style.cursor = tool || squad ? 'crosshair' : 'grab'
-  controls.forEach((b, i) => b.classList.toggle('active', tool === i + 1))
-  $('#strike').classList.toggle('active', tool === 8)
-  $('#mortar').classList.toggle('active', tool === 9)
-  $('#rally').classList.toggle('active', squad)
   update()
   highlight()
+}
+function selectTool(k) {
+  if (tool === k) {
+    choose()
+    return
+  }
+  const code = k >= 42 ? g.call(55, k - 42) : k < 40 ? g.call(29, k) : 0
+  if (code === 16 || code === 17 || code === 26) {
+    notice(reason(g, code, k))
+    return
+  }
+  if (k < 40 && !tabs[tab][1].includes(k)) setTab(tabs.findIndex(([, items]) => items.includes(k)))
+  sound('click')
+  choose(k)
 }
 function setPause(state) {
   paused = state
@@ -97,81 +170,71 @@ function update() {
   const s = g.s,
     day = s[9] > 0
   ambience(g, world.view, paused || modal)
-  res.forEach((el, i) => {
-    const val = s[i] + (i < 3 ? '<i>+' + s[5 + i] + '</i>' : '')
-    if (el.querySelector('b').innerHTML !== String(val)) el.querySelector('b').innerHTML = val
-    el.classList.toggle('short', s[i] < 0)
-  })
+  for (const el of res) {
+    const i = +el.dataset.id
+    const rate = {
+      0: s[5],
+      1: s[6],
+      2: s[7],
+      26: s[R.steelRate],
+      27: s[R.fuelRate] - s[R.fuelDraw],
+      28: s[R.recipe] === 0 ? s[R.ammoRate] : 0,
+    }[i]
+    const value = s[i] + (rate ? `<i>${rate > 0 ? '+' : ''}${rate}</i>` : '')
+    if (el.querySelector('b').innerHTML !== value) el.querySelector('b').innerHTML = value
+    el.classList.toggle('short', s[i] < 0 || (i === R.ammo && s[i] === 0))
+  }
   if ($('#phase').dataset.day !== String(day)) {
     $('#phase').innerHTML = icon(day ? 'sun' : 'moon')
     $('#phase').dataset.day = day
     paint()
   }
   $('#dayNum').textContent = pad(s[8])
+  $('#total').textContent = '/ ' + (s[R.nights] ? pad(s[R.nights]) : '∞')
   const mins = 360 + Math.floor((1800 - s[9]) * 0.4)
   $('#clock').textContent = day ? pad(Math.floor(mins / 60)) + ':' + pad(mins % 60) : 'NIGHT'
-  $('.meter div').style.width = (day ? s[9] / 18 : 100) + '%'
-  $('.meter div').style.background = day ? 'var(--gold)' : 'var(--red)'
-  $('#horde').textContent = stress
-    ? 'Swarm test'
-    : day
-      ? 'Next horde · ' + directions[s[10]]
-      : 'Infected remaining'
-  const sec = Math.ceil(s[9] / 20)
-  $('#timer').textContent =
-    day && !stress ? pad(Math.floor(sec / 60)) + ':' + pad(sec % 60) : s[16].toLocaleString()
+  $('#day .meter div').style.width = (day ? s[9] / 18 : 100) + '%'
+  $('#day .meter div').style.background = day ? 'var(--gold)' : 'var(--red)'
+  $('#horde').textContent = stress ? 'Swarm test' : day ? 'Next horde · ' + front[s[10]] : 'Infected left'
+  $('#timer').textContent = day && !stress ? time(Math.ceil(s[9] / 20)) : s[16].toLocaleString()
+  $('#forecast').textContent =
+    weather[s[R.weather]] +
+    '  ·  ' +
+    (day ? 'Est. ' + s[R.wave].toLocaleString() + ' incoming' : front[s[10]] + ' front')
   $('#skip').hidden = paused || !day || !!stress
-  $('#rally em').textContent = s[18]
-  $('#strike em').textContent = s[14] ? Math.ceil(s[14] / 20) + 's' : ''
-  $('#strike').disabled = s[14] > 0
-  $('#mortar em').textContent = s[23] ? Math.ceil(s[23] / 20) + 's' : ''
-  $('#mortar').disabled = s[23] > 0
-  $('#rally').disabled = s[18] === 0
-  if (selected >= 0 && g.b[selected * 7 + 3] <= 0) selected = -1
-  if (squad && !s[18]) squad = false
-  let html = ''
-  if (selected >= 0) {
-    const j = selected * 7,
-      k = g.b[j],
-      hp = g.b[j + 3],
-      max = g.b[j + 4],
-      level = g.b[j + 5]
-    html =
-      '<strong>' +
-      names[k] +
-      (k ? ' · Lv ' + level : '') +
-      '</strong><span>' +
-      hp +
-      ' / ' +
-      max +
-      ' HP</span>'
-    if (hp < max) html += '<button data-action="10">Repair · ' + Math.ceil((max - hp) / 12) + ' gold</button>'
-    if (k && level < 3) html += '<button data-action="9">Upgrade</button>'
-    if (k) html += '<button data-action="11">Salvage</button>'
-  } else if (tool) {
-    html =
-      '<strong>' +
-      names[tool] +
-      '</strong>' +
-      (tool === 9
-        ? 'Aim ahead · First impact in 1 second'
-        : tool === 8
-          ? 'Target a cluster of infected'
-          : tool === 5
-            ? 'Drag to build a wall'
-            : 'Click to place · Shift to repeat')
-  } else if (squad) html = '<strong>' + s[18] + ' rangers</strong> Click the map to move your squad'
-  context.hidden = !html
-  if (html) html += '<button data-close="" aria-label="Deselect">✕</button>'
-  if (context.innerHTML !== html) {
-    context.innerHTML = html
-    const upgrade = context.querySelector('[data-action="9"]')
-    if (upgrade)
-      bindTip(upgrade, () =>
-        info('Upgrade', 'Adds durability and boosts production or firepower.', cost(g, g.b[selected * 7], 3)),
-      )
+  $('#run').hidden = !paused || !!stress
+  $('#run span').textContent = modes[s[R.mode]] + ' · ' + regionNames[s[R.region]]
+  $('#rally span').textContent = s[18]
+  $('#rally').disabled = !s[18]
+  $('#rally').classList.toggle('active', squad)
+  for (const btn of buttons) {
+    const k = +btn.dataset.kind,
+      code = g.call(29, k)
+    btn.classList.toggle('active', tool === k)
+    btn.classList.toggle('blocked', code === 16 || code === 17)
+    btn.classList.toggle('poor', !!code && code !== 16 && code !== 17)
   }
-  mini.draw()
+  for (const [i, [id, , , , , slot, duration]] of tools.entries()) {
+    const btn = $('#' + id),
+      cd = s[slot],
+      locked = i >= 2 && [16, 26].includes(g.call(55, i - 2))
+    btn.disabled = cd > 0
+    btn.classList.toggle('blocked', locked)
+    btn.classList.toggle('active', tool === i + 40)
+    btn.style.setProperty('--progress', (cd / duration) * 100 + '%')
+    btn.querySelector('em').textContent = cd ? Math.ceil(cd / 20) + 's' : ''
+  }
+  const teams = new Set()
+  for (let i = 0; i < s[18]; i++) teams.add(g.roster[i * 5 + 1])
+  for (const el of document.querySelectorAll('[data-team]'))
+    el.classList.toggle('assigned', teams.has(+el.dataset.team))
+  $('#studies').textContent = s[R.queued] || ''
+  const [task, hint] = objective(g)
+  const label = `<span>${s[9] ? 'Field orders' : 'Night watch'}</span><strong>${task}</strong><small>${hint}</small>`
+  if ($('#objective').innerHTML !== label) $('#objective').innerHTML = label
+  $('#objective').classList.toggle('urgent', s[R.power] < 0 || s[R.ammo] < 35)
+  if (selected >= 0 && g.b[selected * 7 + 3] <= 0) selected = -1
+  if (squad && !s[R.chosen]) squad = false
   if (!$('#performance').hidden)
     $('#performance').textContent =
       Math.round(fps) +
@@ -180,21 +243,73 @@ function update() {
       ' ms/tick · ' +
       s[16].toLocaleString() +
       ' infected'
+  refreshContext()
+  displayAlerts()
+  mini.draw()
 }
+function refreshContext() {
+  let html = ''
+  if (selected >= 0) {
+    const j = selected * 7,
+      k = g.b[j],
+      hp = g.b[j + 3],
+      max = g.b[j + 4],
+      level = g.b[j + 5]
+    html = `<strong>${names[k]} · Lv ${level}</strong><span>${hp} / ${max} HP</span>`
+    const link = {
+      9: 'research',
+      10: 'armory',
+      11: 'research',
+      12: 'market',
+      15: 'research',
+      16: 'armory',
+      0: 'intel',
+    }[k]
+    if (link) html += `<button data-open="${link}">${link === 'market' ? 'Trade' : link}</button>`
+    if (hp < max) html += `<button data-action="10">Repair · ${Math.ceil((max - hp) / 12)} gold</button>`
+    if (k && level < 3 && k !== 20) html += '<button data-action="9">Upgrade</button>'
+    if (k) html += '<button data-action="11">Salvage</button>'
+  } else if (tool) {
+    if (tool >= 40) html = `<strong>${tools[tool - 40][1]}</strong><span>${tools[tool - 40][7]}</span>`
+    else {
+      const code = g.call(29, tool)
+      html = `<strong>${names[tool]}</strong><span>${code ? reason(g, code, tool) : barrier(tool) ? 'Drag to lay a line' : 'Click to deploy · Shift to repeat'}</span><div class="cost">${cost(g, tool)}</div>`
+    }
+  } else if (squad) {
+    const quiet = g.roster.some((v, i) => i % 5 === 4 && g.roster[i - 2] && v && i < g.s[18] * 5)
+    html = `<strong>${g.s[R.chosen]} selected</strong><span>Click ground to move</span><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
+  }
+  context.hidden = !html
+  if (html) html += '<button data-close aria-label="Deselect">✕</button>'
+  if (context.dataset.html !== html) {
+    context.innerHTML = html
+    context.dataset.html = html
+    const upgrade = context.querySelector('[data-action="9"]')
+    if (upgrade)
+      bindTip(upgrade, () =>
+        info(
+          'Upgrade',
+          'Adds durability and improves output or weapon performance where applicable.',
+          cost(g, g.b[selected * 7], true),
+        ),
+      )
+  }
+}
+
 function action(k, x, z) {
   const code = g.call(k, x, z)
   if (code) {
-    notice(errors[code] || 'No rangers available')
+    notice(reason(g, code, tool))
     return false
   }
-  sound(k === 19 ? 'click' : k === 8 ? 'blast' : 'build')
-  if (k === 19 && paused) notice('Mortar queued · Resume to fire')
+  sound(k === 8 || k === 50 ? 'blast' : k >= 100 || k <= 11 ? 'build' : 'click')
+  if ((k === 19 || (k >= 51 && k <= 53)) && paused) notice('Support queued · Resume to fire')
   world.refresh()
   update()
   return true
 }
 function tileUnder(px, py) {
-  const off = tool && tool < 8 ? (g.spec[tool][6] - 1) / 2 : 0
+  const off = tool && tool < 40 ? (g.spec[tool][6] - 1) / 2 : 0
   return world.point(px, py).map((n) => Math.round(n - off))
 }
 function highlight() {
@@ -203,49 +318,82 @@ function highlight() {
     return
   }
   const [x, z] = tileUnder(...cursor)
-  world.hover(
-    tool,
-    x,
-    z,
-    tool >= 8 ? Math.max(Math.abs(x), Math.abs(z)) <= 29 : !tool || !g.call(-tool, x, z),
-    selected,
-  )
+  const ok = tool >= 40 ? Math.max(Math.abs(x), Math.abs(z)) <= 29 : !tool || !g.call(-tool, x, z)
+  world.hover(tool, x, z, ok, selected)
 }
-function selectAt(px, py, shift) {
+function unitAt(px, py) {
+  let id = -1,
+    d = world.view.scale * 0.49
+  for (let i = 0; i < g.s[18]; i++) {
+    const [x, y] = world.project(g.uf[i * 6], g.uf[i * 6 + 1], 0.42)
+    const h = Math.hypot(x - px, y - py)
+    if (h < d) {
+      d = h
+      id = i
+    }
+  }
+  return id
+}
+function selectAt(px, py, shift = false, right = false) {
   const [x, z] = tileUnder(px, py)
   if (tool) {
-    if (action(tool === 9 ? 19 : tool, x, z) && (!shift || tool >= 8)) choose()
+    if (action(tool >= 40 ? tools[tool - 40][4] : order(tool), x, z) && (!shift || tool >= 40)) choose()
+    return
+  }
+  const unit = unitAt(px, py)
+  if (!right && unit >= 0 && (!squad || shift)) {
+    g.call(40, unit, +shift)
+    choose(0, -1, true)
   } else if (squad) {
     if (action(17, x, z)) {
       world.mark(x, z)
       choose()
     }
   } else {
-    for (let i = 0; i < g.s[18] * 6; i += 6) {
-      const [a, b] = world.project(g.uf[i], g.uf[i + 1], 0.4)
-      if (Math.hypot(a - px, b - py) < world.view.scale * 0.44) {
-        choose(0, -1, true)
-        return
-      }
-    }
-    const hit = world.hit(px, py)
-    const id = hit >= 0 ? hit : Math.max(Math.abs(x), Math.abs(z)) <= 29 ? g.owner[tile(x, z)] : -1
+    const hit = world.hit(px, py),
+      p = tile(x, z)
+    const id = hit >= 0 ? hit : Math.max(Math.abs(x), Math.abs(z)) <= 29 ? g.owner[p] : -1
+    if (id < 0 && Math.max(Math.abs(x), Math.abs(z)) <= 29 && g.supplies[p])
+      notice(loot[g.supplies[p]] + ' · Move troops here to recover supplies')
     choose(0, id)
   }
+}
+function box() {
+  const m = $('#marquee'),
+    x = Math.min(drag.x, cursor[0]),
+    y = Math.min(drag.y, cursor[1])
+  Object.assign(m.style, {
+    left: x + 'px',
+    top: y + 'px',
+    width: Math.abs(drag.x - cursor[0]) + 'px',
+    height: Math.abs(drag.y - cursor[1]) + 'px',
+  })
+  m.hidden = false
+}
+function clearDrag() {
+  drag = null
+  $('#marquee').hidden = true
 }
 canvas.onpointerdown = (e) => {
   if (modal) return
   if (e.button === 2) {
-    if (squad) selectAt(e.clientX, e.clientY)
+    if (squad) selectAt(e.clientX, e.clientY, false, true)
     else choose()
     return
   }
   canvas.setPointerCapture(e.pointerId)
-  const wall = tool === 5 && e.button === 0
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: e.button === 1, wall }
+  const wall = barrier(tool) && e.button === 0
+  drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    moved: e.button === 1,
+    wall,
+    box: e.shiftKey && !tool && e.button === 0,
+  }
   if (wall) {
     drag.prev = tileUnder(e.clientX, e.clientY)
-    action(5, ...drag.prev)
+    action(order(tool), ...drag.prev)
   }
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
@@ -256,13 +404,17 @@ canvas.onpointermove = (e) => {
       dy = drag.y - e.clientY
     if (Math.hypot(dx, dy) > 4 || drag.moved) {
       drag.moved = true
+      if (drag.box) {
+        box()
+        return
+      }
       if (drag.wall) {
         let [x, z] = drag.prev
         const [a, b] = tileUnder(...cursor)
         while (x !== a || z !== b) {
           if (Math.abs(x - a) > Math.abs(z - b)) x += Math.sign(a - x)
           else z += Math.sign(b - z)
-          if (!g.call(-5, x, z)) action(5, x, z)
+          if (!g.call(-tool, x, z)) action(order(tool), x, z)
         }
         drag.prev = [a, b]
       } else world.pan(dx, dy)
@@ -274,17 +426,25 @@ canvas.onpointermove = (e) => {
 }
 canvas.onpointerup = (e) => {
   if (!drag || e.pointerId !== drag.id) return
-  if (!drag.moved && !drag.wall) selectAt(e.clientX, e.clientY, e.shiftKey)
-  drag = null
+  if (drag.box && drag.moved) {
+    const r = $('#marquee').getBoundingClientRect()
+    g.call(40, -2)
+    for (let i = 0; i < g.s[18]; i++) {
+      const [x, y] = world.project(g.uf[i * 6], g.uf[i * 6 + 1], 0.4)
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) g.call(40, i, 1)
+    }
+    choose(0, -1, true)
+  } else if (!drag.moved && !drag.wall) selectAt(e.clientX, e.clientY, e.shiftKey)
+  clearDrag()
 }
-canvas.onpointercancel = () => (drag = null)
+canvas.onpointercancel = clearDrag
 canvas.onpointerleave = () => {
   cursor = null
   highlight()
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
-  world.zoomBy(Math.exp(-e.deltaY * 0.0012))
+  world.zoomBy(Math.exp(-e.deltaY * 0.0012), e.clientX, e.clientY)
   highlight()
 }
 window.onresize = () => {
@@ -294,35 +454,37 @@ window.onresize = () => {
 }
 window.addEventListener('pointerdown', enable, { once: true })
 window.addEventListener('keydown', enable, { once: true })
-controls.forEach((btn, i) => {
-  const k = i + 1
-  btn.onclick = () => {
-    sound('click')
-    choose(tool === k ? 0 : k)
-  }
-  bindTip(btn, () => info(names[k], desc[k], cost(g, k)))
-})
-res.forEach((el, i) =>
+
+for (const el of res)
   bindTip(
     el,
-    () =>
-      info(
-        resources[i],
-        i < 3
-          ? 'Your colony gains ' + g.s[5 + i] + ' every 5 seconds.'
-          : i === 3
-            ? 'Food available after feeding residents and rangers. Farms increase supply.'
-            : 'Workers available to operate new buildings. Shelters provide more workers.',
-      ),
+    () => {
+      const id = +el.dataset.id
+      const storage = [1, 2, R.steel, R.ammo, R.fuel].includes(id)
+        ? ' ' + g.s[id] + ' of ' + g.call(35, id) + ' stored.'
+        : ''
+      return info(resources[id], resourceHelp(id) + storage)
+    },
     true,
-  ),
-)
+  )
+for (const btn of document.querySelectorAll('[data-tab]'))
+  btn.onclick = () => {
+    setTab(+btn.dataset.tab)
+    choose()
+  }
+$('#fold').onclick = () => {
+  $('#build').hidden = !$('#build').hidden
+  $('#drawer').classList.toggle('folded', $('#build').hidden)
+}
 context.onclick = (e) => {
   const btn = e.target.closest('button')
   if (!btn) return
   tip.hidden = true
   if (btn.hasAttribute('data-close')) choose()
-  else {
+  else if (btn.dataset.order) {
+    g.call(+btn.dataset.order, +btn.dataset.quiet || 0)
+    update()
+  } else if (btn.dataset.action) {
     const k = +btn.dataset.action
     if (action(k, selected, 0) && k === 11) choose()
   }
@@ -342,14 +504,46 @@ $('#skip').onclick = () => g.call(12)
 $('#center').onclick = () => world.focus()
 $('#plus').onclick = () => world.zoomBy(1.24)
 $('#minus').onclick = () => world.zoomBy(1 / 1.24)
-$('#mortar').onclick = () => choose(tool === 9 ? 0 : 9)
-$('#strike').onclick = () => choose(tool === 8 ? 0 : 8)
-$('#rally').onclick = () => choose(0, -1, !squad)
-bindTip($('#mortar'), () => info('Mortar salvo', desc[9]))
-bindTip($('#strike'), () => info('Firestrike', desc[8]))
+$('#repairAll').onclick = () => {
+  if (!g.s[9]) return notice(errors[30])
+  if (!g.call(34, 0)) return notice('All structures intact')
+  show('repairs')
+}
+tools.forEach(([id, name, key, , cmd, slot, duration, help], i) => {
+  const btn = $('#' + id)
+  btn.onclick = () => selectTool(40 + i)
+  bindTip(btn, () => {
+    const code = i < 2 ? 0 : g.call(55, i - 2)
+    return info(
+      name + ' · ' + key,
+      help +
+        ' Recharges in ' +
+        duration / 20 +
+        's.' +
+        (code ? `<div class="short">${reason(g, code, i + 40)}</div>` : ''),
+    )
+  })
+})
+$('#rally').onclick = () => {
+  if (squad) return choose()
+  g.call(40, -1)
+  choose(0, -1, true)
+}
 bindTip($('#rally'), () =>
-  info('Squad', 'Select all rangers to order them to a new position. Rangers shoot automatically.'),
+  info(
+    'All troops · R',
+    'Click to select all. Shift-drag on the map to select a group. Ctrl + 1–4 assigns a group. Alt + 1–4 recalls it.',
+  ),
 )
+function group(n, assign) {
+  const code = g.call(assign ? 41 : 42, n)
+  if (code) return notice(errors[code])
+  choose(0, -1, true)
+  if (assign) notice('Group ' + n + ' assigned')
+}
+for (const btn of document.querySelectorAll('[data-team]')) {
+  btn.onclick = (e) => group(+btn.dataset.team, e.ctrlKey || !btn.classList.contains('assigned'))
+}
 $('#sound').onclick = () => {
   const on = toggle()
   $('#sound').innerHTML = icon(on ? 'volume-2' : 'volume-x')
@@ -358,175 +552,276 @@ $('#sound').onclick = () => {
   paint()
   sound('click')
 }
-
-const saveKey = 'lastlight:outpost:v1'
-function readSave() {
-  try {
-    return localStorage.getItem(saveKey)
-  } catch {
-    return null
-  }
-}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-open]')
+  if (btn && !modal) show(btn.dataset.open)
+})
 function save() {
   if (stress || g.s[13]) return
   try {
-    // Only occupied records are persisted. The omitted flow field is rebuilt on load.
-    const asArray = (v) => Array.from(v)
-    localStorage.setItem(
-      saveKey,
-      JSON.stringify(
-        [
-          g.s,
-          g.terrain,
-          g.owner,
-          g.b.subarray(0, g.s[17] * 7),
-          g.u.subarray(0, g.s[18] * 6),
-          g.e.subarray(0, g.s[16] * 7),
-        ].map(asArray),
-      ),
-    )
+    writeSave(g)
     return true
   } catch {
-    notice('Local save unavailable')
+    notice('Local save unavailable · Export from the menu')
     return false
   }
 }
-function restart(load) {
+function restart({ json, seed, options } = {}) {
   if (stress) {
     location.search = ''
     return
   }
-  if (load) {
-    let data
+  if (json) {
     try {
-      data = JSON.parse(readSave())
-      const [stats, terrain, owners, buildings, units, infected] = data
-      if (
-        stats.length !== 32 ||
-        terrain.length !== 3481 ||
-        owners.length !== 3481 ||
-        buildings.length !== stats[17] * 7 ||
-        units.length !== stats[18] * 6 ||
-        infected.length !== stats[16] * 7 ||
-        stats[16] > 24576 ||
-        stats[17] > 1024 ||
-        stats[18] > 256 ||
-        stats[8] < 1 ||
-        stats[8] > 7
-      )
-        throw Error()
+      restore(g, json)
     } catch {
       show('')
-      notice('Unable to read saved colony')
+      notice('Unable to read that colony file')
       return
     }
-    g.reset(data[0][21])
-    ;[g.s, g.terrain, g.owner, g.b, g.u, g.e].forEach((v, i) => v.set(data[i]))
-    g.s[20] = 1
-    g.s[19] = 0
-    g.call(18)
   } else {
-    g.reset(Math.floor(Math.random() * 100000000) + 1)
-    try {
-      localStorage.removeItem(saveKey)
-    } catch {}
+    g.reset(seed ?? Math.floor(Math.random() * 100000000) + 1, options ?? { mode: 1 })
+    clearSave()
   }
+  alerts.clear()
+  $('#notice').hidden = true
   world.reset()
   mini.reset()
   speed = 1
+  setTab(0)
   choose()
   setPause(true)
   show('')
 }
-function show(mode) {
+function show(mode, message = '') {
   keys.clear()
+  clearDrag()
   tip.hidden = true
-  modal = mode
+  if (!mode && g.s[13]) mode = 'end'
   dialog.hidden = !mode
-  if (!mode) return
-  const end = mode === 'end'
-  const btn = (k, label, primary = false) =>
-    '<button class="btn ' + (primary ? 'primary' : '') + '" data-option="' + k + '">' + label + '</button>'
-  let html = ''
-  if (mode === 'guide')
-    html =
-      '<h2>Field manual</h2><p>Defend your <b>command post</b> through seven nights. The skull marks the next attack direction. On the final night the infected come from every side.</p><p><b>Build</b> with 1–7 or the toolbar. Place structures within seven tiles of a building or tower. Drag walls to seal a gap. Select buildings to repair, upgrade or salvage.</p><p><b>Growth</b> needs farms for food, shelters for workers and gold, sawmills for timber and quarries for stone. Income arrives every five seconds.</p><p><b>Combat</b> is automatic. Gunfire wakes nearby sleepers. A fallen shelter releases infected. Press R to rally your rangers, then click their destination. Press E to target a three-shell mortar salvo. The first round lands after a second. The others land closer to the command post. Q calls an immediate Firestrike.</p><p>Drag or WASD to pan · Wheel to zoom · Space to pause and plan · Esc to cancel · F3 for performance</p>' +
-      btn('close', 'Back to colony', true)
-  else if (mode === 'confirm')
-    html =
-      '<h2>Abandon colony?</h2><p>A new map will replace this colony and its local save.</p>' +
-      btn('new', 'Start new colony') +
-      btn('menu', 'Cancel', true)
-  else if (end)
-    html =
-      '<h2>' +
-      (g.s[13] > 0 ? 'Dawn breaks' : 'Colony lost') +
-      '</h2><p>' +
-      (g.s[13] > 0
-        ? 'You survived all seven nights.'
-        : 'The infected overran the command post on day ' + g.s[8] + '.') +
-      ' Your defenses killed <b>' +
-      g.s[12].toLocaleString() +
-      '</b> infected.</p>' +
-      btn('new', 'New colony', true)
-  else
-    html =
-      '<h2>Lastlight</h2><p>Day ' +
-      g.s[8] +
-      ' of 7 · ' +
-      g.s[12].toLocaleString() +
-      ' infected killed · Map ' +
-      g.seed +
-      '</p>' +
-      btn('close', 'Return to colony', true) +
-      btn('guide', 'Field manual') +
-      (!stress ? btn('save', 'Save colony') + (readSave() ? btn('load', 'Load last save') : '') : '') +
-      btn('confirm', 'New colony')
-  dialog.querySelector('section').innerHTML = html
+  const section = dialog.querySelector('section')
+  const scroll = mode === modal ? section.scrollTop : 0
+  modal = mode
+  if (mode) {
+    section.className = 'panel ' + mode
+    section.innerHTML = panel(mode, g, world, stress)
+    section.scrollTop = scroll
+    section.querySelector('.response').textContent = message
+    paint()
+  } else {
+    section.replaceChildren()
+    update()
+  }
+  highlight()
+  ambience(g, world.view, paused || modal)
 }
-$('#menu').onclick = () => show('menu')
-$('#guide').onclick = () => show('guide')
+dialog.onsubmit = (e) => {
+  e.preventDefault()
+  const data = new FormData(e.target)
+  const options = {
+    region: +data.get('region'),
+    mode: +data.get('mode'),
+    difficulty: +data.get('difficulty'),
+  }
+  restart({ seed: +data.get('seed'), options })
+}
 dialog.onclick = (e) => {
-  const opt = e.target.closest('button')?.dataset.option
+  const btn = e.target.closest('button')
+  if (!btn) {
+    if (e.target === dialog && modal !== 'end') show('')
+    return
+  }
+  const d = btn.dataset,
+    opt = d.option
+  if (d.place) {
+    show('')
+    selectTool(+d.place)
+    return
+  }
+  if (d.tech || d.buy || d.sell || d.recipe) {
+    const amount = e.shiftKey ? 5 : 1
+    const cmd = d.tech ? 30 : d.recipe ? 32 : 31
+    const id = +(d.tech ?? d.recipe ?? d.buy ?? d.sell)
+    const queued = cmd === 30 && Array.from(g.queue).some((n, j) => j % 4 !== 3 && n === id)
+    const code = g.call(cmd, id, d.sell ? -amount : amount)
+    const message =
+      code === 16
+        ? 'Complete ' + research[g.projects[id][3]][0] + ' first'
+        : code
+          ? errors[code]
+          : cmd === 30
+            ? queued
+              ? 'Project canceled and refunded'
+              : 'Queued · Close to resume research'
+            : cmd === 31
+              ? 'Trade complete'
+              : 'Armory updated'
+    sound(code ? 'click' : 'build')
+    update()
+    show(modal, message)
+    return
+  }
+  if (d.arm) {
+    const k = +d.arm
+    const code = k >= 2 ? g.call(55, k - 2) : 0
+    if (code === 16) {
+      show('research')
+      return
+    }
+    if (code === 26) {
+      show('')
+      selectTool(16)
+      return
+    }
+    if (code || g.s[tools[k][5]]) {
+      show('armory', errors[code] || 'Support recharging')
+      return
+    }
+    show('')
+    selectTool(k + 40)
+    return
+  }
   if (opt === 'save') {
     show('')
     if (save()) notice('Colony saved locally')
-  } else if (opt === 'new' || opt === 'load') restart(opt === 'load')
-  else if (opt === 'close' || (e.target === dialog && modal !== 'end')) show('')
+  } else if (opt === 'load') restart({ json: readSave() })
+  else if (opt === 'new') restart()
+  else if (opt === 'retry')
+    restart({
+      seed: g.seed,
+      options: { region: g.s[R.region], mode: g.s[R.mode], difficulty: g.s[R.difficulty] },
+    })
+  else if (opt === 'fix') {
+    show('')
+    if (action(34, 1, 0)) notice('Repairs complete')
+  } else if (opt === 'export') {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([serialize(g)], { type: 'application/json' }))
+    a.download = 'lastlight-' + g.seed + '-day-' + g.s[8] + '.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  } else if (opt === 'import') $('#import').click()
+  else if (opt === 'close') show('')
   else if (opt) show(opt)
 }
-window.onkeydown = (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return
-  const k = e.key.toLowerCase()
-  if (k === ' ' || k === 'f3') e.preventDefault()
-  if (e.repeat) return
-  if (modal) {
-    if (k === 'escape' && modal !== 'end') show('')
+$('#import').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  e.target.value = ''
+  if (file.size > 4e6) {
+    show('menu', 'Colony file too large')
     return
   }
+  try {
+    restart({ json: (await file.text()) || 'invalid' })
+  } catch {
+    show('menu', 'Unable to read this file')
+  }
+}
+
+window.onkeydown = (e) => {
+  const k = e.key.toLowerCase()
+  if (modal) {
+    if (k === 'escape' && modal !== 'end') {
+      e.preventDefault()
+      show('')
+    }
+    return
+  }
+  if ((e.ctrlKey || e.altKey) && /^[1-4]$/.test(k)) {
+    e.preventDefault()
+    if (!e.repeat) group(+k, e.ctrlKey)
+    return
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (k === ' ' || k === 'f3') e.preventDefault()
+  if (e.repeat) return
   keys.add(k)
   if (k === 'escape') {
     if (tool || selected >= 0 || squad) choose()
     else show('menu')
   }
   if (k === ' ') setPause(!paused)
-  if (/^[1-7]$/.test(k)) controls[+k - 1].click()
+  if (/^[1-8]$/.test(k)) buttons[+k - 1]?.click()
   if (k === 'r') $('#rally').click()
-  if (k === 'e') $('#mortar').click()
-  if (k === 'q') $('#strike').click()
-  if (k === 'h') show('guide')
+  for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
+  const screen = { h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
+  if (screen) show(screen)
   if (k === 'home') world.focus()
   if (k === 'f3') $('#performance').hidden = !$('#performance').hidden
 }
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase())
 window.onblur = () => {
   keys.clear()
-  drag = null
+  clearDrag()
 }
 document.onvisibilitychange = () => {
   if (document.hidden && !g.s[13]) {
     setPause(true)
     if (g.s[15] && !stress) save()
+  }
+}
+
+function report(x, z, k, destroyed, turned) {
+  const u = (x - z) * Math.SQRT1_2,
+    v = (x + z) * Math.SQRT1_2
+  const side = Math.abs(u) > Math.abs(v) ? (u > 0 ? 'East' : 'West') : v > 0 ? 'South' : 'North'
+  const now = g.s[15]
+  const prev = alerts.get(side)
+  if (!destroyed && prev?.destroyed && prev.until > now) return
+  alerts.set(side, {
+    side,
+    u,
+    v,
+    destroyed,
+    until: now + (destroyed ? 180 : 98),
+    detail: names[k] + (destroyed ? ' lost' : ' under attack') + (turned ? ' · ' + turned + ' turned' : ''),
+  })
+}
+function displayAlerts() {
+  for (const [key, entry] of alerts) if (entry.until < g.s[15]) alerts.delete(key)
+  const html = [...alerts.values()]
+    .map(
+      (a) =>
+        `<button class="${a.destroyed ? 'lost' : 'hit'}" data-alert="${a.side}"><strong>${a.side} · ${a.detail}</strong><span>↗</span></button>`,
+    )
+    .join('')
+  if ($('#alerts').innerHTML !== html) $('#alerts').innerHTML = html
+}
+$('#alerts').onclick = (e) => {
+  const a = alerts.get(e.target.closest('button')?.dataset.alert)
+  if (a) world.focus(a.u, a.v)
+}
+function eventSounds() {
+  for (let j = 0; j < g.s[19] * 5; j += 5) {
+    const kind = g.fx[j + 4],
+      x = g.fxf[j],
+      z = g.fxf[j + 1]
+    const a = g.fxf[j + 2],
+      b = g.fxf[j + 3]
+    if (kind === 5 || kind === 6) {
+      const [pixel] = world.project(x, z)
+      sound(kind === 5 ? 'launch' : 'impact', (pixel * 2) / innerWidth - 1)
+    } else if (kind === 3 || kind === 22) {
+      report(x, z, a, kind === 3, kind === 3 ? b : 0)
+      if (kind === 3) {
+        world.refresh()
+        sound('blast')
+      }
+    } else if (kind === 7) {
+      notice('Research complete · ' + research[a][0])
+      sound('build')
+    } else if (kind === 8) {
+      notice(loot[a] + ' recovered' + (b === 2 ? ' · Double haul' : ''))
+      sound('build')
+    } else if (kind === 23) sound(a >= 2 ? 'rotor' : 'launch', (world.project(x, z)[0] * 2) / innerWidth - 1)
+    else if (kind === 9 || kind === 10 || kind === 15)
+      sound(kind === 9 ? 'arc' : 'burst', (world.project(x, z)[0] * 2) / innerWidth - 1)
+    else if (kind === 12) sound('flame')
+    else if (kind === 21) sound('hiss')
+    else if (kind === 2 && a > 4) sound('blast')
+    else if ([1, 11, 13, 16, 18].includes(kind)) sound('tower')
+    else if ([0, 4, 14].includes(kind)) sound('shot')
   }
 }
 function frame(now) {
@@ -555,29 +850,13 @@ function frame(now) {
       g.call(15, ticks)
       costMs = costMs * 0.83 + (0.17 * (performance.now() - start)) / ticks
 
-      for (let j = 0; j < g.s[19] * 5; j += 5) {
-        const kind = g.fx[j + 4]
-        if (kind === 5 || kind === 6) {
-          const [x] = world.project(g.fxf[j], g.fxf[j + 1])
-          sound(kind === 5 ? 'launch' : 'impact', (x * 2) / innerWidth - 1)
-        }
-        if (kind === 0 || kind === 1 || kind === 4) sound(kind === 1 ? 'tower' : 'shot')
-        if (kind === 3) {
-          world.refresh()
-          const x = g.fxf[j],
-            z = g.fxf[j + 1]
-          const side =
-            Math.abs(x - z) > Math.abs(x + z) ? (x > z ? 'East' : 'West') : x + z > 0 ? 'South' : 'North'
-          notice(side + ' perimeter breached')
-          sound('blast')
-        }
-      }
+      eventSounds()
       if (g.s[13]) {
         setPause(true)
         show('end')
       } else if (!night && !g.s[9]) {
-        notice('Horde approaching · ' + directions[g.s[10]])
-        sound('alert')
+        notice('Horde approaching · ' + front[g.s[10]])
+        sound('horn')
       } else if (day !== g.s[8]) {
         notice('Night survived · Day ' + g.s[8])
         save()
@@ -592,6 +871,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
+setTab(0)
 setPause(true)
 if (readSave() && !stress) {
   const resume = document.createElement('button')
@@ -599,7 +879,7 @@ if (readSave() && !stress) {
   resume.className = 'panel'
   resume.textContent = 'Load saved colony'
   resume.onclick = () => {
-    restart(true)
+    restart({ json: readSave() })
     resume.remove()
   }
   document.body.append(resume)

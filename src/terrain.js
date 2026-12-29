@@ -1,4 +1,4 @@
-import { random, uv } from './sim.js'
+import { random, uv, stat as R } from './sim.js'
 export function gradient(c, x, y, r, col) {
   const a = c.createRadialGradient(x, y, 0, x, y, r)
   a.addColorStop(0, col)
@@ -8,7 +8,11 @@ export function gradient(c, x, y, r, col) {
 }
 export function paintTerrain(g, soil) {
   const rng = random(g.seed),
-    decor = []
+    decor = [],
+    region = g.s[R.region],
+    frost = region === 1,
+    desert = region === 2,
+    city = region === 3
   const paper = document.createElement('canvas')
   paper.width = paper.height = 4096
   const c = paper.getContext('2d')
@@ -22,17 +26,57 @@ export function paintTerrain(g, soil) {
       c.drawImage(soil, -8, -8, 16, 16)
       c.restore()
     }
-  c.fillStyle = '#16364a4a'
+  c.fillStyle = ['#16364a4a', '#b9d4edf1', '#b36b3ebf', '#43404473'][region]
   c.fillRect(-32, -32, 64, 64)
   for (let i = 0; i < 675; i++)
-    gradient(c, rng() * 64 - 32, rng() * 64 - 32, 1 + rng() * 4, i % 2 ? '#06192178' : '#7e928128')
-  gradient(c, 0, 0, 10, '#a88a5434')
+    gradient(
+      c,
+      rng() * 64 - 32,
+      rng() * 64 - 32,
+      1 + rng() * 4,
+      i % 2
+        ? ['#06192178', '#4b6f9578', '#2b191857', '#1313227c'][region]
+        : ['#7e928128', '#ecfcffad', '#f5c2864c', '#7c8e623d'][region],
+    )
+  gradient(c, 0, 0, 10, frost ? '#454e56b5' : '#a88a5434')
+  if (city) avenues(c, rng)
+  if (desert) wash(c, rng)
+  if (frost) {
+    // Lakes are walkable ice. Their two dips on the map match the Blood grid.
+    c.save()
+    c.rotate(-Math.PI / 4)
+    for (const [x, z, w, h] of [
+      [16, -6, 4.8, 6],
+      [3, 15, 5.3, 4.1],
+    ]) {
+      c.save()
+      c.translate(x, z)
+      c.scale(w, h)
+      gradient(c, 0, 0, 1.19, '#225e85f6')
+      c.beginPath()
+      for (let a = 0; a < Math.PI * 2; a += 0.09) {
+        const d = 1 + rng() * 0.06
+        c.lineTo(Math.cos(a) * d, Math.sin(a) * d)
+      }
+      c.closePath()
+      c.lineWidth = 0.08
+      c.strokeStyle = '#d2f6ffa8'
+      c.stroke()
+      c.clip()
+      c.fillStyle = '#365e7eba'
+      c.fillRect(-1, -1, 2, 2)
+      c.scale(1 / w, 1 / h)
+      fracture(c, rng, 115, w, h)
+      c.restore()
+    }
+    c.restore()
+  }
   function path(points, w) {
     c.beginPath()
     for (let [x, z] of points) c.lineTo(x, z)
     c.lineJoin = c.lineCap = 'round'
     for (let j = 8; j >= 0; j--) {
-      c.strokeStyle = j < 2 ? '#9d8a691f' : '#9375540b'
+      c.strokeStyle = frost ? (j < 2 ? '#352d2838' : '#393e4815') : j < 2 ? '#9d8a691f' : '#9375540b'
       c.lineWidth = w + j * 0.13
       c.stroke()
     }
@@ -98,67 +142,111 @@ export function paintTerrain(g, soil) {
     if (t === 2 || t === 3) {
       const a = x + rng() * 0.42 - 0.21,
         b = z + rng() * 0.42 - 0.21
-      const k =
-        t === 3 ? (rng() < 0.38 ? 15 : 16) : [9, 10, 9, 9, 10, 11, 11, 12, 13, 14][Math.floor(rng() * 10)]
-      const h = (0.62 + rng() * 0.5) * [3.5, 2.6, 3.95, 3.22, 1.54, 2.1, 2.05, 1.56][k - 9]
-      if (t === 2 && x + z > 0 && Math.max(Math.abs(x), Math.abs(z)) < 9) {
-        decor.push([13, a, b, 1.3, 0.95, 0.32])
-        continue
+      const p = rng(),
+        near = x + z > 0 && Math.max(Math.abs(x), Math.abs(z)) < 9
+      let k = t === 3 ? (p < 0.38 ? 15 : 16) : [9, 10, 9, 9, 10, 11, 11, 12, 13, 14][Math.floor(p * 10)]
+      if (frost) k = t === 3 ? 74 : p < 0.52 ? 72 : p < 0.9 ? 73 : 12
+      if (desert) k = t === 3 ? (p < 0.54 ? 76 : 16) : p < 0.34 ? 75 : 77
+      if (near && t === 2) k = frost ? 74 : desert ? 77 : 13
+      if (city) {
+        // Ruins occupy the same hard obstacles as rocks. Thin the tall
+        // silhouettes on the near side to keep soldiers in view.
+        if (!near && i % 3 === 0 && Math.floor(i / 59) % 3 === 0) k = [51, 52, 78][(i % 5) % 3]
+        else if (p < 0.16) k = 80
+        else if (p < 0.28) k = 79
+        else if (p < 0.44) k = 7
+        else k = t === 2 ? (p < 0.78 ? 13 : 12) : 16
       }
-      gradient(c, x, z, 1.66, '#041018c5')
-      decor.push([k, a, b, h * (k === 11 ? 0.74 : k === 9 ? 0.83 : 1.05) * (rng() > 0.5 ? 1 : -1), h, 0.38])
+      const height =
+        [3.5, 2.6, 3.95, 3.22, 1.54, 2.1, 2.05, 1.56][k - 9] ??
+        {
+          7: 1.47,
+          51: 3.3,
+          52: 3.8,
+          72: 3.45,
+          73: 2.93,
+          74: 1.73,
+          75: 2.87,
+          76: 2.44,
+          77: 1.48,
+          78: 4.36,
+          79: 1.83,
+          80: 3.7,
+        }[k]
+      const h = (0.62 + rng() * 0.52) * height * (near ? 0.68 : 1)
+      gradient(c, x, z, 1.66, frost ? '#14263ed5' : desert ? '#211416d5' : '#041018c5')
+      const aspect = [11, 72, 80].includes(k) ? 0.74 : k === 9 ? 0.83 : k === 79 ? 1.35 : 1.05
+      decor.push([k, a, b, h * aspect * (rng() > 0.5 ? 1 : -1), h, k === 80 ? 0.48 : 0.38])
     }
   }
-  // Shallow creek and a plank crossing on the west approach.
-  c.save()
-  c.rotate(-Math.PI / 4)
-  const bank = (v) => -12.5 - 1.8 * Math.sin(v * 0.33)
-  c.beginPath()
-  for (let v = -31; v <= 31; v += 0.13) c.lineTo(bank(v) + rng() * 0.16, v)
-  for (let i = 0; i < 10; i++) {
-    c.strokeStyle = i > 6 ? '#163337ca' : i > 3 ? '#25343788' : '#76786e40'
-    c.lineWidth = 4.3 - i * 0.157
-    c.stroke()
-  }
-  for (let i = 0; i < 5000; i++) {
-    const v = rng() * 58 - 29,
-      side = rng() < 0.5 ? 1 : -1
-    c.fillStyle = i % 3 ? '#849fa52b' : '#101c205e'
-    c.fillRect(bank(v) + side * rng() * 1.45, v, rng() * 0.23, 0.018)
-    if (i % 4 === 0) {
-      const x = bank(v) + (1.43 + rng() * 0.53) * side
-      c.fillStyle = i % 3 ? '#384141' : '#51514a'
-      c.beginPath()
-      c.arc(x, v, 0.03 + rng() * 0.1, 0, Math.PI * 2)
-      c.fill()
+  // The bridge marks the only permanent crossing of the unfrozen channel.
+  if (!desert) {
+    c.save()
+    c.rotate(-Math.PI / 4)
+    const bank = (v) => -12.5 - 1.8 * Math.sin(v * 0.33)
+    c.beginPath()
+    for (let v = -31; v <= 31; v += 0.13) c.lineTo(bank(v) + rng() * 0.16, v)
+    for (let i = 0; i < 10; i++) {
+      c.strokeStyle = frost
+        ? i > 6
+          ? '#669dc3b6'
+          : '#c1e2ff95'
+        : i > 6
+          ? '#163337ca'
+          : i > 3
+            ? '#25343788'
+            : '#76786e40'
+      c.lineWidth = 4.3 - i * 0.157
+      c.stroke()
     }
-  }
-  c.fillStyle = '#0d1216'
-  c.fillRect(-15, -1, 5, 2)
-  for (let i = 0; i < 30; i++) {
-    c.fillStyle = ['#4d4037', '#6c5846', '#544b42', '#48403a'][Math.floor(rng() * 4)]
-    c.fillRect(-15 + i / 6, -1, 0.154, 2)
-  }
-  for (const v of [-1, 0.93]) {
-    c.fillStyle = '#252425'
-    c.fillRect(-15, v, 5, 0.09)
-    for (let i = 0; i < 6; i++) {
-      c.fillStyle = '#8c7a62'
-      c.fillRect(-15 + i, v - 0.03, 0.12, 0.16)
+    for (let i = 0; i < 5000; i++) {
+      const v = rng() * 58 - 29,
+        side = rng() < 0.5 ? 1 : -1
+      c.fillStyle = frost ? '#d7faff88' : i % 3 ? '#849fa52b' : '#101c205e'
+      c.fillRect(bank(v) + side * rng() * 1.45, v, rng() * 0.23, 0.018)
+      if (i % 4 === 0) {
+        const x = bank(v) + (1.43 + rng() * 0.53) * side
+        c.fillStyle = i % 3 ? '#384141' : '#51514a'
+        c.beginPath()
+        c.arc(x, v, 0.03 + rng() * 0.1, 0, Math.PI * 2)
+        c.fill()
+      }
     }
+    if (frost) {
+      for (let v = -27; v < 28; v += 5) {
+        c.save()
+        c.translate(bank(v), v)
+        fracture(c, rng, 21, 0.8, 2)
+        c.restore()
+      }
+    }
+    c.fillStyle = '#0d1216'
+    c.fillRect(-15, -1, 5, 2)
+    for (let i = 0; i < 30; i++) {
+      c.fillStyle = ['#4d4037', '#6c5846', '#544b42', '#48403a'][Math.floor(rng() * 4)]
+      c.fillRect(-15 + i / 6, -1, 0.154, 2)
+    }
+    for (const v of [-1, 0.93]) {
+      c.fillStyle = '#252425'
+      c.fillRect(-15, v, 5, 0.09)
+      for (let i = 0; i < 6; i++) {
+        c.fillStyle = '#8c7a62'
+        c.fillRect(-15 + i, v - 0.03, 0.12, 0.16)
+      }
+    }
+    for (let j = 0; j < 550; j++) {
+      c.fillStyle = j % 2 ? '#0d11154e' : '#ad967539'
+      c.fillRect(-15 + rng() * 4.95, rng() * 2 - 1, 0.01, 0.03 + rng() * 0.31)
+    }
+    for (const v of [-0.83, 0.83]) {
+      c.fillStyle = '#1b1918'
+      c.fillRect(-15, v, 5, 0.052)
+      c.fillStyle = '#655347'
+      c.fillRect(-15, v - 0.03, 5, 0.026)
+    }
+    c.restore()
   }
-  for (let j = 0; j < 550; j++) {
-    c.fillStyle = j % 2 ? '#0d11154e' : '#ad967539'
-    c.fillRect(-15 + rng() * 4.95, rng() * 2 - 1, 0.01, 0.03 + rng() * 0.31)
-  }
-  for (const v of [-0.83, 0.83]) {
-    c.fillStyle = '#1b1918'
-    c.fillRect(-15, v, 5, 0.052)
-    c.fillStyle = '#655347'
-    c.fillRect(-15, v - 0.03, 5, 0.026)
-  }
-  c.restore()
-  for (const [k, u, v, w, h] of [
+  for (let [k, u, v, w, h] of [
     [6, -6.65, 0.3, 2.05, 1.84],
     [7, 9, -1.6, 2.28, 1.89],
     [7, -9, 1.24, -2.1, 1.7],
@@ -168,6 +256,9 @@ export function paintTerrain(g, soil) {
     [26, 2.18, -1, 0.85, 0.79],
     [26, 1.8, 3.05, 0.78, 0.69],
   ]) {
+    if (city && k === 17) k = 80
+    if (city && k === 6) k = 79
+    if (desert && k === 17) k = 75
     const [x, z] = uv(u, v)
     gradient(c, x, z, 1.24, '#090d10b3')
     decor.push([k, x, z, w, h, 0.28])
@@ -183,7 +274,84 @@ export function paintTerrain(g, soil) {
     }
   }
   c.globalCompositeOperation = 'overlay'
-  c.globalAlpha = 0.45
+  c.globalAlpha = frost ? 0.31 : 0.45
   for (let i = -32; i < 32; i += 8) for (let j = -32; j < 32; j += 8) c.drawImage(soil, i, j, 8, 8)
   return { paper, decor }
+}
+
+function fracture(c, rng, count, w, h) {
+  for (let i = 0; i < count; i++) {
+    let x = (rng() * 2 - 1) * w,
+      z = (rng() * 2 - 1) * h
+    c.beginPath()
+    c.moveTo(x, z)
+    const angle = rng() * Math.PI * 2,
+      d = 0.08 + rng() * 0.28
+    for (let j = 0; j < 5; j++) {
+      x += d * Math.cos(angle) + (rng() - 0.5) * 0.14
+      z += d * Math.sin(angle) + (rng() - 0.5) * 0.13
+      c.lineTo(x, z)
+    }
+    c.lineWidth = 0.01 + rng() * 0.04
+    c.strokeStyle = i % 3 ? '#daf6ff79' : '#2b577e6d'
+    c.stroke()
+    gradient(c, x, z, 0.18 + rng() * 0.55, '#f2ffff49')
+  }
+}
+
+function avenues(c, rng) {
+  c.save()
+  for (let dir = 0; dir < 2; dir++) {
+    for (let z = -20; z <= 20; z += 10) {
+      for (const [h, color] of [
+        [3.9, '#19191fb6'],
+        [3.67, '#706958'],
+        [3, '#333738'],
+        [2.8, '#434444'],
+      ]) {
+        c.fillStyle = color
+        c.fillRect(-31, z - h / 2, 62, h)
+      }
+      for (let i = -31; i < 31; i += 0.67) {
+        c.fillStyle = '#282625'
+        c.fillRect(i, z + 1.5, 0.027, 0.32)
+        c.fillRect(i, z - 1.8, 0.027, 0.32)
+        if (rng() < 0.8) {
+          c.fillStyle = '#cbc09d6b'
+          c.fillRect(i, z - 0.023, 0.34, 0.05)
+        }
+      }
+      for (let x = -20; x <= 20; x += 10) {
+        for (let j = 0; j < 9; j++) {
+          c.fillStyle = '#dbd0b037'
+          c.fillRect(x - 2.68, z - 1.3 + j * 0.31, 0.62, 0.16)
+        }
+      }
+      for (let j = 0; j < 950; j++) {
+        const x = rng() * 62 - 31,
+          y = z + rng() * 3.83 - 1.915
+        c.fillStyle = j % 4 ? '#27232787' : '#92886b6d'
+        c.fillRect(x, y, rng() * 0.14, rng() * 0.084)
+        if (j % 25 === 0) gradient(c, x, y, rng() * 0.9, '#171313ba')
+      }
+    }
+    c.rotate(Math.PI / 2)
+  }
+  c.restore()
+}
+function wash(c, rng) {
+  c.save()
+  c.rotate(-0.68)
+  for (let i = 0; i < 600; i++) {
+    const x = rng() * 72 - 36,
+      z = rng() * 72 - 36,
+      w = 0.45 + rng() * 3.25
+    c.strokeStyle = i % 2 ? '#ffb7711d' : '#431b1533'
+    c.lineWidth = 0.018 + rng() * 0.06
+    c.beginPath()
+    c.moveTo(x, z)
+    c.quadraticCurveTo(x + w * 0.55, z - 0.3, x + w, z + 0.12)
+    c.stroke()
+  }
+  c.restore()
 }

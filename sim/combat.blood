@@ -47,6 +47,7 @@ priv fn emit(mut g: Game, x: f32, z: f32, tx: f32, tz: f32, kind: i32) {
 }
 
 priv fn compact(mut g: Game) {
+    let decals: i32 = 0
     let alive: i32 = 0
     let active: i32 = 0
     for i in 0..g.s[16].to_u64() {
@@ -55,7 +56,15 @@ priv fn compact(mut g: Game) {
             if i != alive.to_u64() { g.enemies[alive.to_u64()] = e }
             alive += 1
             active += e.awake
-        } else { g.s[12] += 1 }
+        } else {
+            g.s[12] += 1
+            // A crowd hit can kill thousands in one step. Sample casualties,
+            // reserving room for the gameplay notifications in this frame.
+            if decals < 12 && g.s[19] < 384 {
+                emit(mut g,e.x,e.z,e.phase.to_f32(),0.0,24)
+                decals += 1
+            }
+        }
     }
     g.s[16] = alive
     g.s[11] = active

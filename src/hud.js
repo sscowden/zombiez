@@ -29,47 +29,54 @@ import {
   Shield,
   MousePointer2,
   ChevronRight,
+  Bomb,
+  ChartScatter,
+  Plane,
+  FlameKindling,
+  FlaskConical,
+  LockKeyhole,
+  HandCoins,
+  Boxes,
+  Wrench,
+  Map,
+  RadioTower,
+  ListChecks,
+  Snowflake,
+  CloudFog,
+  CloudRain,
+  Check,
+  ArrowLeftRight,
+  CircleHelp,
+  Download,
+  Upload,
+  Gauge,
+  Zap,
+  CircleX,
+  CirclePlus,
+  ArrowUpFromLine,
+  Hammer,
+  ShieldPlus,
+  Undo2,
+  SquareStack,
+  Clock3,
+  ChevronDown,
+  ChevronUp,
+  ArrowDownToLine,
+  AlertTriangle,
+  MapPin,
+  Star,
+  ShieldAlert,
+  Move,
+  CircleDot,
+  Binoculars,
+  Backpack,
+  Warehouse,
+  MousePointerClick,
+  Flag,
+  VolumeOff,
 } from 'lucide'
-export const names = [
-  'Command post',
-  'Shelter',
-  'Farm',
-  'Sawmill',
-  'Quarry',
-  'Wall',
-  'Watchtower',
-  'Ranger',
-  'Firestrike',
-  'Mortar',
-]
-export const desc = [
-  'Keep the command post standing for seven nights.',
-  'Houses 6 workers and generates 4 gold every 5 seconds. A breach turns residents into infected.',
-  'Feeds 12 residents. Build farms before expanding your housing.',
-  'Produces 8 timber every 5 seconds.',
-  'Produces 6 stone every 5 seconds.',
-  'Slows the infected. Drag to build a line of walls.',
-  'Scans the perimeter and tracks nearby infected with explosive fire.',
-  'Deploy a mobile rifleman. Select your squad and right-click to move.',
-  'Immediately clears a four-tile radius. The blast wakes nearby sleepers. Recharges in 35 seconds.',
-  'Aim ahead of the horde. Three shells land in sequence, starting after one second and stepping toward your command post. Recharges in 20 seconds.',
-]
-export const resources = ['Gold', 'Timber', 'Stone', 'Spare food', 'Free workers']
-export const errors = [
-  '',
-  'Choose an empty tile',
-  'Build closer to the colony',
-  'Infected too close',
-  'Not enough gold',
-  'Not enough timber',
-  'Not enough stone',
-  'Build a farm for food',
-  'Build a shelter for workers',
-  'Firestrike recharging',
-  'No rangers available',
-  'Choose a target on the map',
-  'Mortar recharging',
-]
+import { names, resources, resourceIds, tools, tabs } from './catalog.js'
+import { stat as R } from './sim.js'
 export const $ = (sel) => document.querySelector(sel)
 export const icon = (name) => '<i data-lucide="' + name + '"></i>'
 export const paint = () =>
@@ -104,69 +111,157 @@ export const paint = () =>
       Shield,
       MousePointer2,
       ChevronRight,
+      Bomb,
+      ChartScatter,
+      Plane,
+      FlameKindling,
+      FlaskConical,
+      LockKeyhole,
+      HandCoins,
+      Boxes,
+      Wrench,
+      Map,
+      RadioTower,
+      ListChecks,
+      Snowflake,
+      CloudFog,
+      CloudRain,
+      Check,
+      ArrowLeftRight,
+      CircleHelp,
+      Download,
+      Upload,
+      Gauge,
+      Zap,
+      CircleX,
+      CirclePlus,
+      ArrowUpFromLine,
+      Hammer,
+      ShieldPlus,
+      Undo2,
+      SquareStack,
+      Clock3,
+      ChevronDown,
+      ChevronUp,
+      ArrowDownToLine,
+      AlertTriangle,
+      MapPin,
+      Star,
+      ShieldAlert,
+      Move,
+      CircleDot,
+      Binoculars,
+      Backpack,
+      Warehouse,
+      MousePointerClick,
+      Flag,
+      VolumeOff,
     },
   })
-const art = [
+export const art = [
   '<path fill="#966128" d="M4 19h20v10Q14 35 4 29z"/><path fill="#eaa638" d="M4 20h20v6Q14 31 4 26z"/><ellipse fill="#ffdb6d" cx="14" cy="20" rx="10" ry="4"/><path fill="#b97a24" d="M12 8h20v13Q22 28 12 21z"/><path fill="none" stroke="#f2b13b" stroke-width="3" d="M12 11q10 5 20 0m-20 5q10 5 20 0"/><ellipse fill="#f4c449" cx="22" cy="8" rx="10" ry="4"/><ellipse fill="#d59630" cx="22" cy="8" rx="6" ry="2"/>',
   '<g transform="rotate(32 18 18)"><path fill="#865031" d="M6 5h10v25H6zm12 0h10v25H18z"/><path fill="#bf824c" d="M6 5h4v25H6zm12 0h4v25H18z"/><path fill="#633a24" d="M14 7h2v21h-2zm12 0h2v22h-2z"/><path fill="#b27542" d="M12 1h10v24H12z"/><path fill="#df9f62" d="M12 1h3v24h-3z"/><g fill="#efbc7c" stroke="#5c3722" stroke-width="1.5"><circle cx="11" cy="30" r="5"/><circle cx="23" cy="30" r="5"/><circle cx="17" cy="24" r="5"/></g></g>',
   '<path fill="#777f84" d="M1 25 8 10 19 6 32 13 35 26 24 31 9 30z"/><path fill="#b8c0bc" d="M1 25 8 10 19 6 23 14 11 23z"/><path fill="#555f66" d="m23 14 9-1 3 13-11 5-4-9z"/><path fill="#909a9b" d="M13 27 21 17 31 21 28 32 18 33z"/><path fill="#cfd4d0" d="m13 27 8-10 10 4-8 4z"/>',
   '<g transform="rotate(32 18 18)" fill="#eebc58"><path d="M17 10Q12 4 18 0q5 5-1 10m0 1v24h2V11z"/><path id="leaves" d="M16 17Q7 16 10 7q6 1 6 10m0 7Q7 23 9 15q6 1 7 9m0 7Q7 30 9 22q6 1 7 9"/><use href="#leaves" transform="translate(36) scale(-1 1)" fill="#c6822a"/></g>',
   '<path fill="#80988c" d="M0 28q0-9 10-9t10 9z"/><circle cx="10" cy="13" r="5" fill="#afbfab"/><path fill="#d4d7bd" d="M10 32q0-11 12-11t12 11z"/><circle cx="22" cy="13" r="7" fill="#ecdec2"/><path fill="#9f7440" d="M13 12q1-9 9-9t9 9z"/><path fill="#eaba63" d="M12 11h20v3H12zm8-9h4v7h-4z"/>',
 ].map((a) => '<svg viewBox="0 0 36 36" class="resicon">' + a + '</svg>')
-export function cost(g, k, count = 5) {
-  return g.spec[k]
-    .slice(0, count)
-    .map((n, i) =>
-      n > 0 ? '<span class="' + (n > g.s[i] ? 'short' : '') + '">' + art[i] + n + '</span>' : '',
-    )
+const material = (path) => '<svg viewBox="0 0 36 36" class="resicon">' + path + '</svg>'
+art[R.steel] = material(
+  '<path d="M2 23 21 10 34 14 14 29Z" fill="#535e64"/><path d="M2 23 14 29 14 34 2 28Z" fill="#98a7ac"/><path d="M14 29 34 14 34 20 14 34Z" fill="#3c474d"/><path d="M6 11 23 1 34 5 16 17Z" fill="#becace"/><path d="M6 11 16 17 16 24 6 18Z" fill="#92a0a8"/><path d="M16 17 34 5 34 12 16 24Z" fill="#66767c"/>',
+)
+art[R.fuel] = material(
+  '<path d="M6 6H12V2h12v4h4l3 4v20l-2 3H6l-3-3V11Z" fill="#aa432a"/><path fill="#1b2323" d="M15 4h6v3h-6z"/><path stroke="#ed9262" stroke-width="2" d="m7 13 19 15m0-15L7 28M4 11h24"/><path d="m25 3 6 3-2 4-6-3z" fill="#e7b390"/>',
+)
+art[R.ammo] = material(
+  '<g transform="rotate(23 18 18)">' +
+    [0, 9, 18]
+      .map(
+        (x) =>
+          `<g transform="translate(${x})"><path d="M6 14V9L9 1l3 8v5Z" fill="#d4824b"/><path fill="#d4a043" d="M5 12h8v19H5z"/><path stroke="#ffe3a3" stroke-width="2" d="M7 13v16M5 30h8"/></g>`,
+      )
+      .join('') +
+    '</g>',
+)
+art[R.shells] = material(
+  '<g transform="rotate(25 18 18)"><circle cx="12" cy="7" r="5" fill="none" stroke="#c1c9bb" stroke-width="2"/><rect x="13" y="3" width="9" height="9" rx="2" fill="#bda47a"/><rect x="7" y="10" width="21" height="24" rx="9" fill="#859364"/><path d="M20 4h6l5 17M9 17h17M8 25h20M14 12v20M21 12v20" stroke="#364436" stroke-width="2" fill="none"/></g>',
+)
+art[R.power] = material(
+  '<path fill="#e0ae41" d="M20 2 6 20h10l-4 14 18-21H19L25 2z"/><path fill="#ffde7d" d="M20 2 6 20h11l-5 14 12-18H15L25 2z"/>',
+)
+
+export const amount = (g, id, n) =>
+  `<span title="${resources[id]}" class="${g.s[id] < n ? 'short' : ''}">${art[id]}${n}</span>`
+export function cost(g, k, upgrade = false) {
+  return [0, 1, 2, 7, 11, 3, 4, 8]
+    .map((j) => {
+      if (upgrade && [3, 4, 8].includes(j) && !(j === 3 && (k === 1 || k === 39))) return ''
+      const n = g.spec[k][j],
+        resource = { 7: R.steel, 8: R.power, 11: R.fuel }[j] ?? j
+      return n > 0 ? amount(g, resource, n) : ''
+    })
     .join('')
 }
 export function initHUD(g, world) {
   document.body.insertAdjacentHTML(
     'beforeend',
     `
- <div id="vignette"></div>
+ <div id="vignette"></div><div id="marquee" hidden></div>
  <header class="panel">
-   <div id="title"><img src="${document.querySelector('link[rel=icon]').href}" alt="">LASTLIGHT</div>
-   <div id="stock">${resources.map((r, i) => '<div class="resource" data-id="' + i + '">' + art[i] + '<div><b></b><small>' + r + '</small></div></div>').join('')}</div>
-   <div id="time"><button id="pause" title="Pause or resume [Space]"></button>${[1, 2, 3].map((n) => '<button data-speed="' + n + '">' + n + '×</button>').join('')}</div>
-   <nav><button id="guide" title="Field manual [H]">${icon('book-open')}</button><button id="sound" title="Mute sound" aria-label="Sound" aria-pressed="true">${icon('volume-2')}</button><button id="menu" title="Game menu [Esc]">${icon('settings')}</button></nav>
+   <button id="title" data-open="setup" title="Choose a map or start a new run"><img src="${document.querySelector('link[rel=icon]').href}" alt=""><span>LASTLIGHT</span></button>
+   <div id="stock">${resourceIds.map((i) => `<div tabindex="0" class="resource" data-id="${i}">${art[i]}<div><b></b><small>${resources[i]}</small></div></div>`).join('')}</div>
+   <div id="time"><button id="pause" title="Pause or resume [Space]"></button>${[1, 2, 3].map((n) => `<button data-speed="${n}">${n}×</button>`).join('')}</div>
+   <nav><button id="guide" data-open="guide" title="Field manual [H]">${icon('book-open')}</button><button id="sound" title="Mute sound" aria-label="Sound" aria-pressed="true">${icon('volume-2')}</button><button id="menu" data-open="menu" title="Game menu [Esc]">${icon('settings')}</button></nav>
  </header>
  <div id="day" class="panel">
-   <div class="row"><span id="phase"></span><b>DAY <span id="dayNum">01</span></b><small>/ 07</small><strong id="clock"></strong></div>
-   <div class="meter"><div></div></div>
-   <div class="row warning">${icon('skull')}<span id="horde"></span><strong id="timer"></strong></div>
+  <div class="row"><span id="phase"></span><b>DAY <span id="dayNum">01</span></b><small id="total"></small><strong id="clock"></strong></div>
+  <div class="meter"><div></div></div>
+  <div class="row warning">${icon('skull')}<span id="horde"></span><strong id="timer"></strong></div>
+  <button id="forecast" data-open="intel"></button>
+ </div>
+ <div id="operations">
+  <div id="links" class="panel">
+   <button data-open="research" title="Research [T]">${icon('flask-conical')}<span>Research</span><b id="studies"></b></button>
+   <button data-open="armory" title="Armory [I]">${icon('boxes')}<span>Armory</span></button>
+   <button data-open="market" title="Trade [M]">${icon('hand-coins')}<span>Trade</span></button>
+  </div>
+  <button id="objective" data-open="intel"></button>
+  <div id="alerts"></div>
  </div>
  <div id="performance" hidden></div>
  <div id="mini" class="panel"><canvas id="radar" width="440" height="300" aria-label="Tactical map"></canvas>
- <div class="controls panel"><button id="plus" title="Zoom in">${icon('plus')}</button><button id="minus" title="Zoom out">${icon('minus')}</button><button id="center" title="Center colony [Home]">${icon('locate-fixed')}</button></div></div>
- <div id="dock"><div id="context" hidden class="panel"></div>
- <div id="build" class="panel">${names
-   .slice(1, 8)
-   .map(
-     (n, i) =>
-       '<button data-kind="' +
-       (i + 1) +
-       '"><kbd>' +
-       (i + 1) +
-       '</kbd><img draggable="false" src="' +
-       world.pictures[i + 1] +
-       '"><span>' +
-       n +
-       '</span></button>',
-   )
-   .join('')}</div></div>
- <div id="actions" class="panel">
- <button id="rally" title="Select all rangers [R]"><kbd>R</kbd>${icon('users')}<span>Squad</span><em></em></button>
- <button id="mortar" title="Mortar salvo [E]"><kbd>E</kbd>${icon('crosshair')}<span>Mortar</span><em></em></button>
- <button id="strike" title="Firestrike [Q]"><kbd>Q</kbd> ${icon('flame')}<span>Firestrike</span><em></em></button>
+ <div class="controls panel"><button id="plus" title="Zoom in">${icon('plus')}</button><button id="minus" title="Zoom out">${icon('minus')}</button><button id="center" title="Center colony [Home]">${icon('locate-fixed')}</button><button id="repairAll" title="Repair all by day">${icon('wrench')}</button></div></div>
+ <div id="dock">
+  <div id="context" hidden class="panel"></div>
+  <div class="panel" id="drawer">
+   <div id="tabs">${tabs.map(([name], i) => `<button data-tab="${i}">${name}</button>`).join('')}<button id="fold" title="Collapse construction">${icon('chevron-down')}</button></div>
+   <div id="build"></div>
+  </div>
  </div>
- <button id="start">${icon('play')} <span>Start day</span><kbd>Space</kbd></button>
+ <div id="commands">
+  <div id="groups" class="panel"><button id="rally" title="Select all troops [R]">${icon('users')}<span></span></button>${[1, 2, 3, 4].map((i) => `<button data-team="${i}" title="Assign or recall group ${i}">${i}</button>`).join('')}</div>
+  <div id="actions" class="panel">${tools.map(([id, name, key, graphic], i) => `<button id="${id}" data-support="${i}" aria-label="${name} [${key}]"><kbd>${key}</kbd>${icon(graphic)}<span>${name}</span><em></em></button>`).join('')}</div>
+ </div>
+ <div id="transport"><button id="start">${icon('play')}<span>Start day</span><kbd>Space</kbd></button>
  <button id="skip" class="panel" hidden>${icon('fast-forward')} Call horde</button>
- <div id="notice" hidden></div>
+ <button id="run" data-open="setup" class="panel">${icon('map')}<span></span>${icon('chevron-down')}</button>
+ </div>
+ <div id="notice" hidden role="status"></div>
  <div id="tooltip" class="panel" hidden></div>
- <div id="dialog" hidden><section class="panel"></section></div>
- `,
+ <div id="dialog" role="dialog" aria-modal="true" hidden><section class="panel"></section></div>
+ <input id="import" type="file" accept=".json" hidden>`,
   )
+  paint()
+}
+export function renderTab(world, index) {
+  const build = $('#build')
+  build.innerHTML = tabs[index][1]
+    .map(
+      (k, i) =>
+        `<button data-kind="${k}" aria-label="${names[k]} [${i + 1}]"><kbd>${i + 1}</kbd><img draggable="false" src="${world.pictures[k]}" alt=""><span>${names[k]}</span><i class="lock">${icon('lock-keyhole')}</i></button>`,
+    )
+    .join('')
+  document
+    .querySelectorAll('[data-tab]')
+    .forEach((btn) => btn.classList.toggle('active', +btn.dataset.tab === index))
   paint()
 }

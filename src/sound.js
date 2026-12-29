@@ -1,5 +1,7 @@
 // Generated outdoor and artillery samples share the output with synthesized
 // transients. Defer playback until the user interacts with the game.
+import { stat as R } from './sim.js'
+export const audioClips = ['wood', 'horde', 'rain', 'impact', 'launch', 'burst', 'arc', 'rotor', 'horn']
 let audio,
   noise,
   master,
@@ -13,7 +15,7 @@ async function loadClip(id) {
   const response = await fetch(globalThis.lastlightAssets?.[path] ?? path)
   if (!response.ok) throw Error(path)
   const buffer = await audio.decodeAudioData(await response.arrayBuffer())
-  if (id === 'wood' || id === 'horde') {
+  if (id === 'wood' || id === 'horde' || id === 'rain') {
     const source = audio.createBufferSource(),
       level = audio.createGain(),
       pan = audio.createStereoPanner()
@@ -35,7 +37,11 @@ function volume() {
 export function ambience(g, view, paused) {
   if (!audio || !enabled) return
   const now = audio.currentTime
-  loops.get('wood')?.level.setTargetAtTime(paused ? 0.083 : 0.19, now, 0.48)
+  const rain = g.s[R.weather] === 3
+  loops.get('rain')?.level.setTargetAtTime(rain ? (paused ? 0.088 : 0.28) : 0, now, 0.53)
+  loops
+    .get('wood')
+    ?.level.setTargetAtTime(paused ? 0.083 : rain ? 0.083 : g.s[R.weather] ? 0.23 : 0.19, now, 0.48)
   const horde = loops.get('horde')
   if (!horde) return
   let weight = 0,
@@ -64,9 +70,15 @@ export function enable() {
   if (audio || !window.AudioContext) return
   audio = new AudioContext()
   master = audio.createGain()
-  master.connect(audio.destination)
+  const limit = audio.createDynamicsCompressor()
+  limit.threshold.value = -12
+  limit.ratio.value = 7
+  limit.knee.value = 6
+  limit.attack.value = 0.002
+  limit.release.value = 0.14
+  master.connect(limit).connect(audio.destination)
   document.addEventListener('visibilitychange', volume)
-  for (const id of ['wood', 'horde', 'impact', 'launch']) {
+  for (const id of audioClips) {
     loadClip(id).catch((error) => console.warn('Sound unavailable', id, error))
   }
   noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate)
@@ -111,14 +123,21 @@ const settings = {
   build: [0.21, 350, 0.27],
   blast: [1.5, 650, 0.57],
   click: [0.08, 2300, 0.06],
-  alert: [0.92, 510, 0.13],
+  horn: [0.92, 510, 0.13],
+  rotor: [1.8, 210, 0.18],
+  arc: [0.28, 3800, 0.18],
+  burst: [0.25, 1920, 0.18],
+  flame: [0.54, 580, 0.12],
+  hiss: [0.22, 4200, 0.055],
   launch: [0.45, 460, 0.32],
   impact: [1.22, 810, 0.53],
 }
+const levels = { impact: 0.67, launch: 0.66, rotor: 0.44, burst: 0.33, arc: 0.18, horn: 0.28 }
+const intervals = { arc: 0.18, burst: 0.15, flame: 0.15, hiss: 0.24, rotor: 1, horn: 2 }
 export function sound(id, pan = 0) {
   if (!audio || !enabled) return
   const now = audio.currentTime
-  if (now - (last.get(id) ?? -1) < 0.067) return
+  if (now - (last.get(id) ?? -Infinity) < (intervals[id] ?? 0.067)) return
   last.set(id, now)
   if (clips.has(id)) {
     const source = audio.createBufferSource(),
@@ -127,7 +146,7 @@ export function sound(id, pan = 0) {
     source.buffer = clips.get(id)
     source.playbackRate.value = 0.96 + Math.random() * 0.08
     position.pan.value = Math.max(-0.85, Math.min(0.85, pan))
-    level.gain.value = id === 'impact' ? 0.78 : 0.65
+    level.gain.value = (levels[id] ?? 0.65) / Math.max(1, Math.abs(pan) * 0.81)
     source.connect(level).connect(position).connect(master)
     source.start()
   } else burst(now, ...settings[id])

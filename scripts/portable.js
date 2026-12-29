@@ -1,18 +1,21 @@
 // Library mode inlines fonts. Embed remaining assets for direct file:// play.
+import { audioClips } from '../src/sound.js'
+import { atlases } from '../src/art.js'
 import { build } from 'vite'
 import { readFileSync, writeFileSync } from 'node:fs'
 const [{ output }] = await build({
   build: { lib: { entry: 'src/main.js', formats: ['es'], fileName: 'game' }, write: false, minify: true },
 })
 const source = output.find((e) => e.type === 'chunk').code
-const css = output.find((e) => e.fileName.endsWith('.css')).source
+let css = output.find((e) => e.fileName.endsWith('.css')).source
 const uri = (path, type) => 'data:' + type + ';base64,' + readFileSync('public/' + path).toString('base64')
+css = css.replaceAll('/art/regions.webp', uri('art/regions.webp', 'image/webp'))
 const files = { '/lastlight.wasm': uri('lastlight.wasm', 'application/wasm') }
-for (const name of ['outpost', 'infected', 'woods', 'soil']) {
-  const path = 'art/' + name + '.png'
-  files['/' + path] = uri(path, 'image/png')
+for (const name of [...atlases, 'soil']) {
+  const path = 'art/' + name + '.webp'
+  files['/' + path] = uri(path, 'image/webp')
 }
-for (const name of ['wood', 'horde', 'impact', 'launch']) {
+for (const name of audioClips) {
   const path = 'audio/' + name + '.mp3'
   files['/' + path] = uri(path, 'audio/mpeg')
 }

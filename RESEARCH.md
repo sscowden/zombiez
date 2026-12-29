@@ -28,9 +28,26 @@ The [Dec 25 rendering comment](https://x.com/webdevcody/status/21366046033032193
 
 The [official description of They Are Billions](https://store.steampowered.com/app/644930/They_Are_Billions/) highlights tactical pause, population management, expansion, noise and cascading infection. [Deadswell](https://deadswell.com/) adds advance warning, support fire and a twelve-night goal. Its site estimates about 23,000 attackers in its final Survivor wave. Its development demos give no dependable frame-rate target for this project.
 
-- Keep the decisions that affect the next attack. Grow the workforce or close a gap, move rangers toward the threatened side, and decide when to spend a firestrike. The seven-night Lastlight scenario is an original shorter game with one woodland biome.
-- Use [Blood](https://blood-lang.org/) and the [Blood skill](https://github.com/anomalyco/blood/tree/dev/skills/blood). The official [freestanding benchmark](https://github.com/anomalyco/blood/tree/dev/bench/wasm) demonstrates the browser ABI. There is no desktop wrapper.
-- Adopt the suggested 20 Hz simulation, reverse weighted flow field, compact tile lists, seeded maps, direct typed-array access and batched rendering. The map is bounded, so a dense grid replaces a general-purpose spatial hash. Fixed records keep the shared memory layout simple. No per-infected calls cross the WASM boundary. I switched from instanced quads to a single indexed draw after testing software WebGL in Chrome.
-- Treat 20,000 as a stress test and measure it separately. The normal final wave has 2,600 new attackers. A 60 FPS goal depends on device, browser, zoom and visible overdraw.
-- Use original illustrated sprites and a cold forest palette. The camera uses a fixed isometric projection. There is no implication that Cody used this rendering method.
-- Defer ammunition supply, additional climates, trading, a research tree and desktop packaging. They introduce extra balancing and interface work before the core survival loop has been tested by players.
+### Public gameplay review
+
+I reviewed the [public trailer](https://deadswell.com/media/trailer.mp4), the five game screenshots on the [official site](https://deadswell.com/) and the developer’s [comparison page](https://deadswell.com/games-like-they-are-billions/). The trailer shows nighttime area strikes in the opening seconds, then the growth from a small camp into an industrial settlement. The middle shows weather, preparation, and tracking lights in a snowy defense. The last section emphasizes wall damage, breaches, groups of larger infected and a siege under artificial light.
+
+| Decision visible in the public material | Lastlight implementation |
+| --- | --- |
+| Plan a perimeter before each assault | Pausable days, early warning by direction, radar, attack alerts and a final encirclement |
+| Choose how to build out a colony | 31 placeable structures and defenses, an existing command post, three levels for most buildings, a workforce, electricity, manufacturing and trade |
+| Choose complementary weapons | Eight mobile roles, stationary guns, arc and flame weapons, traps, a tracking light, armor, and six player-directed support tools |
+| Prioritize production and research | 24 projects across three queues. Sites, power, steel, ammunition and fuel constrain the available choices |
+| Risk discovery while exploring | Dormant infected, loud impacts, quiet movement orders and loot markers with double recovery by scouts |
+| Recognize danger inside the perimeter | Fallen residences spread infection. An infirmary limits the outbreak and treats troops |
+| Prepare for a changing landscape | Four original, seeded environments with crossings, heating, visibility, extraction and salvage differences |
+| Read a chaotic night battle | Directional searchlights, warnings, weapon-specific tracers and sound cues, previewed support patterns, blast marks and lighting |
+| Continue between sessions | Local autosave, manual save and portable JSON. Three run types and three difficulty settings |
+
+The public materials establish visible feature categories. They do not disclose the complete commercial catalog, internal combat formulas, model pipeline, source code, rendering API, hardware or game performance. This review did not inspect the private build. Lastlight has independent art, layouts, unit roles, map generation, difficulty curves and scoring. Its fixed isometric camera uses illustrated sprites. Its browser release does not include a desktop wrapper.
+
+### Engineering choices
+
+Keep the user’s [Blood](https://blood-lang.org/) workflow and [setup skill](https://github.com/anomalyco/blood/tree/dev/skills/blood). The [freestanding example](https://github.com/anomalyco/blood/tree/dev/bench/wasm) demonstrates the browser ABI. Use a 20 Hz simulation, a reverse weighted flow field, compact tile lists, seeded maps, typed arrays and batched rendering. A bounded grid permits dense indexing. A single indexed draw tested well on software WebGL. The benchmark in Cody’s reply and the large crowd demo do not establish an achievable FPS for a complete match.
+
+The 20,000-attacker Long watch finale on Keeper and the separate stress mode measure different workloads. The campaign includes production, targeting, destruction and effects. The stress mode starts with an undeveloped outpost and immediately adds a crowd. Performance depends on camera, visible density, GPU, browser and machine.
