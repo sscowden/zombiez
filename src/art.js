@@ -20,6 +20,13 @@ export const atlases = [
   'brute',
   'runner',
   'carrier',
+  'marksman',
+  'gunner',
+  'firecrew',
+  'rocketeer',
+  'scout',
+  'corpsman',
+  'staghound',
 ]
 export const shadow = atlases.length * 9
 // Local building shapes and coordinates of each radio beacon, relative
@@ -31,6 +38,76 @@ export const settlements = [
   { cell: 132, heights: [5.04, 2.45, 2.83], beacon: [0.052, -0.35] },
 ]
 const custom = {
+  // marksman
+  171: [21, 22, 379, 364],
+  172: [476, 22, 326, 373],
+  173: [863, 27, 365, 361],
+  174: [109, 417, 244, 399],
+  175: [517, 418, 219, 391],
+  176: [924, 422, 226, 396],
+  177: [59, 837, 313, 399],
+  178: [490, 837, 290, 392],
+  179: [907, 841, 278, 396],
+  // gunner
+  180: [30, 27, 369, 342],
+  181: [487, 27, 326, 348],
+  182: [870, 27, 355, 348],
+  183: [110, 425, 267, 390],
+  184: [513, 424, 260, 369],
+  185: [921, 424, 250, 392],
+  186: [77, 850, 285, 394],
+  187: [511, 849, 260, 367],
+  188: [923, 850, 259, 395],
+  // firecrew
+  189: [43, 13, 343, 349],
+  190: [500, 13, 297, 358],
+  191: [884, 17, 329, 351],
+  192: [113, 399, 234, 389],
+  193: [518, 403, 221, 368],
+  194: [930, 404, 213, 383],
+  195: [82, 805, 269, 420],
+  196: [518, 805, 234, 414],
+  197: [920, 807, 251, 409],
+  // rocketeer
+  198: [37, 19, 367, 365],
+  199: [494, 16, 309, 364],
+  200: [877, 22, 355, 362],
+  201: [123, 427, 233, 385],
+  202: [528, 426, 236, 375],
+  203: [941, 427, 231, 385],
+  204: [93, 842, 265, 394],
+  205: [525, 842, 228, 384],
+  206: [899, 842, 253, 377],
+  // scout
+  207: [48, 16, 354, 354],
+  208: [457, 17, 326, 356],
+  209: [853, 21, 348, 350],
+  210: [70, 416, 292, 388],
+  211: [480, 416, 282, 384],
+  212: [879, 421, 283, 389],
+  213: [79, 840, 283, 399],
+  214: [503, 837, 252, 387],
+  215: [910, 839, 257, 397],
+  // corpsman
+  216: [40, 12, 352, 369],
+  217: [500, 10, 257, 375],
+  218: [876, 13, 309, 366],
+  219: [132, 430, 168, 382],
+  220: [533, 426, 179, 367],
+  221: [958, 428, 174, 384],
+  222: [104, 842, 216, 402],
+  223: [518, 842, 192, 385],
+  224: [936, 846, 192, 388],
+  // staghound
+  225: [60, 52, 320, 306],
+  226: [512, 32, 234, 325],
+  227: [878, 52, 321, 308],
+  228: [36, 476, 385, 289],
+  229: [523, 409, 205, 393],
+  230: [833, 482, 385, 284],
+  231: [48, 846, 346, 371],
+  232: [505, 844, 248, 368],
+  233: [862, 844, 350, 373],
   // brute
   144: [21, 11, 358, 379],
   145: [461, 13, 332, 364],
@@ -230,6 +307,13 @@ const compact = new Set([
   'brute',
   'runner',
   'carrier',
+  'marksman',
+  'gunner',
+  'firecrew',
+  'rocketeer',
+  'scout',
+  'corpsman',
+  'staghound',
 ])
 export function textureLayout() {
   const pages = [],
@@ -258,4 +342,108 @@ export function textureLayout() {
   }
   layers[atlases.length] = atlases.length // procedural shadow
   return { pages, layers, bounds }
+}
+
+// Signed frame indexes encode facing. Use a stable cadence for each role and
+// stagger feet inside a formation. A single sheet covers three camera angles.
+const infantry = [171, 180, 189, 198, 207, 216]
+const rates = [0.48, 0.39, 0.47, 0.39, 0.61, 0.5]
+export function march(kind, dx, dz, tick, id) {
+  const base = kind === 7 ? 108 : infantry[kind - 30]
+  const speed = kind === 7 ? 0.49 : rates[kind - 30]
+  const cell = stride(base, dx, dz, tick * speed + id)
+  const pose = cell - base
+  if (pose < 3) return dx < dz ? -cell : cell
+  if ((kind === 30 || kind === 33) && pose === 5) return -cell
+  if (kind !== 7 && pose === 8) return -cell
+  return cell
+}
+
+// One view for each octant. Light and muzzle sockets are fractions of the
+// original image, independent of camera zoom and texture packing.
+const views = [
+  // cell, height, center above track, gun, running lights
+  [5, 1.46, 0.37, [0.946, 0.22], [[0.97, 0.697]]],
+  [
+    8,
+    1.82,
+    0.28,
+    [0.76, 0.42],
+    [
+      [0.59, 0.866],
+      [0.93, 0.79],
+    ],
+  ],
+  [
+    7,
+    1.81,
+    0.28,
+    [0.5, 0.435],
+    [
+      [0.24, 0.87],
+      [0.76, 0.87],
+    ],
+  ],
+  [
+    6,
+    1.82,
+    0.28,
+    [0.23, 0.42],
+    [
+      [0.07, 0.79],
+      [0.403, 0.866],
+    ],
+  ],
+  [3, 1.46, 0.37, [0.056, 0.22], [[0.04, 0.697]]],
+  [
+    0,
+    1.68,
+    0.29,
+    [0.13, 0.017],
+    [
+      [0.55, 0.748],
+      [0.913, 0.676],
+    ],
+  ],
+  [
+    1,
+    1.67,
+    0.32,
+    [0.5, 0.025],
+    [
+      [0.23, 0.804],
+      [0.77, 0.804],
+    ],
+  ],
+  [
+    2,
+    1.68,
+    0.29,
+    [0.87, 0.017],
+    [
+      [0.09, 0.676],
+      [0.456, 0.748],
+    ],
+  ],
+]
+export const vehicles = views.map(([index, height, offset, muzzle, lamps], direction) => {
+  const tint = direction >= 5
+  const cell = 225 + index,
+    width = height * aspects[cell]
+  const socket = ([x, y]) => [(x - 0.5) * width, (y - 0.5 - offset) * height]
+  const angle = (direction * Math.PI) / 4
+  return {
+    cell,
+    width,
+    height,
+    offset,
+    red: tint,
+    muzzle: socket(muzzle),
+    lamps: lamps.map(socket),
+    u: Math.cos(angle),
+    v: Math.sin(angle),
+  }
+})
+export function heading(dx, dz) {
+  return (Math.round((4 * Math.atan2(dx + dz, dx - dz)) / Math.PI) + 8) % 8
 }

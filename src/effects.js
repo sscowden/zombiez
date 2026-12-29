@@ -1,6 +1,6 @@
 import { prefs } from './preferences.js'
 import { gradient } from './terrain.js'
-import { towerSockets } from './art.js'
+import { towerSockets, heading, vehicles } from './art.js'
 import { tile, stat as R } from './sim.js'
 
 // A feathered shaft of light through mist. Bake the falloff across and along
@@ -181,6 +181,30 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
         )
       }
     }
+  }
+  function runningLights(x, y, car, daylight) {
+    if (x < -4 * scale || x > innerWidth + 4 * scale || y < -4 * scale || y > innerHeight + 4 * scale) return
+    const strength = 0.95 - 0.72 * daylight
+    c.save()
+    c.globalAlpha = strength
+    for (const [u, v] of car.lamps) {
+      const a = x + u * scale,
+        b = y + v * scale
+      if (car.red) flash(a, b, scale * 0.24, '#ff1405a8')
+      else {
+        const dx = scale * car.u * 2.15,
+          dy = scale * (car.v * 2.15 * pitch + 0.21)
+        c.save()
+        c.translate(a, b)
+        c.rotate(Math.atan2(dy, dx))
+        c.globalCompositeOperation = 'lighter'
+        c.drawImage(beam, 0, -0.48 * scale, Math.hypot(dx, dy), 0.96 * scale)
+        c.restore()
+        flash(a, b, 0.38 * scale, '#ffcd75bf')
+        flash(a + dx, b + dy, scale * 0.63, '#ffdb7029')
+      }
+    }
+    c.restore()
   }
   function line(x, y, tx, ty, width, color) {
     c.strokeStyle = color
@@ -415,26 +439,23 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     c.lineWidth = 1.46
     c.stroke()
   }
+  function barrel(x, z, tx, tz) {
+    const [a, b] = project(x, z)
+    const [dx, dy] = vehicles[heading(tx - x, tz - z)].muzzle
+    return [a + dx * scale, b + dy * scale]
+  }
   function weapon({ x, z, tx, tz, kind, t }) {
     const f = t / lifetime[kind]
     const [a, b] =
       kind === 1
         ? lamp(x, z, true)
-        : project(
-            x,
-            z,
-            kind === 0
-              ? 1.8
-              : kind === 9
-                ? 1.59
-                : kind === 10
-                  ? 0.99
-                  : kind === 11
-                    ? 0.84
-                    : kind === 18
-                      ? 0.9
-                      : 0.54,
-          )
+        : kind === 18
+          ? barrel(x, z, tx, tz)
+          : project(
+              x,
+              z,
+              kind === 0 ? 1.8 : kind === 9 ? 1.59 : kind === 10 ? 0.99 : kind === 11 ? 0.84 : 0.54,
+            )
     c.globalAlpha = 1 - f
     if (kind === 5) {
       flash(a, b, scale * 0.98, '#ffab44ed')
@@ -594,6 +615,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
   return {
     begin,
     searchlight,
+    runningLights,
     damage,
     light,
     aim,

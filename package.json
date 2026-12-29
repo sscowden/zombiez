@@ -10,7 +10,7 @@
     "test": "npm run wasm && node --test tests/*.test.js && node scripts/catalog.js --check && node scripts/scenarios.js --check",
     "preview": "vite preview",
     "portable": "npm run wasm && node scripts/portable.js",
-    "test:browser": "npm run portable && node tests/browser.js && node tests/command.js && node tests/catalog.js && node tests/siege.js && node tests/compatibility.js && node tests/touch.js && node tests/rescue.js && node tests/scouting.js && node tests/scenarios.js && node tests/archive.js",
+    "test:browser": "npm run portable && node tests/browser.js && node tests/command.js && node tests/catalog.js && node tests/siege.js && node tests/compatibility.js && node tests/touch.js && node tests/rescue.js && node tests/scouting.js && node tests/scenarios.js && node tests/archive.js && node tests/specialists.js",
     "art": "sh scripts/art.sh",
     "trial": "node scripts/trial.js",
     "scenarios": "node scripts/scenarios.js",

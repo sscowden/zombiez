@@ -24,7 +24,7 @@ Blackpine channels movement over a creek crossing. In Frostline the ice is passa
 
 An intact perimeter keeps arriving waves and new sleepers outside. Enclose the expected approach and attackers will find the map edge on the announced side. Infection from a fallen home can still start an outbreak inside.
 
-Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night. Each of the four infected types has a different gait. Watch for runners in orange, armored brutes and green-backed acid carriers in the advancing crowd.
+Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night. Each of the seven infantry roles and four infected types has a directional gait. The Staghound has eight driving directions, headlights and a turret flash. Watch for runners in orange, armored brutes and green-backed acid carriers in the advancing crowd.
 
 The seed changes the shape of the forest, ruins, water and rock formations. During daylight, hire up to two work parties to remove trees and rubble. Each party reserves three workers and costs 35 gold. The crews recover timber and stone from a 3×3 patch in eight game seconds. Select a crew under the day clock to recall it and recover the payment.
 
@@ -53,6 +53,8 @@ Scenario autosaving is off. **Esc → Back to campaign** restores the colony you
 | Click the ground with troops selected | Move in formation. Right-click to move and keep the group selected |
 | Shift + A, then click | Advance. Troops switch to fire at will and stop in range until the area is clear. Hold fire switches them back to a quiet move. |
 | P, then click the ground | Patrol between current positions and a second point. Stop or issue a move order to end the patrol |
+| Role portrait, Shift-click portrait | Select one role within a mixed squad or remove it from the selection. The bar shows combined health. |
+| L, click the selection count | Center the view on the selected troops |
 | Ctrl + 1–4, Alt + 1–4 | Assign and recall squads |
 | F | Locate an active distress signal or escort |
 | B, N | Clear land or toggle the noise overlay |

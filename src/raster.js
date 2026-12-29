@@ -10,7 +10,9 @@ export function raster(canvas, images) {
     next = new Int32Array(capacity)
   const data = new Float32Array(capacity * 7)
   const cache = new Map()
-  let used = 0
+  const selectedIds = new Uint16Array(256)
+  let used = 0,
+    selectedCount = 0
   head.fill(-1)
   function sprite(k, flip, edge, dim) {
     // Pre-filter each small sprite once. Drawing the 1254px originals for
@@ -52,7 +54,7 @@ export function raster(canvas, images) {
   }
   return {
     backend: 'Canvas 2D',
-    draw(k, x, y, w, h, depth, light = 1, opacity = 1) {
+    draw(k, x, y, w, h, depth, light = 1, opacity = 1, selected = false) {
       const size = Math.abs(w)
       if (
         x + size / 2 < 0 ||
@@ -67,6 +69,7 @@ export function raster(canvas, images) {
       const bin = Math.max(0, Math.min(head.length - 1, Math.floor((depth + 49) * 80)))
       next[used] = head[bin]
       head[bin] = used
+      if (selected && selectedCount < selectedIds.length) selectedIds[selectedCount++] = used
       const j = used++ * 7
       data[j] = k
       data[j + 1] = x
@@ -105,7 +108,23 @@ export function raster(canvas, images) {
           c.drawImage(sprite(k, w < 0, level, dim), x - size / 2, y - h / 2, size, h)
         }
       }
+      // Canvas has no depth comparison. A faint second copy leaves the
+      // silhouette recognizable even when the first is under a building.
+      c.globalAlpha = 0.29
+      for (let n = 0; n < selectedCount; n++) {
+        const j = selectedIds[n] * 7
+        const w = Math.abs(data[j + 3]),
+          h = data[j + 4]
+        c.drawImage(
+          sprite(data[j], data[j + 3] < 0, Math.min(4, Math.max(0, Math.ceil(Math.log2((h * dpr) / 24)))), 0),
+          data[j + 1] - w * 0.5,
+          data[j + 2] - h * 0.5,
+          w,
+          h,
+        )
+      }
       c.globalAlpha = 1
+      selectedCount = 0
       head.fill(-1)
       used = 0
     },

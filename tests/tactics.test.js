@@ -178,3 +178,23 @@ test('Hold fire converts an advance into a quiet move. Stop cancels the route', 
     assert.throws(() => restore(g, JSON.stringify(state)))
   }
 })
+test('role selection does not recall other troops or change existing orders', async () => {
+  const g = await base()
+  // Two rangers inside our selection, a gunner, and an unselected reserve.
+  g.roster[5] = 31
+  g.call(40, 0)
+  g.call(40, 1, 1)
+  g.call(40, 2, 1)
+  g.call(41, 3)
+  g.call(79, 14, 0)
+  const assignments = Array.from(g.patrol)
+  const selection = () => Array.from({ length: g.s[18] }, (_, i) => g.roster[i * 5 + 2])
+  g.call(45, 7, 1)
+  assert.deepEqual(selection(), [1, 0, 1, 0, 0, 0])
+  g.call(42, 3)
+  g.call(45, 7, 2)
+  assert.deepEqual(selection(), [0, 1, 0, 0, 0, 0])
+  assert.deepEqual(Array.from(g.patrol), assignments)
+  g.call(45, 7)
+  assert.deepEqual(selection(), [1, 0, 1, 1, 1, 1])
+})

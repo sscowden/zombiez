@@ -176,7 +176,11 @@ priv fn command_squad(mut g: Game, cmd: i32, id: i32, modifier: i32) -> i32 {
         } else if cmd == 44 && u.selected == 1 {
             u.quiet = if id == 1 { 1 } else { 0 }
             if u.quiet == 1 && g.patrol[i].active >= ADVANCE { g.patrol[i] = IDLE }
-        } else if cmd == 45 { u.selected = if u.kind == id { 1 } else { 0 } }
+        } else if cmd == 45 {
+            if modifier == 1 && u.kind != id { u.selected = 0 }
+            else if modifier == 2 && u.kind == id { u.selected = 0 }
+            else if modifier == 0 { u.selected = if u.kind == id { 1 } else { 0 } }
+        }
         g.roster[i] = u
     }
     0

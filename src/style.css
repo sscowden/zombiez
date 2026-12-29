@@ -2282,3 +2282,91 @@ section.archive {
     grid-template-columns: 1fr;
   }
 }
+
+#context .condition[data-find] {
+  align-items: flex-start;
+  gap: 1px;
+  padding: 4px 8px;
+  background: transparent;
+  border-color: transparent;
+  text-transform: none;
+  text-align: left;
+}
+#context .condition[data-find]:hover {
+  border-color: #6d7d74;
+}
+#context .roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+#context .squad-orders {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#context:has(.roster) {
+  row-gap: 6px;
+}
+#context:has(.condition) .role {
+  height: 46px;
+  min-width: 43px;
+  padding: 1px 6px 4px 2px;
+  position: relative;
+  background: linear-gradient(135deg, #47534c, #171f21);
+  overflow: hidden;
+}
+#context .role:hover {
+  border-color: var(--gold);
+}
+#context .role img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  filter: brightness(1.28) drop-shadow(0 1px 2px #0005);
+}
+#context .role b {
+  font-size: 16px;
+  color: #f5f1e1;
+  text-shadow: 0 1px 3px black;
+}
+#context [data-role] b {
+  position: absolute;
+  bottom: 4px;
+  right: 2px;
+  border-radius: 3px;
+  background: #101416d9;
+  padding: 0 3px;
+}
+#context .role i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #8dd8b5;
+  width: var(--health);
+}
+#context .role.wounded i {
+  background: var(--red);
+}
+@media (max-width: 900px) {
+  #context .squad-orders {
+    gap: 4px;
+  }
+  #context:has(.condition) .role {
+    min-width: 32px;
+    height: 36px;
+    padding: 0 2px 4px;
+  }
+  #context .role img {
+    width: 30px;
+    height: 30px;
+  }
+  #context .role b {
+    font-size: 13px;
+  }
+  #context .condition[data-find] {
+    padding: 2px 3px;
+  }
+}

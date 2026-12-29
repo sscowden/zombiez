@@ -9,7 +9,9 @@ import {
   shadow,
   crops,
   rebuilt,
-  stride,
+  march,
+  heading,
+  vehicles,
   infectedStride,
   aspects,
   supplyArt,
@@ -61,6 +63,7 @@ export async function makeWorld(canvas, g) {
   const drawWeather = weather(g, c)
   const workers = activity(g, project)
   const occupied = new Uint8Array(512 * 512)
+  const vehicleDirections = new Int8Array(256).fill(-1)
   let width,
     height,
     span,
@@ -112,6 +115,7 @@ export async function makeWorld(canvas, g) {
     zoom = 1
     workers.rebuild()
     combat.reset()
+    vehicleDirections.fill(-1)
     aim = null
     daylight = 1
     resize()
@@ -523,23 +527,42 @@ export async function makeWorld(canvas, g) {
       const dz = fire ? fire.tz - z : walking ? tz - z : z
       const dir = dx - dz
       const along = dx + dz
-      const moving = walking && kind === 7 && elapsed > 4
+      const moving = walking && kind !== 36 && elapsed > 4
       const stance = Math.abs(dir) > Math.abs(along) * 0.87 ? 135 : along > 0 ? 136 : 137
-      const cell = moving ? stride(108, tx - x, tz - z, tick * 0.49 + i) : kind === 7 ? stance : types[kind]
-      const sw = kind === 7 ? heights[kind] * aspects[cell] : widths[kind]
-      const facing = moving ? (cell >= 111 || tx - x >= tz - z ? 1 : -1) : dir >= 0 ? 1 : -1
+      let car = null
+      if (kind === 36) {
+        if (fire && elapsed < 5) vehicleDirections[i] = heading(dx, dz)
+        else if (walking) vehicleDirections[i] = heading(tx - x, tz - z)
+        else if (vehicleDirections[i] < 0) vehicleDirections[i] = heading(x, z)
+        car = vehicles[vehicleDirections[i]]
+      } else vehicleDirections[i] = -1
+      const gait = moving ? march(kind, tx - x, tz - z, tick, i) : 0
+      const cell = car?.cell ?? (moving ? Math.abs(gait) : kind === 7 ? stance : types[kind])
+      const heightAtPose = car?.height ?? heights[kind]
+      const sw = car?.width ?? (moving || kind === 7 ? heightAtPose * aspects[cell] : widths[kind])
+      const facing = car ? 1 : moving ? Math.sign(gait) : dir >= 0 ? 1 : -1
       const recoil = elapsed < 3 ? scale * 0.05 * (1 - elapsed / 3) : 0
-      const bob = walking && kind !== 36 ? 0.029 * Math.sin(tick * 0.79 + i) : 0
-      gpu.draw(shadow, a + scale * 0.06, y, scale * 0.75, scale * 0.33, (x + z) * half - 0.08)
+      const bob = walking ? (car ? 0.006 : 0.021) * Math.sin(tick * 0.79 + i) : 0
+      gpu.draw(
+        shadow,
+        a + scale * 0.06,
+        y,
+        scale * (car ? 1.96 : 0.75),
+        scale * (car ? 0.85 : 0.33),
+        (x + z) * half - 0.08,
+      )
       gpu.draw(
         cell,
-        a - facing * recoil,
-        y - scale * (heights[kind] * offsets[kind] + bob),
+        a - (car?.u ?? facing) * recoil,
+        y - scale * (heightAtPose * (car?.offset ?? offsets[kind]) + bob) - (car?.v ?? 0) * recoil * pitch,
         scale * sw * facing,
-        scale * heights[kind],
+        scale * heightAtPose,
         (x + z) * half + 0.1,
-        (chosen ? 1.67 : 1.39) + (1 - daylight) * 0.32 + recoil * 0.13,
+        (chosen ? 1.48 : 1.34) + (1 - daylight) * 0.34 + recoil * 0.09,
+        1,
+        chosen,
       )
+      if (car) combat.runningLights(a, y, car, daylight)
       if ((chosen || marked) && goal) {
         if (duty === 1) {
           const [ax, ay] = project(g.patrolf[i * 3], g.patrolf[i * 3 + 1])

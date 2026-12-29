@@ -1,3 +1,4 @@
+import { members, squadPanel, portraitHealth } from './squad.js'
 import { mountArchive, checkpoint, download } from './archive.js'
 import { scenarios, openScenario } from './scenarios.js'
 import { supportProfile } from './records.js'
@@ -363,7 +364,8 @@ function refreshAim(index) {
   if (label.textContent !== status) label.textContent = status
 }
 function refreshContext() {
-  let html = ''
+  let html = '',
+    selection
   if (selected >= 0) {
     const j = selected * 7,
       k = g.b[j],
@@ -404,40 +406,8 @@ function refreshContext() {
       html = `<strong>${names[tool]}</strong><span>${code ? reason(g, code, tool) : barrier(tool) ? 'Drag to lay a line' : 'Click to deploy · Shift to repeat'}</span><div class="cost">${cost(g, tool)}</div>`
     }
   } else if (squad) {
-    const quiet = g.roster.some((v, i) => i % 5 === 4 && g.roster[i - 2] && v && i < g.s[18] * 5)
-    let kind = -1
-    for (let i = 0; i < g.s[18]; i++)
-      if (g.roster[i * 5 + 2]) {
-        if (kind >= 0 && kind !== g.roster[i * 5]) {
-          kind = -1
-          break
-        }
-        kind = g.roster[i * 5]
-      }
-    const details = kind >= 0 ? `<button data-open="catalog" title="Catalog [K]">${names[kind]}</button>` : ''
-    let patrolling = 0,
-      advancing = 0,
-      engaging = 0
-    for (let i = 0; i < g.s[18]; i++)
-      if (g.roster[i * 5 + 2]) {
-        const mode = g.patrol[i * 3 + 2]
-        if (mode === 1) patrolling++
-        else if (mode === 2) advancing++
-        else if (mode === 3) engaging++
-      }
-    const status =
-      routePending === 79
-        ? 'Advance and fire · Pick a destination'
-        : routePending
-          ? 'Choose patrol endpoint'
-          : engaging
-            ? engaging + ' engaging'
-            : advancing
-              ? advancing + ' advancing'
-              : patrolling
-                ? patrolling + ' on patrol'
-                : 'Click ground to move'
-    html = `<div class="condition"><strong>${g.s[R.chosen]} selected</strong><span>${status}</span></div>${details}<button data-advance aria-pressed="${routePending === 79}" title="Attack move [Shift + A] · Opens fire and stops in range">${routePending === 79 ? 'Cancel' : 'Advance'}</button><button data-patrol aria-pressed="${routePending === 63}" title="Set a patrol route [P]">${routePending === 63 ? 'Cancel' : 'Patrol'}</button><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
+    selection = members(g)
+    html = squadPanel(selection, routePending)
   }
   context.hidden = !html
   if (html) html += '<button data-close aria-label="Deselect">✕</button>'
@@ -465,6 +435,7 @@ function refreshContext() {
     const upgrade = context.querySelector('[data-action="9"]')
     if (upgrade) bindTip(upgrade, upgradeInfo)
   }
+  if (selection) portraitHealth(selection, context, world)
   if (tool >= 40 && tool < 46) refreshAim(tool - 40)
 }
 
@@ -726,7 +697,14 @@ context.onclick = (e) => {
   if (!btn) return
   tip.hidden = true
   if (btn.hasAttribute('data-close')) choose()
-  else if (btn.matches('[data-patrol], [data-advance]')) {
+  else if (btn.hasAttribute('data-find')) {
+    const { x, z } = members(g)
+    world.focus((x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2)
+    world.mark(x, z)
+  } else if (btn.dataset.role) {
+    g.call(45, +btn.dataset.role, e.shiftKey ? 2 : 1)
+    choose(0, -1, true)
+  } else if (btn.matches('[data-patrol], [data-advance]')) {
     const command = btn.hasAttribute('data-patrol') ? 63 : 79
     routePending = routePending === command ? false : command
     refreshContext()
@@ -1071,6 +1049,7 @@ window.onkeydown = (e) => {
   if (k === ' ') setPause(!paused)
   if (/^[1-8]$/.test(k)) buttons[+k - 1]?.click()
   if (k === 'r') $('#rally').click()
+  if (k === 'l' && squad) context.querySelector('[data-find]')?.click()
   if (k === 'p' && squad) context.querySelector('[data-patrol]')?.click()
   for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
   if (k === 'o' && !stress) show('scenarios')

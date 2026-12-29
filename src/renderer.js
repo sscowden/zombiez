@@ -21,7 +21,7 @@ export function renderer(canvas, images) {
  uniform vec2 screen;
  uniform vec2 view;
  uniform highp sampler2D glow;
- uniform float layer[${images.length + 1}];
+ uniform vec4 layer[${Math.ceil((images.length + 1) / 4)}];
  uniform vec4 crop[${shadow}];
  out vec3 coord;
  out float tint;
@@ -32,7 +32,8 @@ export function renderer(canvas, images) {
    vec2 p=rect.xy+(uv-0.5)*abs(rect.zw);
    if(rect.z<0.)uv.x=1.-uv.x;
    vec4 bounds=crop[min(int(data.x),${shadow - 1})];
-   coord=vec3(data.x>=${shadow}.0 ? uv : bounds.xy+uv*bounds.zw,layer[int(data.x)/9]);
+   int sheet=int(data.x)/9;
+   coord=vec3(data.x>=${shadow}.0 ? uv : bounds.xy+uv*bounds.zw,layer[sheet/4][sheet%4]);
    // An invisible corner of a contact shadow must never cut through an actor.
    float depth=data.x>=${shadow}.0 ? .528 : -data.y*.012;
    gl_Position=vec4((p/screen*2.-1.)*vec2(1.,-1.),depth,1.);
@@ -50,6 +51,7 @@ export function renderer(canvas, images) {
     `
  uniform highp sampler2DArray sheets;
  uniform float day;
+ uniform bool occluded;
  uniform vec3 sunlight;
  in vec3 coord;
  in float tint;
@@ -64,6 +66,15 @@ export function renderer(canvas, images) {
    }
    vec4 c=texture(sheets,coord);
    if(c.a<.18)discard;
+   if(occluded){
+     vec2 s=2./vec2(textureSize(sheets,0).xy);
+     float edge=min(min(texture(sheets,coord-vec3(s.x,0.,0.)).a,
+                        texture(sheets,coord+vec3(s.x,0.,0.)).a),
+                    min(texture(sheets,coord-vec3(0.,s.y,0.)).a,
+                        texture(sheets,coord+vec3(0.,s.y,0.)).a));
+     result=vec4(.38,.98,.89,c.a*mix(.77,.29,edge));
+     return;
+   }
    c.rgb/=c.a;
    float lit=smoothstep(.56,.93,c.r)*smoothstep(.06,.27,c.r-c.b);
    vec3 light=mix(vec3(.46,.57,.74),sunlight,day);
@@ -77,7 +88,11 @@ export function renderer(canvas, images) {
   gl.useProgram(program)
   const { pages, layers, bounds } = textureLayout()
   gl.uniform4fv(gl.getUniformLocation(program, 'crop[0]'), bounds)
-  gl.uniform1fv(gl.getUniformLocation(program, 'layer[0]'), layers)
+  // Pack the layer table into vec4s so the full set of sprite frames
+  // also fits a device with 256 vertex uniform vectors.
+  const table = new Float32Array(Math.ceil(layers.length / 4) * 4)
+  table.set(layers)
+  gl.uniform4fv(gl.getUniformLocation(program, 'layer[0]'), table)
   const tex = gl.createTexture(),
     type = gl.TEXTURE_2D_ARRAY
   gl.bindTexture(type, tex)
@@ -168,10 +183,13 @@ export function renderer(canvas, images) {
       [1.24, 0.96, 0.78],
       [1.05, 0.97, 1.02],
     ]
-  let n = 0
+  const silhouette = new Float32Array(256 * 4 * 8)
+  const occluded = gl.getUniformLocation(program, 'occluded')
+  let n = 0,
+    extra = 0
   return {
     backend: 'WebGL 2',
-    draw(k, x, y, w, h, depth, light = 1, opacity = 1) {
+    draw(k, x, y, w, h, depth, light = 1, opacity = 1, selected = false) {
       if (
         x + Math.abs(w) * 0.5 < 0 ||
         x - Math.abs(w) * 0.5 > innerWidth ||
@@ -190,6 +208,9 @@ export function renderer(canvas, images) {
         data[n++] = light
         data[n++] = opacity
       }
+      if (selected && extra < silhouette.length) {
+        for (let j = n - 32; j < n; j++) silhouette[extra++] = data[j]
+      }
     },
     end(day, region, heat, scale, u) {
       gl.viewport(0, 0, canvas.width, canvas.height)
@@ -201,6 +222,19 @@ export function renderer(canvas, images) {
       gl.uniform3fv(grade, skies[region])
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
       gl.drawElements(gl.TRIANGLES, (n / 32) * 6, gl.UNSIGNED_INT, 0)
+      // Only the parts of selected guards hidden by nearer roofs, crowds
+      // and trees are visible in this pass. Equal depth is left untouched.
+      if (extra) {
+        gl.uniform1i(occluded, 1)
+        gl.depthMask(false)
+        gl.depthFunc(gl.GREATER)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, silhouette, 0, extra)
+        gl.drawElements(gl.TRIANGLES, (extra / 32) * 6, gl.UNSIGNED_INT, 0)
+        gl.depthMask(true)
+        gl.depthFunc(gl.LEQUAL)
+        gl.uniform1i(occluded, 0)
+        extra = 0
+      }
       n = 0
     },
   }

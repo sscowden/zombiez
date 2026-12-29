@@ -1,7 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { atlases, textureLayout, crops, shadow, infectedStride } from '../src/art.js'
+import {
+  atlases,
+  textureLayout,
+  crops,
+  shadow,
+  infectedStride,
+  march,
+  vehicles,
+  heading,
+} from '../src/art.js'
 
 test('each frame is inside its own sheet and the WebGL layout addresses the same crop as Canvas', () => {
   const { pages, layers, bounds } = textureLayout()
@@ -43,4 +52,51 @@ test('all four infected use distinct, correctly oriented gait cycles', () => {
       assert.equal(poses.size, 3)
     }
   }
+})
+
+test('all infantry have directional strides and the armored car uses eight views', () => {
+  const group = [7, 30, 31, 32, 33, 34, 35]
+  const sheets = ['patrol', 'marksman', 'gunner', 'firecrew', 'rocketeer', 'scout', 'corpsman']
+  for (const [i, kind] of group.entries()) {
+    const poses = new Set()
+    for (const [x, z, row] of [
+      [1, -1, 0],
+      [-1, 1, 0],
+      [1, 1, 1],
+      [-1, -1, 2],
+    ]) {
+      for (let t = 0; t < 24; t++) {
+        const result = march(kind, x, z, t, i)
+        const cell = Math.abs(result)
+        assert.equal(atlases[Math.floor(cell / 9)], sheets[i])
+        assert.equal(Math.floor((cell % 9) / 3), row)
+        if (row === 0) assert.equal(Math.sign(result), Math.sign(x))
+        poses.add(cell)
+      }
+    }
+    assert.equal(poses.size, 9)
+  }
+  const angles = [
+    [1, -1],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+    [-1, 1],
+    [-1, 0],
+    [-1, -1],
+    [0, -1],
+  ]
+  const seen = new Set()
+  for (const [dir, [x, z]] of angles.entries()) {
+    assert.equal(heading(x, z), dir)
+    const view = vehicles[dir]
+    assert.equal(atlases[Math.floor(view.cell / 9)], 'staghound')
+    assert.equal(view.red, dir >= 5)
+    assert.ok(view.lamps.length > 0)
+    assert.ok(view.muzzle.every(Number.isFinite))
+    seen.add(view.cell)
+  }
+  assert.equal(seen.size, 8)
+  const { layers } = textureLayout()
+  assert.ok(shadow + Math.ceil(layers.length / 4) + 4 <= 256)
 })
