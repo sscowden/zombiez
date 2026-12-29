@@ -59,18 +59,61 @@ priv fn compact(mut g: Game) {
     g.s[11] = active
 }
 
-priv fn blast(mut g: Game, x: f32, z: f32) -> i32 {
-    if g.s[14] > 0 { return 9 }
-    g.s[14] = 700
+// Artillery timing is in simulation ticks. Slots 23–25 are saved with the
+// other match counters. A pending salvo needs no separate projectile list.
+priv const RELOAD: i32 = 400
+priv const FLIGHT: i32 = 20
+priv const SPACING: i32 = 8
+priv const RADIUS_CM: i32 = 165
+priv const STEP_CM: i32 = 155
+priv const BATTERY: [i32; 5] = [RELOAD, FLIGHT, SPACING, RADIUS_CM, STEP_CM]
+
+priv fn detonate(mut g: Game, x: f32, z: f32, radius: f32, kind: i32) {
+    let noise = radius + 5.0
     for i in 0..g.s[16].to_u64() {
         let e = g.enemies[i]
         let d = d2(e.x-x,e.z-z)
-        if d <= 16.0 { g.enemies[i].hp = 0 }
-        if d <= 81.0 { g.enemies[i].awake = 1 }
+        if d <= radius*radius { g.enemies[i].hp = 0 }
+        if d <= noise*noise { g.enemies[i].awake = 1 }
     }
-    emit(mut g,x,z,0.0,0.0,2)
+    emit(mut g,x,z,radius,0.0,kind)
     compact(mut g)
+}
+
+priv fn support(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
+    if x < -29 || z < -29 || x > 29 || z > 29 || g.s[13] != 0 { return 11 }
+    if command == 8 {
+        if g.s[14] > 0 { return 9 }
+        g.s[14] = 700
+        detonate(mut g,x.to_f32(),z.to_f32(),4.0,2)
+    } else {
+        if g.s[23] > 0 { return 12 }
+        g.s[23] = RELOAD
+        g.s[24] = x
+        g.s[25] = z
+    }
     0
+}
+
+// The barrage walks back from the designated point toward the command post.
+// Resolve targets on impact, so a moving group can leave the danger zone.
+priv fn artillery(mut g: Game) {
+    if g.s[23] <= 0 { return }
+    let elapsed = RELOAD-g.s[23]
+    g.s[23] -= 1
+    if elapsed > FLIGHT+2*SPACING { return }
+    let x = g.s[24].to_f32()
+    let z = g.s[25].to_f32()
+    let distance = std.f32.sqrt(d2(x,z))
+    for i in 0..3 {
+        let launch = i.to_i32()*SPACING
+        let step = i.to_f32()*STEP_CM.to_f32()/100.0
+        let f = 1.0-std.f32.min(1.0,step/std.f32.max(0.001,distance))
+        if elapsed == launch { emit(mut g,0.0,0.0,x*f,z*f,5) }
+        if elapsed+1 == launch+FLIGHT {
+            detonate(mut g,x*f,z*f,RADIUS_CM.to_f32()/100.0,6)
+        }
+    }
 }
 
 // Reuse the per-tile linked lists for targeting, impact damage and crowd spacing.
@@ -121,6 +164,7 @@ priv fn tick(mut g: Game) {
         g.s[9] -= 1
         if g.s[9] == 0 { wave(mut g,WAVES[(g.s[8]-1).to_u64()],g.s[10]) }
     }
+    artillery(mut g)
     if g.s[20] != 0 { route(mut g) }
     let head: [i32; 3481] = [-1; 3481]
     let links: [i32; 24576] = [-1; 24576]

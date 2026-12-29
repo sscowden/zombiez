@@ -42,6 +42,8 @@ export async function createGame(bytes, seed = 42) {
     return code
   })
   game.spec = Array.from({ length: 8 }, (_, k) => Array.from({ length: 7 }, (_, j) => call(16, k, j)))
+  const [reload, flight, spacing, radius, step] = Array.from({ length: 5 }, (_, i) => call(20, i))
+  game.mortar = { reload, flight, spacing, radius: radius / 100, step: step / 100 }
   game.reset = (seed) => {
     game.seed = seed
     game.raw.fill(0)

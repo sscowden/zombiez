@@ -40,6 +40,7 @@ export const names = [
   'Watchtower',
   'Ranger',
   'Firestrike',
+  'Mortar',
 ]
 export const desc = [
   'Keep the command post standing for seven nights.',
@@ -48,9 +49,10 @@ export const desc = [
   'Produces 8 timber every 5 seconds.',
   'Produces 6 stone every 5 seconds.',
   'Slows the infected. Drag to build a line of walls.',
-  'Automatically fires explosive rounds at nearby infected.',
+  'Scans the perimeter and tracks nearby infected with explosive fire.',
   'Deploy a mobile rifleman. Select your squad and right-click to move.',
-  'Destroy infected in a four-tile radius. The blast wakes nearby sleepers. Recharges in 35 seconds.',
+  'Immediately clears a four-tile radius. The blast wakes nearby sleepers. Recharges in 35 seconds.',
+  'Aim ahead of the horde. Three shells land in sequence, starting after one second and stepping toward your command post. Recharges in 20 seconds.',
 ]
 export const resources = ['Gold', 'Timber', 'Stone', 'Spare food', 'Free workers']
 export const errors = [
@@ -64,6 +66,9 @@ export const errors = [
   'Build a farm for food',
   'Build a shelter for workers',
   'Firestrike recharging',
+  'No rangers available',
+  'Choose a target on the map',
+  'Mortar recharging',
 ]
 export const $ = (sel) => document.querySelector(sel)
 export const icon = (name) => '<i data-lucide="' + name + '"></i>'
@@ -153,7 +158,8 @@ export function initHUD(g, world) {
    .join('')}</div></div>
  <div id="actions" class="panel">
  <button id="rally" title="Select all rangers [R]"><kbd>R</kbd>${icon('users')}<span>Squad</span><em></em></button>
- <button id="strike" title="Firestrike [Q]"><kbd>Q</kbd>${icon('crosshair')}<span>Firestrike</span><em></em></button>
+ <button id="mortar" title="Mortar salvo [E]"><kbd>E</kbd>${icon('crosshair')}<span>Mortar</span><em></em></button>
+ <button id="strike" title="Firestrike [Q]"><kbd>Q</kbd> ${icon('flame')}<span>Firestrike</span><em></em></button>
  </div>
  <button id="start">${icon('play')} <span>Start day</span><kbd>Space</kbd></button>
  <button id="skip" class="panel" hidden>${icon('fast-forward')} Call horde</button>

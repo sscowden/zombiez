@@ -358,10 +358,19 @@ kbd {
   background: radial-gradient(#273f46, #121d25);
   color: #c1dce2;
 }
+#actions button#mortar {
+  background: radial-gradient(#4d452c, #212119);
+  color: #f6d994;
+  border-color: #80744c;
+}
 #actions button#strike {
   background: radial-gradient(#592c1b, #251c18);
   color: #ffad61;
   border-color: #855335;
+}
+#actions button:is(#strike, #mortar):is(.active, :hover) {
+  border-color: #ffd188;
+  box-shadow: inset 0 0 16px #f9a53955;
 }
 #actions svg {
   width: 45%;
@@ -623,7 +632,7 @@ section button.primary {
 }
 @media (max-width: 700px) {
   :root {
-    --unit: calc((100vw - 42px) / 9);
+    --unit: calc((100vw - 46px) / 10);
     --edge: 6px;
   }
   header {
@@ -670,13 +679,29 @@ section button.primary {
   }
   #build button span,
   #actions button span {
-    font-size: min(2vw, 10px);
+    font-size: min(1.77vw, 10px);
   }
   #actions button {
     width: var(--unit);
   }
   #actions em {
+    font-size: 10px;
+    top: 0;
+    right: 2px;
+  }
+  #rally em {
     display: none;
+  }
+  #actions button:disabled kbd {
+    display: none;
+  }
+  #actions button:disabled em {
+    background: #101719ec;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    z-index: 1;
   }
   #context {
     position: fixed;

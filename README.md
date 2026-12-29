@@ -15,10 +15,13 @@ Protect the radio bunker for seven nights. Start paused, cover the eastern appro
 | Shift, drag with Wall selected | Repeat placement, draw walls |
 | Click a building | Upgrade, repair or salvage |
 | R, then click or right-click | Rally the ranger squad |
-| Q, then click | Firestrike with a 35-second cooldown |
+| Q, then click | Instant Firestrike with a 35-second cooldown |
+| E, then click | Aim a three-shell mortar salvo with a separate 20-second cooldown |
 | Drag, WASD, wheel, Home | Pan, zoom and recenter |
 | H, Esc, F3 | Field manual, cancel or open menu, performance |
 | Call horde | Skip the remaining daylight and its potential income |
+
+Watchtowers sweep the approaches and point their lights at targets when firing. Aim the mortar a little ahead of an advancing group. The three reticles show where the shells will land after 1.0, 1.4 and 1.8 game seconds. Each impact moves closer to the bunker. You can queue a salvo while paused or save while shells are in flight.
 
 The game saves locally at dawn and when the tab becomes hidden. The menu also saves and loads one slot. A browser may isolate saves by file path or site origin. Local storage must be enabled for persistence. A new colony replaces the saved slot.
 
@@ -36,7 +39,7 @@ The game saves locally at dawn and when the tab becomes hidden. The menu also sa
 
 - sim/game.blood contains costs, orders, wave sizes, upgrades and resource accounting. sim/combat.blood handles routing, targeting, unit movement, area damage, infection, victory and defeat.
 - src/sim.js owns the typed-array views, map layout and starting placements. Both the JS view layout and Blood Game struct must change together. Blood receives one command or a batch of simulation steps per call.
-- src/renderer.js draws the sprite atlases with indexed WebGL 2 sprite batches. src/world.js handles the camera and effects. src/terrain.js prepares the ground layer from the seeded grid.
+- src/renderer.js draws the sprite atlases with indexed WebGL 2 sprite batches. src/world.js handles the camera. src/effects.js projects searchlights, tracers and shell trajectories. src/terrain.js prepares the ground layer from the seeded grid.
 - src/main.js handles the simulation clock, saves and input. src/hud.js and src/radar.js provide the controls and minimap.
 - [Research and scope](RESEARCH.md) and [art prompts](ART.md) record the design sources and the original art workflow.
 

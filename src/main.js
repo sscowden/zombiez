@@ -76,6 +76,7 @@ function choose(k = 0, id = -1, rally = false) {
   canvas.style.cursor = tool || squad ? 'crosshair' : 'grab'
   controls.forEach((b, i) => b.classList.toggle('active', tool === i + 1))
   $('#strike').classList.toggle('active', tool === 8)
+  $('#mortar').classList.toggle('active', tool === 9)
   $('#rally').classList.toggle('active', squad)
   update()
   highlight()
@@ -122,6 +123,8 @@ function update() {
   $('#rally em').textContent = s[18]
   $('#strike em').textContent = s[14] ? Math.ceil(s[14] / 20) + 's' : ''
   $('#strike').disabled = s[14] > 0
+  $('#mortar em').textContent = s[23] ? Math.ceil(s[23] / 20) + 's' : ''
+  $('#mortar').disabled = s[23] > 0
   $('#rally').disabled = s[18] === 0
   if (selected >= 0 && g.b[selected * 7 + 3] <= 0) selected = -1
   if (squad && !s[18]) squad = false
@@ -149,11 +152,13 @@ function update() {
       '<strong>' +
       names[tool] +
       '</strong>' +
-      (tool === 8
-        ? 'Target a cluster of infected'
-        : tool === 5
-          ? 'Drag to build a wall'
-          : 'Click to place · Shift to repeat')
+      (tool === 9
+        ? 'Aim ahead · First impact in 1 second'
+        : tool === 8
+          ? 'Target a cluster of infected'
+          : tool === 5
+            ? 'Drag to build a wall'
+            : 'Click to place · Shift to repeat')
   } else if (squad) html = '<strong>' + s[18] + ' rangers</strong> Click the map to move your squad'
   context.hidden = !html
   if (html) html += '<button data-close="" aria-label="Deselect">✕</button>'
@@ -181,7 +186,8 @@ function action(k, x, z) {
     notice(errors[code] || 'No rangers available')
     return false
   }
-  sound(k === 8 ? 'blast' : 'build')
+  sound(k === 19 ? 'click' : k === 8 ? 'blast' : 'build')
+  if (k === 19 && paused) notice('Mortar queued · Resume to fire')
   world.refresh()
   update()
   return true
@@ -196,12 +202,18 @@ function highlight() {
     return
   }
   const [x, z] = tileUnder(...cursor)
-  world.hover(tool, x, z, !tool || tool === 8 || !g.call(-tool, x, z), selected)
+  world.hover(
+    tool,
+    x,
+    z,
+    tool >= 8 ? Math.max(Math.abs(x), Math.abs(z)) <= 29 : !tool || !g.call(-tool, x, z),
+    selected,
+  )
 }
 function selectAt(px, py, shift) {
   const [x, z] = tileUnder(px, py)
   if (tool) {
-    if (action(tool, x, z) && (!shift || tool === 8)) choose()
+    if (action(tool === 9 ? 19 : tool, x, z) && (!shift || tool >= 8)) choose()
   } else if (squad) {
     if (action(17, x, z)) {
       world.mark(x, z)
@@ -329,8 +341,10 @@ $('#skip').onclick = () => g.call(12)
 $('#center').onclick = () => world.focus()
 $('#plus').onclick = () => world.zoomBy(1.24)
 $('#minus').onclick = () => world.zoomBy(1 / 1.24)
+$('#mortar').onclick = () => choose(tool === 9 ? 0 : 9)
 $('#strike').onclick = () => choose(tool === 8 ? 0 : 8)
 $('#rally').onclick = () => choose(0, -1, !squad)
+bindTip($('#mortar'), () => info('Mortar salvo', desc[9]))
 bindTip($('#strike'), () => info('Firestrike', desc[8]))
 bindTip($('#rally'), () =>
   info('Squad', 'Select all rangers to order them to a new position. Rangers shoot automatically.'),
@@ -432,7 +446,7 @@ function show(mode) {
   let html = ''
   if (mode === 'guide')
     html =
-      '<h2>Field manual</h2><p>Defend your <b>command post</b> through seven nights. The skull marks the next attack direction. On the final night the infected come from every side.</p><p><b>Build</b> with 1–7 or the toolbar. Place structures within seven tiles of a building or tower. Drag walls to seal a gap. Select buildings to repair, upgrade or salvage.</p><p><b>Growth</b> needs farms for food, shelters for workers and gold, sawmills for timber and quarries for stone. Income arrives every five seconds.</p><p><b>Combat</b> is automatic. Gunfire wakes nearby sleepers. A fallen shelter releases infected. Press R to rally your rangers, then click their destination. Press Q to aim a firestrike.</p><p>Drag or WASD to pan · Wheel to zoom · Space to pause and plan · Esc to cancel · F3 for performance</p>' +
+      '<h2>Field manual</h2><p>Defend your <b>command post</b> through seven nights. The skull marks the next attack direction. On the final night the infected come from every side.</p><p><b>Build</b> with 1–7 or the toolbar. Place structures within seven tiles of a building or tower. Drag walls to seal a gap. Select buildings to repair, upgrade or salvage.</p><p><b>Growth</b> needs farms for food, shelters for workers and gold, sawmills for timber and quarries for stone. Income arrives every five seconds.</p><p><b>Combat</b> is automatic. Gunfire wakes nearby sleepers. A fallen shelter releases infected. Press R to rally your rangers, then click their destination. Press E to target a three-shell mortar salvo. The first round lands after a second. The others land closer to the command post. Q calls an immediate Firestrike.</p><p>Drag or WASD to pan · Wheel to zoom · Space to pause and plan · Esc to cancel · F3 for performance</p>' +
       btn('close', 'Back to colony', true)
   else if (mode === 'confirm')
     html =
@@ -494,6 +508,7 @@ window.onkeydown = (e) => {
   if (k === ' ') setPause(!paused)
   if (/^[1-7]$/.test(k)) controls[+k - 1].click()
   if (k === 'r') $('#rally').click()
+  if (k === 'e') $('#mortar').click()
   if (k === 'q') $('#strike').click()
   if (k === 'h') show('guide')
   if (k === 'home') world.focus()
@@ -535,11 +550,19 @@ function frame(now) {
       const start = performance.now()
       g.call(15, ticks)
       costMs = costMs * 0.83 + (0.17 * (performance.now() - start)) / ticks
-      if (g.s[19]) sound('shot')
+
       for (let j = 0; j < g.s[19] * 5; j += 5) {
-        if (g.fx[j + 4] === 3) {
+        const kind = g.fx[j + 4]
+        if (kind === 5) sound('launch')
+        if (kind === 6) sound('impact')
+        if (kind === 0 || kind === 1 || kind === 4) sound(kind === 1 ? 'tower' : 'shot')
+        if (kind === 3) {
           world.refresh()
-          notice('Perimeter breached')
+          const x = g.fxf[j],
+            z = g.fxf[j + 1]
+          const side =
+            Math.abs(x - z) > Math.abs(x + z) ? (x > z ? 'East' : 'West') : x + z > 0 ? 'South' : 'North'
+          notice(side + ' perimeter breached')
           sound('blast')
         }
       }

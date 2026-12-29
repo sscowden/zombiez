@@ -1,5 +1,6 @@
 import { uv, tile, random } from './sim.js'
 import { gradient, paintTerrain } from './terrain.js'
+import { battlefield } from './effects.js'
 import { renderer } from './renderer.js'
 const pitch = 0.604,
   half = Math.SQRT1_2,
@@ -59,7 +60,6 @@ export async function makeWorld(canvas, g) {
     dirty = true,
     map,
     hovered,
-    effects = [],
     hits = [],
     aim
   function move(dx, dz) {
@@ -86,7 +86,7 @@ export async function makeWorld(canvas, g) {
     u = 0
     v = -0.37
     zoom = 1
-    effects = []
+    combat.reset()
     aim = null
     daylight = 1
     resize()
@@ -165,29 +165,8 @@ export async function makeWorld(canvas, g) {
     gradient(c, x, y, r, col)
     c.globalCompositeOperation = 'source-over'
   }
-  function lightCone(x, y, theta) {
-    const r = scale * 4
-    c.save()
-    c.translate(x, y)
-    c.scale(1, 0.72)
-    c.rotate(theta)
-    const beam = c.createLinearGradient(0, 0, r, 0)
-    beam.addColorStop(0, '#ffefb6b2')
-    beam.addColorStop(0.12, '#fff7ce47')
-    beam.addColorStop(0.75, '#e2e3c31c')
-    beam.addColorStop(1, '#ffffe000')
-    c.fillStyle = beam
-    c.globalCompositeOperation = 'lighter'
-    c.beginPath()
-    c.moveTo(0, 0)
-    c.lineTo(r, -r * 0.17)
-    c.lineTo(r, r * 0.17)
-    c.fill()
-    gradient(c, r * 0.82, 0, scale * 1.02, '#fffbd431')
-    c.restore()
-    flash(x, y, 0.48 * scale, '#ffd580a5')
-  }
-  function buildingFX(k, x, y, w, h, t, side, i, selected) {
+  const combat = battlefield(g, c, project, ellipse, flash, pitch)
+  function buildingFX(k, x, y, w, h, t, i, selected) {
     if (k === 0) {
       flash(
         x + 0.06 * w,
@@ -198,11 +177,7 @@ export async function makeWorld(canvas, g) {
       for (let dir of [-1, 1]) flash(x + w * dir * 0.37, y - h * 0.073, scale * 0.8, '#ff9b43aa')
       flash(x, y + h * 0.049, scale * 1.54, '#ff871933')
     } else if (k === 6) {
-      lightCone(
-        x + w * 0.277 * side,
-        y - h * 0.302,
-        (side === 1 ? 0 : pi) + Math.sin(t * 0.58 + i * 1.34) * 0.64,
-      )
+      combat.searchlight(g.bf[i + 1], g.bf[i + 2], t, daylight)
     } else if (k === 1 || k === 3) {
       flash(x + (k === 1 ? -0.15 : 0.14) * w, y + 0.067 * h, scale * 0.71, '#ff82225d')
       for (let j = 0; j < 8; j++) {
@@ -219,6 +194,7 @@ export async function makeWorld(canvas, g) {
       c.globalAlpha = 1
     }
     const ratio = g.b[i + 3] / g.b[i + 4]
+    if (ratio < 0.4) combat.damage(x, y, Math.min(0.74 * scale, w * 0.42), t + i * 0.31)
     if (selected || ratio < 1) {
       const top = y - h * 0.5 - 7
       c.fillStyle = '#0e0f11'
@@ -257,50 +233,14 @@ export async function makeWorld(canvas, g) {
       )
     }
   }
-  function drawEvents(dt) {
-    for (let j = 0; j < g.s[19] * 5; j += 5) {
-      const [x, z, tx, tz] = g.fxf.subarray(j, j + 4),
-        kind = g.fx[j + 4]
-      effects.push({ x, z, tx, tz, kind, t: 0 })
-    }
-    g.s[19] = 0
-    effects = effects.filter((p) => {
-      const { x, z, tx, tz, kind: k } = p
-      const big = k === 2 || k === 3,
-        f = p.t / (big ? 0.98 : 0.17)
-      if (f > 1) return false
-      const [a, b] = project(x, z, k === 4 ? 0.52 : big ? 0 : k === 1 ? 1.99 : 1.72),
-        [dx, dy] = project(tx, tz, 0.33)
-      c.globalAlpha = 1 - f
-      if (big) {
-        const r = scale * (k === 2 ? 4 : 1.67)
-        flash(a, b, r * Math.sqrt(0.06 + f), '#ff6721ff')
-        ellipse(c, a, b, r * Math.sqrt(f), '#ffac56d9', true)
-        for (let j = 0; j < 36; j++) {
-          const s = r * (0.45 + 0.49 * Math.cos(j)) * Math.sqrt(f)
-          const ax = a + s * Math.cos(j * 2.4),
-            ay = b + s * pitch * Math.sin(j * 2.4) - r * f * (j % 5) * 0.23
-          if (f < 0.48) flash(ax, ay, r * 0.24, '#ff9927da')
-          else gradient(c, ax, ay, r * 0.29, '#45454cbf')
-        }
-      } else {
-        flash(a, b, scale * 0.52, '#ffae48ca')
-        c.beginPath()
-        c.moveTo(a, b)
-        c.lineTo(dx, dy)
-        c.strokeStyle = '#ffdb81'
-        c.lineWidth = k === 1 ? 1.5 : 0.8
-        c.stroke()
-        flash(dx, dy, scale * (k === 1 ? 0.68 : 0.28), '#ff7336d1')
-      }
-      c.globalAlpha = 1
-      p.t += dt
-      return true
-    })
-  }
   function highlight() {
     if (!hovered) return
     const { k, x, z, ok, id } = hovered
+    if (k >= 8 && !ok) return
+    if (k === 9) {
+      combat.salvo(x, z)
+      return
+    }
     const n = g.spec[k]?.[6] || 1,
       kind = id >= 0 ? g.b[id * 7] : k
     const [a, b] =
@@ -351,6 +291,7 @@ export async function makeWorld(canvas, g) {
       gpu.draw(k, a, y, w * scale, h * scale, dep, k < 9 || k === 26 ? 1 : 0.92)
     }
     hits = []
+    combat.begin(scale, t)
     for (let i = 0; i < s[17] * 7; i += 7) {
       if (b[i + 3] <= 0) continue
       const k = b[i],
@@ -365,7 +306,7 @@ export async function makeWorld(canvas, g) {
       const dep = (x + z) * half
       gpu.draw(k === 5 ? orientation(x, z) : types[k], a, y, w * side, h, dep, k === 5 ? 0.9 : 1.05)
       hits.push({ id: i / 7, a, y, w, h, dep })
-      buildingFX(k, a, y, w, h, t, side, i, building === i / 7)
+      buildingFX(k, a, y, w, h, t, i, building === i / 7)
     }
     for (let i = 0; i < s[18]; i++) {
       const j = i * 6,
@@ -414,7 +355,7 @@ export async function makeWorld(canvas, g) {
         size * 0.81,
         size,
         dep + 0.03,
-        1.07 + (phase % 13) * 0.033,
+        1.07 + (phase % 13) * 0.033 + (combat.light[tile(x, z)] || 0),
       )
       if (s[16] < 1700 && dep < 0) {
         c.fillStyle = '#ff4d30cf'
@@ -423,7 +364,7 @@ export async function makeWorld(canvas, g) {
     }
     gpu.end(daylight)
     drawWeather(t)
-    drawEvents(dt)
+    combat.draw(dt, alpha)
     highlight()
     if (aim && aim.until > performance.now())
       ellipse(c, ...project(aim.x, aim.z), 0.48 * scale, '#9affdc', true)

@@ -191,7 +191,8 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
         if code != 0 { return code }
         for j in 0..3 { g.s[j] -= SPECS[command.to_u64()][j] }
         put(mut g,command.to_u64(),x,z)
-    } else if command == 8 { return blast(mut g,x.to_f32(),z.to_f32())
+    } else if command == 8 || command == 19 { return support(mut g,command,x,z)
+    } else if command == 20 { return BATTERY[x.to_u64()]
     } else if command == 18 {
         if g.s[22] > 0 { squad_route(mut g,(g.s[22]-1).to_u64()) }
     } else if command == 17 { return rally(mut g,x,z)
