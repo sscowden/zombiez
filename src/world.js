@@ -1,7 +1,8 @@
+import { activity } from './activity.js'
 import { prefs } from './preferences.js'
 import { sunlight } from './shadows.js'
-import { types, widths, heights, offsets } from './catalog.js'
-import { atlases, shadow, crops, rebuilt, stride, aspects, supplyArt } from './art.js'
+import { types as baseTypes, widths, heights as baseHeights, offsets } from './catalog.js'
+import { atlases, shadow, crops, rebuilt, stride, aspects, supplyArt, settlements } from './art.js'
 import { uv, tile, barrier, stat as R } from './sim.js'
 import { gradient, paintTerrain } from './terrain.js'
 import { battlefield } from './effects.js'
@@ -37,12 +38,15 @@ export async function makeWorld(canvas, g) {
     portraits.set(k, data)
     return data
   }
+  const types = baseTypes.slice(),
+    heights = baseHeights.slice()
   const pictures = types.map(portrait)
   const ground = document.querySelector('#ground'),
     fx = document.querySelector('#fx')
   const base = ground.getContext('2d'),
     c = fx.getContext('2d')
   const drawWeather = weather(g, c)
+  const workers = activity(g, project)
   const occupied = new Uint8Array(512 * 512)
   let width,
     height,
@@ -83,10 +87,17 @@ export async function makeWorld(canvas, g) {
     dirty = true
   }
   function reset() {
+    const local = settlements[g.s[R.region]]
+    for (let k = 0; k < 3; k++) {
+      types[k] = local.cell + k
+      heights[k] = local.heights[k]
+      pictures[k] = portrait(types[k])
+    }
     map = paintTerrain(g, images.at(-2), images.at(-1))
     u = 0
     v = -0.37
     zoom = 1
+    workers.rebuild()
     combat.reset()
     aim = null
     daylight = 1
@@ -206,9 +217,10 @@ export async function makeWorld(canvas, g) {
   const combat = battlefield(g, c, project, ellipse, flash, pitch, sprite)
   function buildingFX(k, x, y, w, h, t, i, selected) {
     if (k === 0) {
+      const [sx, sy] = settlements[g.s[R.region]].beacon
       flash(
-        x + 0.06 * w,
-        y - h * 0.448,
+        x + sx * w,
+        y + sy * h,
         scale * 0.64,
         '#ff1800' + (125 + Math.round(Math.sin(t * 5) * 109)).toString(16).padStart(2, '0'),
       )
@@ -223,14 +235,18 @@ export async function makeWorld(canvas, g) {
       if (t % 1.6 < 0.28) flash(x, y - h * 0.47, 0.48 * scale, '#ff4305cc')
     } else if (k === 20) {
       if ((t + 0.17 * i) % 1.25 < 0.22) flash(x, y, 0.17 * scale, '#ff1700ef')
+    } else if (k === 2) {
+      flash(x, y + h * 0.015, w * 0.51, '#ffb33d32')
     } else if (k === 1 || k === 3 || [9, 10, 14, 29, 39].includes(k)) {
       flash(x + (k === 1 ? -0.15 : 0.14) * w, y + 0.067 * h, scale * 0.71, '#ff82225d')
-      for (let j = 0; j < 8; j++) {
+      const chimney = k === 1 && g.b[i + 5] === 1 ? [0.187, -0.183, 0.21, -0.15][g.s[R.region]] : 0.187
+      const smokes = k !== 1 || g.s[R.region] !== 2 || g.b[i + 5] > 1
+      for (let j = 0; smokes && j < 8; j++) {
         const f = (t * 0.27 + j / 8 + i * 0.44) % 1
         c.globalAlpha = Math.sin(f * pi) * 0.49
         gradient(
           c,
-          x + (k === 1 ? 0.187 : -0.078) * w + scale * (f * f * 0.84 + 0.08 * Math.sin(t + 6 * f)),
+          x + (k === 1 ? chimney : -0.078) * w + scale * (f * f * 0.84 + 0.08 * Math.sin(t + 6 * f)),
           y - h * 0.33 - scale * f * 1.47,
           (0.12 + 0.36 * f) * scale,
           '#abb4b883',
@@ -462,6 +478,7 @@ export async function makeWorld(canvas, g) {
       }
     }
     const tick = s[15] + alpha
+    workers.draw(gpu, scale, tick)
     const marked = aim && aim.until > performance.now()
     for (let i = 0; i < s[18]; i++) {
       const j = i * 6,
@@ -476,21 +493,28 @@ export async function makeWorld(canvas, g) {
       const tx = step >= 0 && step + 1 !== goal ? (step % 59) - 29 : uf[j + 4]
       const tz = step >= 0 && step + 1 !== goal ? Math.floor(step / 59) - 29 : uf[j + 5]
       const walking = goal && Math.hypot(tx - x, tz - z) > 0.045
-      const dir = walking ? tx - x - tz + z : x - z
-      const moving = walking && kind === 7
-      const cell = moving ? stride(108, tx - x, tz - z, tick * 0.49 + i) : types[kind]
-      const sw = moving ? heights[kind] * aspects[cell] : widths[kind]
-      const facing = moving && cell >= 111 ? 1 : dir >= 0 ? 1 : -1
+      const fire = combat.aim.get(tile(x, z))
+      const elapsed = fire ? tick - fire.time : 100
+      const dx = fire ? fire.tx - x : walking ? tx - x : x
+      const dz = fire ? fire.tz - z : walking ? tz - z : z
+      const dir = dx - dz
+      const along = dx + dz
+      const moving = walking && kind === 7 && elapsed > 4
+      const stance = Math.abs(dir) > Math.abs(along) * 0.87 ? 135 : along > 0 ? 136 : 137
+      const cell = moving ? stride(108, tx - x, tz - z, tick * 0.49 + i) : kind === 7 ? stance : types[kind]
+      const sw = kind === 7 ? heights[kind] * aspects[cell] : widths[kind]
+      const facing = moving ? (cell >= 111 || tx - x >= tz - z ? 1 : -1) : dir >= 0 ? 1 : -1
+      const recoil = elapsed < 3 ? scale * 0.05 * (1 - elapsed / 3) : 0
       const bob = walking && kind !== 36 ? 0.029 * Math.sin(tick * 0.79 + i) : 0
       gpu.draw(shadow, a + scale * 0.06, y, scale * 0.75, scale * 0.33, (x + z) * half - 0.08)
       gpu.draw(
         cell,
-        a,
+        a - facing * recoil,
         y - scale * (heights[kind] * offsets[kind] + bob),
         scale * sw * facing,
         scale * heights[kind],
         (x + z) * half + 0.1,
-        1.29,
+        (chosen ? 1.67 : 1.39) + (1 - daylight) * 0.32 + recoil * 0.13,
       )
       if ((chosen || marked) && goal) {
         if (g.patrol[i * 3 + 2]) {
@@ -652,6 +676,7 @@ export async function makeWorld(canvas, g) {
       survey = value
     },
     refresh() {
+      workers.rebuild()
       dirty = true
     },
     mark(x, z) {

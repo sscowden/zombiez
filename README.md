@@ -15,11 +15,13 @@ Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops,
 3. Use the signal lab, foundry and barracks to research in parallel. Each facility can reserve three projects. Click a queued project to cancel it and recover its cost. The exchange trades lots of timber, stone, steel, fuel and ammunition.
 4. Select a gun and choose **Nearest**, **Toughest**, **Crowds**, **Runners**, **Awake only** or **Hold fire**. Crowds aims at the densest tile in range. Awake only skips sleepers. Splash damage and noise can still alert them.
 5. Take a scout to gold diamonds for supplies. Scouts double the haul. Use Hold fire to skirt sleeping infected. Noise from industry, clearing and gunfire builds up on the terrain and fades in quiet areas. Red tiles on the noise overlay wake sleepers. A breached residence can turn people into infected inside the perimeter.
-6. Aim artillery ahead of moving groups. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Advanced strikes require research and stock. The last night comes from all directions.
+6. Aim artillery ahead of moving groups. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Automated siege mortars and rockets lead targets, then hit their predicted landing sites after 0.5 and 0.3 seconds. Advanced strikes require research and stock. The last night comes from all directions.
 
 Blackpine channels movement over a creek crossing. In Frostline the ice is passable, and heating draws power at dusk. In Cinder Basin sunlight and fuel are plentiful, timber is scarce and dust limits gun range. Old Quarter has more than twice as many salvage sites. Inspect the field report under the day clock to see current conditions and priorities.
 
 An intact perimeter keeps arriving waves and new sleepers outside. Enclose the expected approach and attackers will find the map edge on the announced side. Infection from a fallen home can still start an outbreak inside.
+
+Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night.
 
 The seed changes the shape of the forest, ruins, water and rock formations. During daylight, hire up to two work parties to remove trees and rubble. Each party reserves three workers and costs 35 gold. The crews recover timber and stone from a 3×3 patch in eight game seconds. Select a crew under the day clock to recall it and recover the payment.
 
@@ -75,6 +77,6 @@ For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS`
 
 - `sim/` holds the Blood game state, economy, project queues, combat, routing, squad commands and support abilities.
 - `src/sim.js` provides the shared typed-array views, seeded terrain and starting placements. Its layout and the Blood Game struct must agree. A command or batch of simulation ticks uses one WASM call.
-- `src/renderer.js` batches indexed WebGL 2 sprites. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
+- `src/renderer.js` batches indexed WebGL 2 sprites. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/activity.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
 - `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files.
 - [Research and scope](RESEARCH.md) and [art prompts](ART.md) document the references and original assets.

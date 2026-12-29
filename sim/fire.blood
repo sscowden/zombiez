@@ -71,6 +71,7 @@ priv fn gun_stat(g: Game, k: i32, key: i32) -> i32 {
     else if field == 2 { gun_damage(g,k,level) }
     else if field == 3 { gun_delay(g,k,level) }
     else if field == 6 { gun_offline(g,id) }
+    else if field == 7 { travel(id) }
     else if field < 6 { GUN[id][field.to_u64()] }
     else { 0 }
 }
@@ -143,6 +144,34 @@ priv fn strike(mut g: Game, head:[i32], links:[i32], tx:f32, tz:f32, power:i32, 
     }
 }
 
+priv const AIRBORNE:u64 = 124
+priv fn travel(id:u64) -> i32 {
+    if id == 5 { 10 } else if id == 11 { 6 } else { 0 }
+}
+
+// Store coordinates, never an index into the compacting infected array.
+// Only enemies in the footprint when the round lands take damage. Even if
+// the original shooter falls, the round still completes its flight.
+priv fn resolve_rounds(mut g:Game, head:[i32], links:[i32]) {
+    let remaining:u64 = 0
+    for j in 0..g.s[AIRBORNE].to_u64() {
+        let shell = g.rounds[j]
+        shell.left -= 1
+        if shell.left > 0 {
+            g.rounds[remaining] = shell
+            remaining += 1
+            continue
+        }
+        let gun = GUN[shell.weapon.to_u64()]
+        let splash = gun[1].to_f32()/100.0
+        // A non-negative, out-of-range target keeps the normal shrapnel cap
+        // without granting a guaranteed hit against a moving unit.
+        strike(mut g,head,links,shell.tx,shell.tz,shell.power,splash,gun[4],24576)
+        emit(mut g,shell.tx,shell.tz,splash,shell.weapon.to_f32(),26)
+    }
+    g.s[AIRBORNE] = remaining.to_i32()
+}
+
 priv fn shoot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, k:i32, level:i32, mode:i32, crowd:[i32]) -> i32 {
     let id = gun_for(k)
     let gun = GUN[id]
@@ -164,8 +193,18 @@ priv fn shoot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, k:i32, level:i
         if g.s[STOCK] >= 12 { g.s[FUEL] -= 1; g.s[STOCK] = 0 }
     }
     disturb(mut g,x,z,gun[4])
-    emit(mut g,x,z,t.x,t.z,gun[6])
-    strike(mut g,head,links,t.x,t.z,power,gun[1].to_f32()/100.0,gun[4],target)
+    let flight = travel(id)
+    if flight > 0 && g.s[AIRBORNE] < 1280 {
+        let lead = flight.to_f32()*0.76
+        let tx = std.f32.clamp(t.x+t.vx*lead,-29.35,29.35)
+        let tz = std.f32.clamp(t.z+t.vz*lead,-29.35,29.35)
+        g.rounds[g.s[AIRBORNE].to_u64()] = Shell { x,z,tx,tz,weapon:id.to_i32(),power,left:flight }
+        g.s[AIRBORNE] += 1
+        emit(mut g,x,z,tx,tz,gun[6])
+    } else {
+        emit(mut g,x,z,t.x,t.z,gun[6])
+        strike(mut g,head,links,t.x,t.z,power,gun[1].to_f32()/100.0,gun[4],target)
+    }
     delay-1
 }
 

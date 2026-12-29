@@ -34,6 +34,7 @@ function lengths(s) {
     noise: layout.noise,
     priority: s[17],
     patrol: s[18] * 3,
+    rounds: s[R.airborne] * 7,
   }
 }
 export function serialize(g) {
@@ -130,6 +131,15 @@ function validate(g, data) {
     return f
   }
   requireValue(data.priority.every((k) => k >= 0 && k <= 5))
+  positions(data.rounds, 7, [0, 1, 2, 3])
+  for (let j = 0; j < data.rounds.length; j += 7) {
+    const weapon = data.rounds[j + 4],
+      damage = data.rounds[j + 5],
+      left = data.rounds[j + 6]
+    requireValue(
+      [5, 11].includes(weapon) && damage > 0 && damage <= 12 && left > 0 && left <= g.flights[weapon],
+    )
+  }
   positions(data.patrol, 3, [0, 1])
   for (let i = 0; i < s[18]; i++) {
     const on = data.patrol[i * 3 + 2]
@@ -212,6 +222,7 @@ export function restore(g, json) {
         units >= 0 &&
         units <= 256,
     )
+    if (data.rounds === undefined) data.rounds = []
     if (data.noise === undefined) data.noise = Array(layout.noise).fill(0)
     if (data.priority === undefined) data.priority = Array(sites).fill(0)
     if (data.patrol === undefined) data.patrol = Array(units * 3).fill(0)

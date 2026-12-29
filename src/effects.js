@@ -1,7 +1,7 @@
 import { prefs } from './preferences.js'
 import { gradient } from './terrain.js'
 import { towerSockets } from './art.js'
-import { tile } from './sim.js'
+import { tile, stat as R } from './sim.js'
 
 // A feathered shaft of light through mist. Bake the falloff across and along
 // the beam once, then project between the lantern and a point on the ground.
@@ -38,9 +38,10 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     // never be interpreted as tracers.
     lifetime = [
       0.16, 0.18, 3.5, 3.5, 0.16, 0.18, 3.5, 0, 0.83, 0.23, 0.15, 0.63, 0.32, 0.16, 0.21, 0.15, 0.48, 0.19,
-      0.18, 0, 0.41, 0.46, 0.27, 0, 0.31,
+      0.18, 0, 0.41, 0.46, 0.27, 0, 0.31, 0, 0.74,
     ],
-    locks = new Map()
+    locks = new Map(),
+    aim = new Map()
   let events = [],
     scale = 1
   const { reload, flight, spacing, step, radius } = g.mortar
@@ -59,15 +60,19 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     scale = size
     light.fill(0)
     heat.fill(0)
+    for (const [id, a] of aim) if (g.s[15] - a.time > 23) aim.delete(id)
     for (const [id, lock] of locks) if (now - lock.time > 1.2) locks.delete(id)
     for (let j = 0; j < g.s[19] * 5; j += 5) {
       const [x, z, tx, tz] = g.fxf.subarray(j, j + 4),
         kind = g.fx[j + 4]
+      if (kind === 4 || kind === 12 || (kind >= 14 && kind <= 18)) {
+        aim.set(tile(x, z), { tx, tz, time: g.s[15] })
+      }
       if (kind === 24) {
         stains.push({ x, z, phase: tx, t: g.s[15] })
         continue
       }
-      if ([2, 3, 6].includes(kind))
+      if ([2, 3, 6, 26].includes(kind))
         scorch.push({ x, z, ruin: kind === 3, r: kind === 3 ? 1.4 : tx, t: g.s[15] })
       if (kind === 1 || kind === 19) {
         const key = tile(x, z)
@@ -84,8 +89,8 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     if (stains.length > 270) stains.splice(0, stains.length - 270)
     if (scorch.length > 75) scorch.splice(0, scorch.length - 75)
     for (const { x, z, tx, kind, t } of events) {
-      if ((kind === 2 || kind === 3 || kind === 6) && t < 0.89) {
-        const radius = kind === 3 ? 5 : 3 + 1.5 * tx
+      if ((kind === 2 || kind === 3 || kind === 6 || kind === 26) && t < 0.89) {
+        const radius = kind === 3 ? 5 : kind === 26 ? tx * 1.8 : 3 + 1.5 * tx
         illuminate(x, z, radius, 249 * (1 - t / 0.89) ** 2)
       }
       if ((kind === 1 || kind === 11 || kind === 16 || kind === 18) && t < 0.15)
@@ -463,24 +468,41 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       }
       return
     }
-    if (kind === 11 || kind === 16 || kind === 21) {
+    if (kind === 11 || kind === 16) {
+      if (f < 0.22) flash(a, b, scale * (0.51 + f), '#ff9332db')
+      return
+    }
+    if (kind === 26) {
+      c.globalAlpha = 1 - f
+      const r = scale * tx
+      if (f < 0.37) {
+        flash(a, b, r * (0.53 + f * 2), '#ff6b16c0')
+        flash(a, b, r * 0.39, '#ffdc8ff5')
+        ellipse(c, a, b, r * Math.sqrt(f * 2.7), '#ffb465a3', true)
+      }
+      c.globalAlpha = Math.pow(1 - f, 1.7) * 0.8
+      sprite(c, 82, a, b - r * (0.18 + f * 0.36), r * (0.58 + f), r * (0.59 + f))
+      c.globalAlpha = (1 - f) * 0.49
+      sprite(c, 84, a, b - r * (0.23 + f * 0.77), r * (0.57 + f * 0.71), r * (0.55 + f * 0.74))
+      return
+    }
+    if (kind === 21) {
       const p = Math.min(1, f * 1.48),
-        amp = kind === 11 ? 2.66 : kind === 16 ? 0.37 : 0.78
-      const acid = kind === 21
-      const col = acid ? '#a6fb23' : '#ff9719'
+        amp = 0.78
+      const col = '#a6fb23'
       if (p < 1) {
         for (let i = 0; i < 6; i++) {
           const q = Math.max(0, p - 0.047 * i)
           const px = a + (dx - a) * q,
             py = b + (dy - b) * q - q * (1 - q) * 4 * scale * amp
-          gradient(c, px, py, scale * (0.08 + i * 0.023), acid ? '#b7f04a67' : '#ddd4c87b')
+          gradient(c, px, py, scale * (0.08 + i * 0.023), '#b7f04a67')
           if (i === 0) flash(px, py, 0.26 * scale, col + 'f6')
         }
       } else {
         c.globalAlpha = (1 - f) * 2.78
-        flash(dx, dy, scale * (acid ? 0.89 : 1.72), col + 'df')
-        flash(dx, dy, scale * 0.62, acid ? '#a3ed44a5' : '#ffedb6f1')
-        ellipse(c, dx, dy, scale * (f - 0.64) * (acid ? 2.35 : 4.2), col + 'b6', true)
+        flash(dx, dy, scale * 0.89, col + 'df')
+        flash(dx, dy, scale * 0.62, '#a3ed44a5')
+        ellipse(c, dx, dy, scale * (f - 0.64) * 2.35, col + 'b6', true)
       }
       return
     }
@@ -508,7 +530,35 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       }
     }
   }
+  // The flight clock lives in Blood. Tactical pause, speed changes and an
+  // imported save all show the round at the same point along the same arc.
+  function drawRounds(alpha) {
+    for (let i = 0; i < g.s[R.airborne] * 7; i += 7) {
+      const id = g.rounds[i + 4],
+        high = id === 5,
+        ticks = g.flights[id]
+      const t = 1 - (g.rounds[i + 6] - alpha) / ticks
+      const [a, b] = project(g.roundsf[i], g.roundsf[i + 1], high ? 0.84 : 0.54)
+      const [x, y] = project(g.roundsf[i + 2], g.roundsf[i + 3], 0.09)
+      const height = scale * (high ? 2.66 : 0.37)
+      const point = (p) => [a + (x - a) * p, b + (y - b) * p - 4 * height * p * (1 - p)]
+      const [px, py] = point(t)
+      if (px < -scale || py < -scale || px > innerWidth + scale || py > innerHeight + scale) continue
+      c.globalAlpha = 1
+      for (let j = 1; j <= 5; j++) {
+        const p = t - j * 0.037
+        if (p < 0) break
+        const [u, v] = point(p)
+        gradient(c, u, v, scale * (0.05 + j * 0.021), '#e8dac865')
+      }
+      const [tailX, tailY] = point(Math.max(0, t - 0.062))
+      line(tailX, tailY, px, py, Math.max(1.6, scale * 0.052), '#ffd791')
+      flash(px, py, scale * 0.24, '#ff9507f0')
+      flash(px, py, scale * 0.096, '#ffffeeff')
+    }
+  }
   function draw(dt, alpha) {
+    drawRounds(alpha)
     if (g.s[23] > reload - flight - 2 * spacing) salvo(g.s[24], g.s[25], reload - g.s[23] + alpha)
     for (let id = 1; id < g.support.length; id++) {
       const { slot, reload } = g.support[id]
@@ -528,6 +578,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     searchlight,
     damage,
     light,
+    aim,
     heat,
     salvo,
     draw,
@@ -537,6 +588,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       events = []
       stains.length = scorch.length = 0
       locks.clear()
+      aim.clear()
     },
   }
 }

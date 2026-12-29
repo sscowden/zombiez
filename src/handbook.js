@@ -84,6 +84,7 @@ function building(g, k, level) {
       ['Noise', noise ? noise + ' tiles' : 'Silent'],
       ['Per volley', ammo ? ammo + ' ammo' : k === 25 || k === 32 ? '1/12 fuel' : k === 21 ? 'Grid' : 'Free'],
     )
+    if (weapon.flight) data.push(['Flight', weapon.flight / 20 + ' s'])
   } else if (k === 24) data.push(['Range', (6.2 + 0.6 * level).toFixed(1) + ' tiles'], ['Pulse', '0.45 s'])
   else if (k === 20) data.push(['Blast', '2 tiles'], ['Damage', 16])
   else if (k === 19) data.push(['Damage', level], ['Interval', '0.3 s'])

@@ -21,6 +21,9 @@ pub struct Member { kind: i32, team: i32, selected: i32, goal: i32, quiet: i32 }
 @derive(Copy)
 pub struct Patrol { x:f32, z:f32, active:i32 }
 @repr(C)
+@derive(Copy)
+pub struct Shell { x:f32, z:f32, tx:f32, tz:f32, weapon:i32, power:i32, left:i32 }
+@repr(C)
 pub struct Game {
     s: [i32; 128]
     terrain: [i32; 3481]
@@ -39,6 +42,7 @@ pub struct Game {
     noise: [i32;3481]
     priority:[i32;1024]
     patrol:[Patrol;256]
+    rounds:[Shell;1280]
 }
 
 priv fn tile(x: i32, z: i32) -> u64 { ((z + 29) * 59 + x + 29).to_u64() }
@@ -267,6 +271,7 @@ priv fn blank() -> Game {
         buildings: [Building { kind:0,x:0.0,z:0.0,hp:0,max_hp:0,level:1,cd:0 }; 1024],
         guards: [Guard { x:0.0,z:0.0,hp:0,cd:0,tx:0.0,tz:0.0 }; 256],
         enemies: [Zombie { x:0.0,z:0.0,hp:0,phase:0,vx:0.0,vz:0.0,awake:0 }; 24576],
+        rounds:[Shell {x:0.0,z:0.0,tx:0.0,tz:0.0,weapon:0,power:0,left:0};1280],
         walk: [-1; 3481], priority:[0;1024], patrol:[IDLE;256],
         events: [Event { x:0.0,z:0.0,tx:0.0,tz:0.0,kind:0 }; 1024]
     }

@@ -80,6 +80,8 @@ export async function trial({
   difficulty = 1,
   defense = true,
   support = true,
+  targeting = region === 1 ? { 23: 1 } : {},
+  reserves = 12,
   log = false,
   out = '',
   days = 10,
@@ -200,6 +202,21 @@ export async function trial({
       if (code === 8 && construct(1) === 0) continue
       if (code === 15 && construct(8) === 0) continue
       if (code) break
+    }
+    // A final garrison is more useful than leaving the treasury full.
+    // Only spend late surplus, after paying for repairs and construction.
+    if (target >= s[R.nights] && s[R.nights] && mode !== 0) {
+      const roles = [31, 31, 30, 33, 35, 33]
+      for (let n = 0; n < 3 && s[0] >= 320 && s[18] < reserves + 6; n++) {
+        const code = construct(roles[s[18] % roles.length])
+        if (code) break
+      }
+    }
+    // The ice fronts have long sight lines. Engage armored enemies before
+    // they hit a crossing. The other regions default to local defense.
+    for (let id = 0; id < s[17]; id++) {
+      const priority = targeting[b[id * 7]]
+      if (priority !== undefined && priority !== g.priority[id] && b[id * 7 + 3] > 0) call(62, id, priority)
     }
     for (const [lane, ids] of researchOrder.entries()) {
       if (g.queue[lane * 4]) continue

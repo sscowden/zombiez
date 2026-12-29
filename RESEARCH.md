@@ -1,6 +1,6 @@
 # Research notes for Lastlight
 
-I checked Cody’s public timeline and replies through the afternoon of December 29, 2026, Eastern time. The 15 relevant posts and replies I found match the list supplied by Grokbot. The linked launch footage and the [Deadswell site](https://deadswell.com/) establish the gameplay context. An older, separate first-person co-op game also appears in searches for Cody and zombies. It was excluded. Deleted, private, unindexed or later posts may be missing.
+I checked Cody’s public timeline and replies through the evening of December 29, 2026, Eastern time, including a second pass via [the public timeline mirror](https://www.teapawt.net/webdevcody/with_replies). The 15 posts and replies with substantive game information I found match the list supplied by Grokbot. The linked launch footage and the [Deadswell site](https://deadswell.com/) establish the gameplay context. An older, separate first-person co-op game also appears in searches for Cody and zombies. It was excluded. Deleted, private, unindexed or later posts may be missing.
 
 ## Post review
 

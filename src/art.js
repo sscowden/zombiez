@@ -15,9 +15,37 @@ export const atlases = [
   'shamble',
   'patrol',
   'ordnance',
+  'settlements',
+  'detail',
 ]
 export const shadow = atlases.length * 9
+// Local building shapes and coordinates of each radio beacon, relative
+// to the cropped center. The plots and combat ranges stay identical.
+export const settlements = [
+  { cell: 0, heights: [4.84, 2.54, 2.75], beacon: [0.06, -0.448] },
+  { cell: 126, heights: [4.67, 2.51, 2.34], beacon: [0.05, -0.347] },
+  { cell: 129, heights: [4.67, 2.37, 2.44], beacon: [0.063, -0.359] },
+  { cell: 132, heights: [5.04, 2.45, 2.83], beacon: [0.052, -0.35] },
+]
 const custom = {
+  135:[76,10,334,404],
+  136:[525,7,209,405],
+  137:[931,8,228,408],
+  138:[69,421,279,402],
+  139:[534,419,194,405],
+  140:[894,423,287,402],
+  141:[67,842,271,408],
+  142:[472,829,273,421],
+  143:[869,910,352,340],
+  126: [3, 3, 414, 400],
+  127: [427, 33, 401, 363],
+  128: [840, 69, 414, 332],
+  129: [3, 411, 411, 395],
+  130: [420, 437, 406, 358],
+  131: [845, 444, 409, 353],
+  132: [7, 808, 411, 446],
+  133: [417, 865, 411, 377],
+  134: [835, 827, 414, 425],
   117: [14, 33, 380, 344],
   118: [421, 0, 414, 399],
   119: [914, 25, 301, 363],

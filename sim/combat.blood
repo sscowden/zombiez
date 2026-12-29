@@ -154,6 +154,7 @@ priv fn tick(mut g: Game) {
         links[i] = head[p]
         head[p] = i.to_i32()
     }
+    resolve_rounds(mut g,head,links)
     for i in 0..g.s[17].to_u64() {
         let b = g.buildings[i]
         if b.hp <= 0 || (gun_for(b.kind) == 15 && b.kind != 24) { continue }

@@ -47,7 +47,16 @@ for (const category of ['Colony', 'Defenses', 'Troops']) {
 }
 group(
   'Weapons at level one',
-  ['Weapon', 'Reach', 'Damage', 'Seconds per volley', 'Splash radius', 'Noise reach', 'Supply per volley'],
+  [
+    'Weapon',
+    'Reach',
+    'Damage',
+    'Seconds per volley',
+    'Flight time',
+    'Splash radius',
+    'Noise reach',
+    'Supply per volley',
+  ],
   g.spec.flatMap((_, k) => {
     const w = g.weapon(k)
     if (!w) return []
@@ -57,6 +66,7 @@ group(
         w.range,
         w.damage,
         w.delay / 20,
+        w.flight ? w.flight / 20 + ' s' : '—',
         w.splash || 'Single',
         w.noise || 'Silent',
         w.ammo ? w.ammo + ' ammo' : k === 25 || k === 32 ? '1/12 fuel' : k === 21 ? 'Grid power' : '—',

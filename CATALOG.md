@@ -61,23 +61,23 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 
 ## Weapons at level one
 
-| Weapon | Reach | Damage | Seconds per volley | Splash radius | Noise reach | Supply per volley |
-| --- | --- | --- | --- | --- | --- | --- |
-| Command post | 4.7 | 1 | 0.45 | Single | 2 | 1 ammo |
-| Watchtower | 4.7 | 1 | 0.5 | 0.56 | 4 | 1 ammo |
-| Ranger | 4 | 1 | 0.6 | Single | 2 | 1 ammo |
-| Arc spire | 3.65 | 2 | 1.1 | 1.08 | 3 | Grid power |
-| Rotary gun | 5.45 | 2 | 0.2 | 0.65 | 6 | 2 ammo |
-| Siege mortar | 9 | 4 | 2.45 | 1.97 | 7 | 4 ammo |
-| Cinder jet | 3.3 | 2 | 0.45 | 1.28 | 4 | 1/12 fuel |
-| Pillbox | 4.2 | 2 | 0.35 | 0.42 | 4 | 1 ammo |
-| Sharpshooter | 8.1 | 12 | 1.35 | Single | 3 | 1 ammo |
-| Gunner | 4.9 | 1 | 0.25 | 0.57 | 6 | 2 ammo |
-| Fire crew | 3.2 | 2 | 0.45 | 1.01 | 4 | 1/12 fuel |
-| Rocketeer | 6.7 | 5 | 1.75 | 1.52 | 6 | 3 ammo |
-| Scout | 4.6 | 1 | 0.75 | Single | Silent | — |
-| Corpsman | 3.3 | 1 | 0.8 | Single | 1 | 1 ammo |
-| Staghound | 5.9 | 3 | 0.4 | 0.95 | 6 | 2 ammo |
+| Weapon | Reach | Damage | Seconds per volley | Flight time | Splash radius | Noise reach | Supply per volley |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Command post | 4.7 | 1 | 0.45 | — | Single | 2 | 1 ammo |
+| Watchtower | 4.7 | 1 | 0.5 | — | 0.56 | 4 | 1 ammo |
+| Ranger | 4 | 1 | 0.6 | — | Single | 2 | 1 ammo |
+| Arc spire | 3.65 | 2 | 1.1 | — | 1.08 | 3 | Grid power |
+| Rotary gun | 5.45 | 2 | 0.2 | — | 0.65 | 6 | 2 ammo |
+| Siege mortar | 9 | 4 | 2.45 | 0.5 s | 1.97 | 7 | 4 ammo |
+| Cinder jet | 3.3 | 2 | 0.45 | — | 1.28 | 4 | 1/12 fuel |
+| Pillbox | 4.2 | 2 | 0.35 | — | 0.42 | 4 | 1 ammo |
+| Sharpshooter | 8.1 | 12 | 1.35 | — | Single | 3 | 1 ammo |
+| Gunner | 4.9 | 1 | 0.25 | — | 0.57 | 6 | 2 ammo |
+| Fire crew | 3.2 | 2 | 0.45 | — | 1.01 | 4 | 1/12 fuel |
+| Rocketeer | 6.7 | 5 | 1.75 | 0.3 s | 1.52 | 6 | 3 ammo |
+| Scout | 4.6 | 1 | 0.75 | — | Single | Silent | — |
+| Corpsman | 3.3 | 1 | 0.8 | — | Single | 1 | 1 ammo |
+| Staghound | 5.9 | 3 | 0.4 | — | 0.95 | 6 | 2 ammo |
 
 Range and splash are in tiles. Without enough rounds a gun takes twice as long to reload. A power deficit shuts off arc weapons and tracking floods, then halves the firing rate of rotary guns and siege mortars. Both reload penalties can apply together.
 

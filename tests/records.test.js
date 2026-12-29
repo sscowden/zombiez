@@ -62,10 +62,13 @@ test('weapon data follows combat effects without mutating a colony', async () =>
     noise: 4,
     ammo: 1,
     offline: 0,
+    flight: 0,
   })
   assert.equal(g.weapon(6, 3).delay, 4)
   assert.equal(g.weapon(6, 3).damage, 3)
   assert.equal(g.weapon(24), null)
+  assert.equal(g.weapon(23).flight, 10)
+  assert.equal(g.weapon(33).flight, 6)
   assert.deepEqual(g.raw, initial)
   g.tech[23] = g.tech[24] = 1
   assert.equal(g.weapon(7).delay, 9)

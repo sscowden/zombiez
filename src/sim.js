@@ -52,6 +52,7 @@ export const stat = Object.freeze({
   volume: 121,
   roused: 122,
   geography: 123,
+  airborne: 124,
 })
 export const troop = (k) => k === 7 || (k >= 30 && k <= 36)
 export const barrier = (k) => k === 5 || (k >= 17 && k <= 20)
@@ -77,6 +78,7 @@ export const layout = {
   noise: 3481,
   priority: 1024,
   patrol: 3 * 256,
+  rounds: 7 * 1280,
 }
 
 export async function createGame(bytes, seed = 42, options = {}) {
@@ -95,7 +97,7 @@ export async function createGame(bytes, seed = 42, options = {}) {
     let offset = 0
     for (const [name, size] of Object.entries(layout)) {
       game[name] = game.raw.subarray(offset, offset + size)
-      if (['b', 'u', 'e', 'fx', 'patrol'].includes(name))
+      if (['b', 'u', 'e', 'fx', 'patrol', 'rounds'].includes(name))
         game[name + 'f'] = new Float32Array(mem, ptr + offset * 4, size)
       offset += size
     }
@@ -119,8 +121,10 @@ export async function createGame(bytes, seed = 42, options = {}) {
       noise: read(4),
       ammo: read(5),
       offline: read(6),
+      flight: read(7),
     }
   }
+  game.flights = { 5: game.weapon(23).flight, 11: game.weapon(33).flight }
   game.projects = Array.from({ length: 25 }, (_, k) => Array.from({ length: 4 }, (_, j) => call(28, k, j)))
   game.market = Array.from({ length: 5 }, (_, k) => Array.from({ length: 3 }, (_, j) => call(33, k, j)))
   const [reload, flight, spacing, radius, step] = Array.from({ length: 5 }, (_, i) => call(20, i))

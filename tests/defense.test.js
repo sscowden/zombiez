@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { restore, serialize } from '../src/saves.js'
 import { createGame, stat as R, order, tile, troop } from '../src/sim.js'
 const bytes = fs.readFileSync(new URL('../public/lastlight.wasm', import.meta.url))
 async function scenario() {
@@ -72,6 +73,11 @@ test('specialists and automated defenses each generate their own combat event', 
     const e = walker(g, 8, 0, 25)
     g.call(15, 1)
     assert.equal(countEvent(g, kind), 1, 'kind ' + k)
+    if ([23, 33].includes(k)) {
+      assert.equal(g.e[e + 2], 25)
+      g.call(15, g.weapon(k).flight)
+      assert.equal(countEvent(g, 26), 1)
+    }
     if (k !== 24) assert.ok(g.e[e + 2] < 25)
   }
 })
@@ -185,4 +191,40 @@ test('regular fire has finite shrapnel, while a support strike can clear the who
   assert.ok(g.s[12] > 0 && g.s[12] <= 10)
   assert.equal(g.call(8, 8, -5), 0)
   assert.equal(g.s[16], 0)
+})
+
+test('automated fire lands on the forecast tick, including across a save and demolition', async () => {
+  for (const k of [23, 33]) {
+    const g = await scenario()
+    if (k === 33) place(g, 15, -2, -4)
+    const gun = place(g, k, 6, 0)
+    walker(g, 11, 0, 25)
+    const { flight, damage } = g.weapon(k)
+    assert.equal(flight, k === 23 ? 10 : 6)
+    g.call(15, 1)
+    if (k === 23) assert.equal(g.call(11, gun), 0)
+    g.call(15, flight - 2)
+    const loaded = await scenario()
+    restore(loaded, serialize(g))
+    for (const game of [g, loaded]) {
+      assert.equal(game.s[R.airborne], 1)
+      game.call(15, 1)
+      assert.equal(game.e[2], 25)
+      game.call(15, 1)
+      assert.equal(game.s[R.airborne], 0)
+      assert.equal(game.e[2], 25 - damage)
+      assert.equal(countEvent(game, 26), 1)
+    }
+  }
+})
+test('a shell hits its landing site, never an enemy that moved clear', async () => {
+  const g = await scenario()
+  place(g, 23, 6, 0)
+  walker(g, 11, 0, 25)
+  g.call(15, 1)
+  g.ef[0] = 21
+  walker(g, 11.6, 0, 25)
+  g.call(15, g.weapon(23).flight)
+  assert.equal(g.e[2], 25)
+  assert.equal(g.e[9], 25 - g.weapon(23).damage)
 })
