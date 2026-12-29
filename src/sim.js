@@ -105,6 +105,20 @@ export async function createGame(bytes, seed = 42, options = {}) {
     return code
   })
   game.spec = Array.from({ length: 40 }, (_, k) => Array.from({ length: 12 }, (_, j) => call(16, k, j)))
+  game.weapon = (kind, level = 1) => {
+    const read = (field) => call(61, kind, level * 10 + field)
+    const reach = read(0)
+    if (!reach) return null
+    return {
+      range: reach / 100,
+      splash: read(1) / 100,
+      damage: read(2),
+      delay: read(3),
+      noise: read(4),
+      ammo: read(5),
+      offline: read(6),
+    }
+  }
   game.projects = Array.from({ length: 25 }, (_, k) => Array.from({ length: 4 }, (_, j) => call(28, k, j)))
   game.market = Array.from({ length: 5 }, (_, k) => Array.from({ length: 3 }, (_, j) => call(33, k, j)))
   const [reload, flight, spacing, radius, step] = Array.from({ length: 5 }, (_, i) => call(20, i))

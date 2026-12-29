@@ -1,3 +1,4 @@
+import { supportArt } from './art.js'
 import { stat as R, regionNames, modes, difficulties } from './sim.js'
 import { names, tools, front, research, faculties, climates, campaigns, resources } from './catalog.js'
 import { icon, art, amount } from './hud.js'
@@ -12,6 +13,7 @@ export const labels = {
   armory: 'Armory',
   intel: 'Field report',
   guide: 'Field manual',
+  catalog: 'Field catalog',
   menu: 'Lastlight',
   setup: 'New colony',
   confirm: 'Replace colony?',
@@ -99,7 +101,7 @@ function market(g) {
    .join('')}</div>`
 }
 
-function armory(g) {
+function armory(g, world) {
   const s = g.s,
     p = s[R.recipe]
   return `<div class="lead">One cycle every five seconds. Ballistic weapons reload twice as slowly without enough ammunition.${costText(g, [R.steel, R.ammo, R.shells])}</div>
@@ -125,7 +127,7 @@ function armory(g) {
            : blocked
              ? 'Resupply'
              : 'Ready'
-     return `<button data-arm="${i}" class="entry">${icon(symbol)}<span><strong>${name} · ${key}</strong><span>${detail}</span></span><b>${status}</b></button>`
+     return `<button data-arm="${i}" class="entry"><img src="${world.portrait(supportArt[i])}" alt=""><span><strong>${name} · ${key}</strong><span>${detail}</span></span><b>${status}</b></button>`
    })
    .join('')}</div>`
 }
@@ -134,11 +136,11 @@ const guide = `<div class="guide">
 <article><h3>First daylight</h3><p>Keep the command post alive. Close the gaps with walls or gates. Reinforce the side marked on the minimap and set a second line of guns behind it. Use Space to plan while paused.</p>
 <h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The + values show potential output per five seconds.</p>
 <h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three.</p></article>
-<article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them.</p>
+<article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them.</p>
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets.</p></article>
 <article><h3>Command keys</h3>
-${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom · Home to center'], ['Esc', 'Cancel or open menu'], ['T / I / M', 'Research, armory, trade'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom · Home to center'], ['Esc', 'Cancel or open menu'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
 <p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
 
 function setup(g) {
@@ -171,11 +173,12 @@ export function panel(mode, g, world, stress) {
     canLoad = !!readSave()
   let title = labels[mode],
     content = ''
-  if (mode === 'research') content = projects(g, world.pictures)
-  else if (mode === 'armory') content = armory(g)
+  if (mode === 'catalog') content = '<div id="library"></div>'
+  else if (mode === 'research') content = projects(g, world.pictures)
+  else if (mode === 'armory') content = armory(g, world)
   else if (mode === 'market') content = market(g)
   else if (mode === 'setup') content = setup(g)
-  else if (mode === 'guide') content = guide
+  else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
   else if (mode === 'repairs') {
     const cost = g.call(34, 0)
@@ -210,6 +213,7 @@ export function panel(mode, g, world, stress) {
       `<p>${regionNames[s[R.region]]} · ${modes[s[R.mode]]} · Day ${s[8]} · Seed ${g.seed}</p>` +
       button('close', 'Return to colony', true) +
       button('guide', 'Field manual') +
+      button('catalog', 'Field catalog') +
       button('intel', 'Field report') +
       (!stress
         ? button('save', 'Save colony') +

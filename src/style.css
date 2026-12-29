@@ -732,10 +732,11 @@ section button.primary {
   font-size: clamp(10px, 0.82vw, 14px);
   line-height: 1.12;
 }
-#actions svg {
-  width: 40%;
-  height: 48%;
-  filter: drop-shadow(0 0 6px #ffa12f6b);
+#actions img {
+  width: 57%;
+  height: 58%;
+  object-fit: contain;
+  filter: drop-shadow(1px 2px 3px #000c);
 }
 #actions kbd {
   font-size: 10px;
@@ -762,7 +763,7 @@ section button.primary {
   background: #a395783f;
   height: var(--progress);
 }
-#actions button:disabled svg {
+#actions button:disabled img {
   opacity: 0.4;
 }
 #actions button.blocked,
@@ -772,7 +773,7 @@ section button.primary {
   border-color: #444c49;
   background: #1b2122;
 }
-#actions button.blocked svg {
+#actions button.blocked img {
   opacity: 0.55;
 }
 #build button.poor img {
@@ -1226,10 +1227,10 @@ section.armory {
 .entry span span {
   margin-top: 1px;
 }
-.entry svg {
-  color: var(--gold);
-  width: 23px;
-  height: 23px;
+.entry img {
+  width: 35px;
+  height: 35px;
+  object-fit: contain;
 }
 .tools-list {
   margin-top: 8px;

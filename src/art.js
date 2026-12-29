@@ -14,9 +14,19 @@ export const atlases = [
   'bastion',
   'shamble',
   'patrol',
+  'ordnance',
 ]
 export const shadow = atlases.length * 9
 const custom = {
+  117: [14, 33, 380, 344],
+  118: [421, 0, 414, 399],
+  119: [914, 25, 301, 363],
+  120: [17, 404, 389, 422],
+  121: [406, 406, 443, 367],
+  122: [859, 398, 395, 386],
+  123: [4, 835, 409, 396],
+  124: [422, 821, 407, 426],
+  125: [838, 812, 404, 426],
   99: [47, 10, 317, 392],
   100: [520, 0, 227, 409],
   101: [868, 18, 362, 373],
@@ -126,3 +136,6 @@ export function stride(first, dx, dz, beat) {
   return first + row + cycle[Math.floor(beat) & 3]
 }
 export const aspects = crops.map(([, , w, h]) => w / h)
+
+export const supportArt = [117, 118, 119, 120, 121, 122]
+export const supplyArt = [0, 123, 124, 125, 51]

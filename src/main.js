@@ -1,3 +1,4 @@
+import { mountCatalog } from './handbook.js'
 import { radar } from './radar'
 import { ambience, enable, sound, toggle } from './sound'
 import './style.css'
@@ -119,12 +120,14 @@ function setTab(index) {
     const k = +btn.dataset.kind
     btn.onclick = () => selectTool(k)
     bindTip(btn, () => {
-      const code = g.call(29, k),
-        r = g.call(46, k, 1)
+      const code = g.call(29, k)
+      const weapon = g.weapon(k)
       return info(
         names[k],
         desc[k] +
-          (r ? `<div>Range ${r / 100} tiles</div>` : '') +
+          (weapon
+            ? `<div>${weapon.range} tiles · ${weapon.damage} damage · ${weapon.offline ? 'Offline' : weapon.delay / 20 + 's per volley'}</div>`
+            : '') +
           (code ? `<div class="short">${reason(g, code, k)}</div>` : ''),
         cost(g, k),
       )
@@ -148,7 +151,7 @@ function selectTool(k) {
   }
   const code = k === 46 ? 0 : k >= 42 ? g.call(55, k - 42) : k < 40 ? g.call(29, k) : 0
   if (code === 16 || code === 17 || code === 26) {
-    notice(reason(g, code, k))
+    show('catalog', '', k < 40 ? 'b' + k : 'a' + (k - 40))
     return
   }
   if (k < 40 && !tabs[tab][1].includes(k)) setTab(tabs.findIndex(([, items]) => items.includes(k)))
@@ -272,6 +275,18 @@ function update() {
   displayAlerts()
   mini.draw()
 }
+function upgradeInfo() {
+  const i = selected * 7,
+    k = g.b[i],
+    level = g.b[i + 5]
+  const next = g.weapon(k, level + 1)
+  const gun = next ? ` · ${next.range} tiles · ${next.damage} damage · ${next.delay / 20}s per volley` : ''
+  return info(
+    names[k] + ' · Level ' + (level + 1),
+    g.spec[k][5] * (level + 1) + ' max HP' + gun + '<div>' + desc[k] + '</div>',
+    cost(g, k, true),
+  )
+}
 function refreshContext() {
   let html = ''
   if (selected >= 0) {
@@ -293,6 +308,7 @@ function refreshContext() {
     if (link) html += `<button data-open="${link}">${link === 'market' ? 'Trade' : link}</button>`
     if (hp < max) html += `<button data-action="10">Repair · ${Math.ceil((max - hp) / 12)} gold</button>`
     if (k && level < 3 && k !== 20) html += '<button data-action="9">Upgrade</button>'
+    html += '<button data-open="catalog" title="Catalog [K]">Details</button>'
     if (k) html += '<button data-action="11">Salvage</button>'
   } else if (tool) {
     if (tool === 46)
@@ -305,7 +321,17 @@ function refreshContext() {
     }
   } else if (squad) {
     const quiet = g.roster.some((v, i) => i % 5 === 4 && g.roster[i - 2] && v && i < g.s[18] * 5)
-    html = `<strong>${g.s[R.chosen]} selected</strong><span>Right-click to keep control</span><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
+    let kind = -1
+    for (let i = 0; i < g.s[18]; i++)
+      if (g.roster[i * 5 + 2]) {
+        if (kind >= 0 && kind !== g.roster[i * 5]) {
+          kind = -1
+          break
+        }
+        kind = g.roster[i * 5]
+      }
+    const details = kind >= 0 ? `<button data-open="catalog" title="Catalog [K]">${names[kind]}</button>` : ''
+    html = `<strong>${g.s[R.chosen]} selected</strong>${details}<span>Click ground to move</span><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
   }
   context.hidden = !html
   if (html) html += '<button data-close aria-label="Deselect">✕</button>'
@@ -313,14 +339,7 @@ function refreshContext() {
     context.innerHTML = html
     context.dataset.html = html
     const upgrade = context.querySelector('[data-action="9"]')
-    if (upgrade)
-      bindTip(upgrade, () =>
-        info(
-          'Upgrade',
-          'Adds durability and improves output or weapon performance where applicable.',
-          cost(g, g.b[selected * 7], true),
-        ),
-      )
+    if (upgrade) bindTip(upgrade, upgradeInfo)
   }
 }
 
@@ -648,7 +667,14 @@ function restart({ json, seed, options } = {}) {
   setPause(true)
   show('')
 }
-function show(mode, message = '') {
+function featuredItem() {
+  if (tool && tool < 40) return 'b' + tool
+  if (tool >= 40 && tool < 46) return 'a' + (tool - 40)
+  if (selected >= 0) return 'b' + g.b[selected * 7]
+  if (squad) for (let i = 0; i < g.s[18]; i++) if (g.roster[i * 5 + 2]) return 'b' + g.roster[i * 5]
+  return 'b6'
+}
+function show(mode, message = '', featured) {
   keys.clear()
   clearDrag()
   tip.hidden = true
@@ -660,6 +686,14 @@ function show(mode, message = '') {
   if (mode) {
     section.className = 'panel ' + mode
     section.innerHTML = panel(mode, g, world, stress)
+    if (mode === 'catalog')
+      mountCatalog(
+        section.querySelector('#library'),
+        g,
+        world,
+        featured || featuredItem(),
+        !featured && selected >= 0 ? g.b[selected * 7 + 5] : 1,
+      )
     section.scrollTop = scroll
     section.querySelector('.response').textContent = message
     paint()
@@ -690,7 +724,7 @@ dialog.onclick = (e) => {
     opt = d.option
   if (d.place) {
     show('')
-    selectTool(+d.place)
+    if (tool !== +d.place) selectTool(+d.place)
     return
   }
   if (d.tech || d.buy || d.sell || d.recipe) {
@@ -733,7 +767,7 @@ dialog.onclick = (e) => {
       return
     }
     show('')
-    selectTool(k + 40)
+    if (tool !== k + 40) selectTool(k + 40)
     return
   }
   if (opt === 'save') {
@@ -800,7 +834,7 @@ window.onkeydown = (e) => {
   if (/^[1-8]$/.test(k)) buttons[+k - 1]?.click()
   if (k === 'r') $('#rally').click()
   for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
-  const screen = { h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
+  const screen = { k: 'catalog', h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
   if (screen) show(screen)
   if (k === 'b') $('#clearland').click()
   if (k === 'n') $('#noise').click()

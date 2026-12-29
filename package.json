@@ -7,12 +7,13 @@
     "wasm": "sh build.sh",
     "dev": "vite",
     "build": "npm run wasm && vite build",
-    "test": "npm run wasm && node --test tests/*.test.js",
+    "test": "npm run wasm && node --test tests/*.test.js && node scripts/catalog.js --check",
     "preview": "vite preview",
     "portable": "npm run wasm && node scripts/portable.js",
-    "test:browser": "npm run portable && node tests/browser.js && node tests/command.js && node tests/siege.js",
+    "test:browser": "npm run portable && node tests/browser.js && node tests/command.js && node tests/catalog.js && node tests/siege.js",
     "art": "sh scripts/art.sh",
-    "trial": "node scripts/trial.js"
+    "trial": "node scripts/trial.js",
+    "catalog": "node scripts/catalog.js"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",

@@ -8,6 +8,8 @@ An original single-player zombie colony survival RTS. Defend an isolated radio p
 
 You begin paused. Select the map button beside Start day for a new seed, region, difficulty or objective. Patrol is a seven-night introduction with extra ammunition each dawn. Long watch is a ten-night campaign with a final 20,000 attackers on Keeper difficulty. Endless keeps sending waves until the command post falls. Scout reduces the wave size and Dire raises it.
 
+Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops, support, research, supplies and infected. Select a building first to view its current level, then compare upgrades. Weapon stats reflect your weather, power and ammunition. Click a locked tool to follow the research path or place the facility it requires.
+
 1. Check the red arrow on the radar. Start by closing gaps with walls or gates. Inspect the watchtower on the threatened side to upgrade it.
 2. Build a foundry, quarry and ammo mill. Each cycle lasts five game seconds. The foundry makes steel from stone. An ammo mill uses steel for rounds or grenades. Keep a surplus of workers, food and power. Build turbines before expanding in cold climates.
 3. Use the signal lab, foundry and barracks to research in parallel. Each facility can reserve three projects. Click a queued project to cancel it and recover its cost. The exchange trades lots of timber, stone, steel, fuel and ammunition.
@@ -31,6 +33,7 @@ The seed changes the shape of the forest, ruins, water and rock formations. Duri
 | Ctrl + 1–4, Alt + 1–4 | Assign and recall squads |
 | B, N | Clear land or toggle the noise overlay |
 | T, I, M | Research, armory and trade |
+| K | Search the catalog or inspect the current selection |
 | E, Q, G | Mortar, Firestrike and grenade |
 | C, X, V | Scatter, Skyhook and Firebreak |
 | Drag, WASD, wheel, Home | Pan, zoom and recenter |
@@ -58,6 +61,7 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research and a late siege |
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
+| `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |
 
 For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
 

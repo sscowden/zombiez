@@ -224,6 +224,7 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
         if code != 0 { return code }
     }
     else if command == 46 { return gun_range(g,x,z) }
+    else if command == 61 { return gun_stat(g,x,z) }
     else if command >= 50 && command <= 53 { return call_in(mut g,(command-50).to_u64(),x,z) }
     else if command == 54 { return SUPPORT[x.to_u64()][z.to_u64()] }
     else if command == 55 { return available(g,x.to_u64()) }

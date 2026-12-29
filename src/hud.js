@@ -1,3 +1,4 @@
+import { supportArt } from './art.js'
 import {
   createIcons,
   Pickaxe,
@@ -79,6 +80,7 @@ import {
 } from 'lucide'
 import { names, resources, resourceIds, tools, tabs } from './catalog.js'
 import { stat as R } from './sim.js'
+import { prices } from './records.js'
 export const $ = (sel) => document.querySelector(sel)
 export const icon = (name) => '<i data-lucide="' + name + '"></i>'
 export const paint = () =>
@@ -196,13 +198,8 @@ art[R.power] = material(
 export const amount = (g, id, n) =>
   `<span title="${resources[id]}" class="${g.s[id] < n ? 'short' : ''}">${art[id]}${n}</span>`
 export function cost(g, k, upgrade = false) {
-  return [0, 1, 2, 7, 11, 3, 4, 8]
-    .map((j) => {
-      if (upgrade && [3, 4, 8].includes(j) && !(j === 3 && (k === 1 || k === 39))) return ''
-      const n = g.spec[k][j],
-        resource = { 7: R.steel, 8: R.power, 11: R.fuel }[j] ?? j
-      return n > 0 ? amount(g, resource, n) : ''
-    })
+  return prices(g, k, upgrade)
+    .map(([id, n]) => amount(g, id, n))
     .join('')
 }
 export function initHUD(g, world) {
@@ -225,6 +222,7 @@ export function initHUD(g, world) {
  </div>
  <div id="operations">
   <div id="links" class="panel">
+   <button id="catalog" data-open="catalog" title="Catalog [K]" aria-label="Catalog">${icon('square-stack')}<span>Catalog</span></button>
    <button data-open="research" title="Research [T]">${icon('flask-conical')}<span>Research</span><b id="studies"></b></button>
    <button data-open="armory" title="Armory [I]">${icon('boxes')}<span>Armory</span></button>
    <button data-open="market" title="Trade [M]">${icon('hand-coins')}<span>Trade</span></button>
@@ -244,7 +242,7 @@ export function initHUD(g, world) {
  </div>
  <div id="commands">
   <div id="groups" class="panel"><button id="rally" title="Select all troops [R]">${icon('users')}<span></span></button>${[1, 2, 3, 4].map((i) => `<button data-team="${i}" title="Assign or recall group ${i}">${i}</button>`).join('')}</div>
-  <div id="actions" class="panel">${tools.map(([id, name, key, graphic], i) => `<button id="${id}" data-support="${i}" aria-label="${name} [${key}]"><kbd>${key}</kbd>${icon(graphic)}<span>${name}</span><em></em></button>`).join('')}</div>
+  <div id="actions" class="panel">${tools.map(([id, name, key, graphic], i) => `<button id="${id}" data-support="${i}" aria-label="${name} [${key}]"><kbd>${key}</kbd><img draggable="false" src="${world.portrait(supportArt[i])}" alt=""><span>${name}</span><em></em></button>`).join('')}</div>
  </div>
  <div id="transport"><button id="start">${icon('play')}<span>Start day</span><kbd>Space</kbd></button>
  <button id="skip" class="panel" hidden>${icon('fast-forward')} Call horde</button>

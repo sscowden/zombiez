@@ -1,5 +1,5 @@
 import { types, widths, heights, offsets } from './catalog.js'
-import { atlases, shadow, crops, rebuilt, stride, aspects } from './art.js'
+import { atlases, shadow, crops, rebuilt, stride, aspects, supplyArt } from './art.js'
 import { uv, tile, barrier, stat as R } from './sim.js'
 import { gradient, paintTerrain } from './terrain.js'
 import { battlefield } from './effects.js'
@@ -23,12 +23,18 @@ export async function makeWorld(canvas, g) {
   function sprite(c, k, x, y, w, h) {
     c.drawImage(images[Math.floor(k / 9)], ...crops[k], x - w / 2, y - h / 2, w, h)
   }
-  const pictures = types.map((k) => {
+  const portraits = new Map()
+  function portrait(k) {
+    if (portraits.has(k)) return portraits.get(k)
     const icon = document.createElement('canvas')
     icon.width = icon.height = 168
-    sprite(icon.getContext('2d'), k, 84, 84, 166, 166)
-    return icon.toDataURL()
-  })
+    const ratio = aspects[k]
+    sprite(icon.getContext('2d'), k, 84, 84, 166 * Math.min(ratio, 1), 166 * Math.min(1 / ratio, 1))
+    const data = icon.toDataURL()
+    portraits.set(k, data)
+    return data
+  }
+  const pictures = types.map(portrait)
   const ground = document.querySelector('#ground'),
     fx = document.querySelector('#fx')
   const base = ground.getContext('2d'),
@@ -366,10 +372,20 @@ export async function makeWorld(canvas, g) {
         [a, b] = project(x, z)
       if (a < -2 * scale || a > width + 2 * scale || b < -scale || b > height + 3 * scale) continue
       const ruin = loot === 4 || s[R.region] === 3,
-        k = ruin ? (p % 2 ? 51 : 52) : 62
+        k = ruin ? (p % 2 ? 51 : 52) : supplyArt[loot]
       const h = scale * (ruin ? 2 : 0.93)
       gpu.draw(shadow, a, b, h * 1.22, h * 0.53, (x + z) * half - 0.1)
       gpu.draw(k, a, b - h * 0.3, h * 1.15, h, (x + z) * half, 1.04)
+      if (ruin && loot !== 4)
+        gpu.draw(
+          supplyArt[loot],
+          a + scale * 0.4,
+          b + scale * 0.07,
+          scale * 0.98,
+          scale * 0.91,
+          (x + z) * half + 0.09,
+          1.34,
+        )
       const y = b - h * 0.87 - 8 + 2 * Math.sin(3 * t + p)
       flash(a, y, 14, '#ffa93c96')
       c.save()
@@ -561,6 +577,7 @@ export async function makeWorld(canvas, g) {
   reset()
   return {
     pictures,
+    portrait,
     sprite,
     point,
     project,
