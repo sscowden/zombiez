@@ -11,7 +11,7 @@ let css = output.find((e) => e.fileName.endsWith('.css')).source
 const uri = (path, type) => 'data:' + type + ';base64,' + readFileSync('public/' + path).toString('base64')
 css = css.replaceAll('/art/regions.webp', uri('art/regions.webp', 'image/webp'))
 const files = { '/lastlight.wasm': uri('lastlight.wasm', 'application/wasm') }
-for (const name of [...atlases, 'soil']) {
+for (const name of [...atlases, 'soil', 'ground']) {
   const path = 'art/' + name + '.webp'
   files['/' + path] = uri(path, 'image/webp')
 }

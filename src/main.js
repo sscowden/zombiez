@@ -1,6 +1,7 @@
+import { prefs, changeSetting } from './preferences.js'
 import { mountCatalog } from './handbook.js'
 import { radar } from './radar'
-import { ambience, enable, sound, toggle } from './sound'
+import { ambience, enable, sound, toggle, volume } from './sound'
 import './style.css'
 import { createGame, tile, order, barrier, stat as R, modes, regionNames } from './sim.js'
 import { makeWorld } from './world.js'
@@ -160,6 +161,7 @@ function selectTool(k) {
 }
 function setPause(state) {
   paused = state
+  world.tune(fps, state)
   acc = 0
   $('#pause').innerHTML = icon(paused ? 'play' : 'pause')
   $('#pause').title = paused ? 'Resume [Space]' : 'Pause [Space]'
@@ -270,7 +272,9 @@ function update() {
       costMs.toFixed(2) +
       ' ms/tick · ' +
       s[16].toLocaleString() +
-      ' infected'
+      ' infected · ' +
+      world.view.backend +
+      (world.view.saving ? ' · Performance' : '')
   refreshContext()
   displayAlerts()
   mini.draw()
@@ -618,12 +622,17 @@ function group(n, assign) {
 for (const btn of document.querySelectorAll('[data-team]')) {
   btn.onclick = (e) => group(+btn.dataset.team, e.ctrlKey || !btn.classList.contains('assigned'))
 }
-$('#sound').onclick = () => {
-  const on = toggle()
+function reflectSound() {
+  const on = prefs.enabled
   $('#sound').innerHTML = icon(on ? 'volume-2' : 'volume-x')
   $('#sound').title = on ? 'Mute sound' : 'Enable sound'
   $('#sound').setAttribute('aria-pressed', String(on))
   paint()
+}
+reflectSound()
+$('#sound').onclick = () => {
+  toggle()
+  reflectSound()
   sound('click')
 }
 document.addEventListener('click', (e) => {
@@ -704,6 +713,19 @@ function show(mode, message = '', featured) {
   highlight()
   ambience(g, world.view, paused || modal)
 }
+dialog.oninput = (e) => {
+  const el = e.target,
+    id = el.dataset.volume
+  if (id) {
+    changeSetting(id, +el.value)
+    el.nextElementSibling.textContent = el.value + '%'
+  } else if (el.id === 'mute-all') {
+    changeSetting('enabled', !el.checked)
+    reflectSound()
+  } else if (el.id === 'gentle') changeSetting('gentle', el.checked)
+  else return
+  volume()
+}
 dialog.onsubmit = (e) => {
   e.preventDefault()
   const data = new FormData(e.target)
@@ -722,6 +744,14 @@ dialog.onclick = (e) => {
   }
   const d = btn.dataset,
     opt = d.option
+  if (d.quality || btn.hasAttribute('data-defaults')) {
+    changeSetting(d.quality ? 'quality' : 'reset', d.quality)
+    reflectSound()
+    volume()
+    world.tune(fps, paused)
+    show('options')
+    return
+  }
   if (d.place) {
     show('')
     if (tool !== +d.place) selectTool(+d.place)
@@ -920,6 +950,20 @@ function eventSounds() {
     else if ([0, 4, 14].includes(kind)) sound('shot')
   }
 }
+let graphicsLost = false
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault()
+  graphicsLost = true
+  setPause(true)
+  if (g.s[15] && !g.s[13] && !stress) save()
+  if (!g.s[13]) show('menu', 'Graphics interrupted · Game paused. You can export this colony.')
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  world.renew()
+  graphicsLost = false
+  if (modal === 'menu') show('menu', 'Graphics restored · Return to the colony when ready.')
+})
+let lastDraw = 0
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000)
   last = now
@@ -928,6 +972,7 @@ function frame(now) {
     fps = (frames * 1000) / (now - sampleStart)
     frames = 0
     sampleStart = now
+    if (!modal) world.tune(fps, paused)
   }
   const dx = +keys.has('d') - keys.has('a'),
     dy = +keys.has('s') - keys.has('w')
@@ -935,7 +980,7 @@ function frame(now) {
     world.pan(dx * dt * 650, dy * dt * 650)
     highlight()
   }
-  if (!modal && !paused) {
+  if (!modal && !paused && !graphicsLost) {
     acc += dt * 20 * speed
     const ticks = Math.floor(acc)
     if (ticks > 0) {
@@ -960,7 +1005,12 @@ function frame(now) {
       if (tool) highlight()
     }
   }
-  world.render(dt, squad, selected, now * 0.001, paused || modal ? 0 : acc)
+  // Dialogs obscure the battlefield and pause play. Let the backdrop
+  // breathe at a lower rate without delaying input or resuming game time.
+  if (!graphicsLost && (!modal || now - lastDraw > 125)) {
+    world.render(dt, squad, selected, now * 0.001, paused || modal ? 0 : acc)
+    lastDraw = now
+  }
   if (now - lastHUD > 135) {
     lastHUD = now
     update()

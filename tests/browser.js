@@ -65,9 +65,18 @@ try {
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/formation.png' })
   await press('Escape')
   assert.equal(await page.locator('#context').isVisible(), false)
-  await page.waitForFunction(() => clips.includes(225) && clips.includes(155) && peak() > 0.0001, null, {
-    timeout: 4000,
-  })
+  await page.waitForFunction(
+    () =>
+      clips.includes(225) &&
+      clips.includes(155) &&
+      clips.includes(280) &&
+      clips.includes(220) &&
+      peak() > 0.0001,
+    null,
+    {
+      timeout: 4000,
+    },
+  )
   await click('#sound')
   await page.waitForTimeout(270)
   assert.ok(await page.evaluate(() => peak() < 0.00001))

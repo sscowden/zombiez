@@ -1,3 +1,4 @@
+import { optionsPanel } from './preferences.js'
 import { supportArt } from './art.js'
 import { stat as R, regionNames, modes, difficulties } from './sim.js'
 import { names, tools, front, research, faculties, climates, campaigns, resources } from './catalog.js'
@@ -15,6 +16,7 @@ export const labels = {
   guide: 'Field manual',
   catalog: 'Field catalog',
   menu: 'Lastlight',
+  options: 'Sound & display',
   setup: 'New colony',
   confirm: 'Replace colony?',
   end: 'Debrief',
@@ -178,6 +180,7 @@ export function panel(mode, g, world, stress) {
   else if (mode === 'armory') content = armory(g, world)
   else if (mode === 'market') content = market(g)
   else if (mode === 'setup') content = setup(g)
+  else if (mode === 'options') content = optionsPanel()
   else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
   else if (mode === 'repairs') {
@@ -212,6 +215,7 @@ export function panel(mode, g, world, stress) {
     content =
       `<p>${regionNames[s[R.region]]} · ${modes[s[R.mode]]} · Day ${s[8]} · Seed ${g.seed}</p>` +
       button('close', 'Return to colony', true) +
+      button('options', 'Sound & display') +
       button('guide', 'Field manual') +
       button('catalog', 'Field catalog') +
       button('intel', 'Field report') +

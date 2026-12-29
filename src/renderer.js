@@ -1,9 +1,10 @@
+import { raster } from './raster.js'
 import { crops, shadow } from './art.js'
 // One indexed quad per visible object. Batching the vertices into one draw also
 // avoids software WebGL drivers expanding an instanced call into thousands of draws.
 export function renderer(canvas, images) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false })
-  if (!gl) throw Error('WebGL 2 is required. Enable hardware acceleration and reload.')
+  if (!gl) return raster(canvas, images)
   const program = gl.createProgram()
   function shader(type, source) {
     const s = gl.createShader(type)
@@ -55,7 +56,7 @@ export function renderer(canvas, images) {
  void main(){
    if(coord.z>=${shadow / 9}.0){
      vec2 p=coord.xy*2.-1.;
-     result=vec4(.005,.009,.014,.79*max(0.,1.-dot(p,p)));
+     result=vec4(.005,.009,.014,.49*max(0.,1.-dot(p,p)));
      return;
    }
    vec4 c=texture(sheets,coord);
@@ -126,8 +127,16 @@ export function renderer(canvas, images) {
     ]
   let n = 0
   return {
+    backend: 'WebGL 2',
     draw(k, x, y, w, h, depth, light = 1, opacity = 1) {
-      if (x + Math.abs(w) < 0 || x - Math.abs(w) > innerWidth || y + h < 0 || y - h > innerHeight) return
+      if (
+        x + Math.abs(w) * 0.5 < 0 ||
+        x - Math.abs(w) * 0.5 > innerWidth ||
+        y + h * 0.5 < 0 ||
+        y - h * 0.5 > innerHeight ||
+        n >= data.length
+      )
+        return
       for (let vertex = 0; vertex < 4; vertex++) {
         data[n++] = x
         data[n++] = y

@@ -1,11 +1,21 @@
+import { prefs, changeSetting } from './preferences.js'
 // Generated outdoor and artillery samples share the output with synthesized
 // transients. Defer playback until the user interacts with the game.
 import { stat as R } from './sim.js'
-export const audioClips = ['wood', 'horde', 'rain', 'impact', 'launch', 'burst', 'arc', 'rotor', 'horn']
-let audio,
-  noise,
-  master,
-  enabled = true
+export const audioClips = [
+  'wood',
+  'horde',
+  'rain',
+  'impact',
+  'launch',
+  'burst',
+  'arc',
+  'rotor',
+  'horn',
+  'radio',
+  'breach',
+]
+let audio, noise, master, musicBus, effectsBus, environmentBus
 const last = new Map()
 const clips = new Map()
 const loops = new Map()
@@ -15,29 +25,48 @@ async function loadClip(id) {
   const response = await fetch(globalThis.lastlightAssets?.[path] ?? path)
   if (!response.ok) throw Error(path)
   const buffer = await audio.decodeAudioData(await response.arrayBuffer())
-  if (id === 'wood' || id === 'horde' || id === 'rain') {
+  const score = id === 'radio' || id === 'breach'
+  if (score || id === 'wood' || id === 'horde' || id === 'rain') {
     const source = audio.createBufferSource(),
       level = audio.createGain(),
       pan = audio.createStereoPanner()
     source.buffer = buffer
     source.loop = true
     level.gain.value = 0
-    source.connect(level).connect(pan).connect(master)
+    source
+      .connect(level)
+      .connect(pan)
+      .connect(score ? musicBus : environmentBus)
     source.start()
     loops.set(id, { level: level.gain, pan: pan.pan })
   } else clips.set(id, buffer)
 }
 
-function volume() {
-  if (audio) master.gain.setTargetAtTime(enabled && !document.hidden ? 1 : 0, audio.currentTime, 0.009)
+export function volume() {
+  if (!audio) return
+  const now = audio.currentTime
+  for (const [node, value] of [
+    [master, prefs.enabled && !document.hidden ? prefs.volume : 0],
+    [effectsBus, prefs.effects],
+    [environmentBus, prefs.environment],
+    [musicBus, prefs.music],
+  ]) {
+    node.gain.setTargetAtTime(value / 100, now, 0.009)
+  }
 }
 
 // Sample at HUD refresh rate. Nearby moving infected dominate the mix, and
 // sleepers stay quiet. The camera and the audio use the same isometric axes.
 export function ambience(g, view, paused) {
-  if (!audio || !enabled) return
+  if (!audio || !prefs.enabled) return
   const now = audio.currentTime
   const rain = g.s[R.weather] === 3
+  // Transition from the daytime drone into a pulse during the last
+  // twelve seconds before an attack. The tactical pause ducks both.
+  const tension = Math.max(0, 1 - g.s[9] / 240)
+  const level = paused ? 0.32 : 1
+  loops.get('radio')?.level.setTargetAtTime(0.46 * (1 - tension) * level, now, paused ? 0.36 : 1.4)
+  loops.get('breach')?.level.setTargetAtTime(0.38 * tension * level, now, paused ? 0.36 : 0.97)
   loops.get('rain')?.level.setTargetAtTime(rain ? (paused ? 0.088 : 0.28) : 0, now, 0.53)
   loops
     .get('wood')
@@ -70,6 +99,12 @@ export function enable() {
   if (audio || !window.AudioContext) return
   audio = new AudioContext()
   master = audio.createGain()
+  master.gain.value = 0
+  musicBus = audio.createGain()
+  effectsBus = audio.createGain()
+  environmentBus = audio.createGain()
+  for (const bus of [musicBus, effectsBus, environmentBus]) bus.connect(master)
+  volume()
   const limit = audio.createDynamicsCompressor()
   limit.threshold.value = -12
   limit.ratio.value = 7
@@ -86,16 +121,16 @@ export function enable() {
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
 }
 export function toggle() {
-  enabled = !enabled
+  changeSetting('enabled', !prefs.enabled)
   volume()
-  return enabled
+  return prefs.enabled
 }
 function envelope(start, duration, level) {
   const gain = audio.createGain()
   gain.gain.setValueAtTime(0, start)
   gain.gain.linearRampToValueAtTime(level, start + 0.006)
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-  gain.connect(master)
+  gain.connect(effectsBus)
   return gain
 }
 function rumble(start, duration, from, to, level) {
@@ -135,7 +170,7 @@ const settings = {
 const levels = { impact: 0.67, launch: 0.66, rotor: 0.44, burst: 0.33, arc: 0.18, horn: 0.28 }
 const intervals = { arc: 0.18, burst: 0.15, flame: 0.15, hiss: 0.24, rotor: 1, horn: 2 }
 export function sound(id, pan = 0) {
-  if (!audio || !enabled) return
+  if (!audio || !prefs.enabled) return
   const now = audio.currentTime
   if (now - (last.get(id) ?? -Infinity) < (intervals[id] ?? 0.067)) return
   last.set(id, now)
@@ -147,7 +182,7 @@ export function sound(id, pan = 0) {
     source.playbackRate.value = 0.96 + Math.random() * 0.08
     position.pan.value = Math.max(-0.85, Math.min(0.85, pan))
     level.gain.value = (levels[id] ?? 0.65) / Math.max(1, Math.abs(pan) * 0.81)
-    source.connect(level).connect(position).connect(master)
+    source.connect(level).connect(position).connect(effectsBus)
     source.start()
   } else burst(now, ...settings[id])
   if (id === 'launch') rumble(now, 0.29, 210, 50, 0.115)

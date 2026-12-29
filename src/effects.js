@@ -1,3 +1,4 @@
+import { prefs } from './preferences.js'
 import { gradient } from './terrain.js'
 import { towerSockets } from './art.js'
 import { tile } from './sim.js'
@@ -44,6 +45,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     scale = 1
   const { reload, flight, spacing, step, radius } = g.mortar
   function illuminate(x, z, radius, intensity) {
+    if (prefs.gentle) return
     const r2 = radius * radius
     for (let i = Math.max(-29, Math.ceil(x - radius)); i <= Math.min(29, x + radius); i++)
       for (let j = Math.max(-29, Math.ceil(z - radius)); j <= Math.min(29, z + radius); j++) {
@@ -230,7 +232,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     c.globalAlpha = 1
   }
   function explosion(a, b, r, t, phase) {
-    if (t < 0.39) {
+    if (!prefs.gentle && t < 0.39) {
       c.globalAlpha = 1 - t / 0.39
       ellipse(c, a, b, r * Math.sqrt(t / 0.39), '#ffbb6980', true)
       flash(a, b, r * 1.85, '#ff6b13c3')
@@ -240,7 +242,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     // downwind smoke column. Their times overlap to hide frame changes.
     const extent = Math.min(r, scale * 2.5) * (0.97 + Math.sin(phase * 9.17) * 0.18)
     const drift = scale * (0.61 + 0.34 * Math.sin(phase * 2.4))
-    if (t < 0.37) {
+    if (!prefs.gentle && t < 0.37) {
       const h = extent * (1 + Math.sqrt(t) * 1.08)
       c.globalAlpha = Math.min(1, (0.37 - t) * 5)
       sprite(c, 81, a, b - h * 0.34, h * 1.12, h)
@@ -255,7 +257,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       c.globalAlpha = 0.63 * Math.min(1, (t - 0.45) * 2.6, (2.85 - t) * 0.52)
       sprite(c, 83, a + drift * t * t * 0.42, b - h * 0.43 - t * drift * 0.87, h, h)
     }
-    if (t < 0.9)
+    if (!prefs.gentle && t < 0.9)
       for (let i = 1; i <= 32; i++) {
         const f = t / (0.5 + 0.1 * (i % 5))
         if (f > 1) continue

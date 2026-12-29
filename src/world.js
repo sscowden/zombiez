@@ -1,3 +1,5 @@
+import { prefs } from './preferences.js'
+import { sunlight } from './shadows.js'
 import { types, widths, heights, offsets } from './catalog.js'
 import { atlases, shadow, crops, rebuilt, stride, aspects, supplyArt } from './art.js'
 import { uv, tile, barrier, stat as R } from './sim.js'
@@ -11,7 +13,7 @@ const pitch = 0.604,
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 export async function makeWorld(canvas, g) {
   const images = await Promise.all(
-    [...atlases, 'soil'].map(async (n) => {
+    [...atlases, 'soil', 'ground'].map(async (n) => {
       const im = new Image()
       const path = '/art/' + n + '.webp'
       im.src = globalThis.lastlightAssets?.[path] ?? path
@@ -19,10 +21,11 @@ export async function makeWorld(canvas, g) {
       return im
     }),
   )
-  const gpu = renderer(canvas, images.slice(0, -1))
+  let gpu = renderer(canvas, images.slice(0, atlases.length))
   function sprite(c, k, x, y, w, h) {
     c.drawImage(images[Math.floor(k / 9)], ...crops[k], x - w / 2, y - h / 2, w, h)
   }
+  const cast = sunlight(sprite)
   const portraits = new Map()
   function portrait(k) {
     if (portraits.has(k)) return portraits.get(k)
@@ -50,6 +53,8 @@ export async function makeWorld(canvas, g) {
     u = 0,
     v = 0,
     daylight = 1,
+    sunAngle = 1,
+    saving = prefs.quality === 'fast',
     survey = false,
     dirty = true,
     map,
@@ -66,10 +71,10 @@ export async function makeWorld(canvas, g) {
   function resize() {
     width = innerWidth
     height = innerHeight
-    dpr = Math.min(devicePixelRatio, 1.6)
+    dpr = saving ? Math.min(devicePixelRatio, 0.76) : Math.min(devicePixelRatio, 1.6)
     for (const el of [canvas, fx, ground]) {
-      el.width = Math.round(width * dpr)
-      el.height = Math.round(height * dpr)
+      if (el.width !== Math.round(width * dpr)) el.width = Math.round(width * dpr)
+      if (el.height !== Math.round(height * dpr)) el.height = Math.round(height * dpr)
     }
     span = Math.max(width < 700 ? 20 : 27, (18.8 * width) / height) / zoom
     scale = width / span
@@ -78,7 +83,7 @@ export async function makeWorld(canvas, g) {
     dirty = true
   }
   function reset() {
-    map = paintTerrain(g, images.at(-1))
+    map = paintTerrain(g, images.at(-2), images.at(-1))
     u = 0
     v = -0.37
     zoom = 1
@@ -112,6 +117,12 @@ export async function makeWorld(canvas, g) {
       ctx.fill()
     }
   }
+  function mirrored(k, upgrade, x, z) {
+    return (k === 6 && x < z) ||
+      (((k === 5 && upgrade) || [17, 18, 19].includes(k)) && orientation(x, z) === 25)
+      ? -1
+      : 1
+  }
   function redraw() {
     dirty = false
     base.fillStyle = '#0c191d'
@@ -123,33 +134,45 @@ export async function makeWorld(canvas, g) {
     base.transform(a, b, -a, b, 0, 0)
     base.drawImage(map.paper, -2048, -2048)
     base.restore()
+    const frost = g.s[R.region] === 1
+    for (const [cell, x, z, w, h, off, p] of map.decor) {
+      if (p !== undefined && !g.terrain[p]) continue
+      const [a, b] = project(x, z)
+      if (a + 4 * scale < 0 || a - 4 * scale > width || b + 3 * scale < 0 || b - 3 * scale > height) continue
+      cast(base, cell, a, b, w * scale, h * scale, off, daylight, sunAngle, frost)
+    }
     for (let i = 0; i < g.s[17] * 7; i += 7) {
       if (g.b[i + 3] <= 0) continue
       const k = g.b[i],
-        [x, y] = project(g.bf[i + 1], g.bf[i + 2])
+        wx = g.bf[i + 1],
+        wz = g.bf[i + 2],
+        [x, y] = project(wx, wz)
+      if (x + scale * 6 < 0 || x - scale * 6 > width || y + scale * 4 < 0 || y - scale * 4 > height) continue
+      const upgrade = g.b[i + 5] >= 2 ? rebuilt[k] : null
+      const cell = upgrade?.[0] ?? (k === 5 ? orientation(wx, wz) : types[k])
+      const sign = mirrored(k, upgrade, wx, wz)
+      cast(
+        base,
+        cell,
+        x,
+        y,
+        widths[k] * scale * sign,
+        (upgrade?.[1] ?? heights[k]) * scale,
+        offsets[k],
+        daylight,
+        sunAngle,
+        frost,
+      )
       base.save()
       base.translate(x, y)
       base.scale(1, pitch)
-      // Low afternoon sun stretches the contact shadows away from the hill.
-      if (daylight > 0.05) {
-        const span = heights[k] * scale * (1.15 - daylight * 0.62)
-        base.globalAlpha = daylight
-        for (let j = 1; j <= 4; j++)
-          gradient(
-            base,
-            span * j * 0.16,
-            span * j * 0.054,
-            scale * widths[k] * (0.64 - j * 0.064),
-            '#07101865',
-          )
-        base.globalAlpha = 1
-      }
-      gradient(base, 0, 0, scale * widths[k] * 0.79, '#010306f5')
-      gradient(base, 0.18 * scale, 0.03 * scale, scale * widths[k] * 0.65, '#010307dd')
-      gradient(base, scale * 0.21, -scale * 0.13, scale * widths[k] * 0.43, '#010304fc')
+      const radius = scale * widths[k]
+      gradient(base, 0, 0, radius * 0.59, frost ? '#112032b2' : '#03080cb5')
+      gradient(base, 0, 0, radius * 0.42, '#030709b9')
       if (!barrier(k)) {
-        gradient(base, -0.34 * scale, scale * 0.45, scale * (k === 0 ? 2.3 : 1.4), '#ff8c263e')
-        if (k === 0) gradient(base, 0, 0, scale * 5.3, '#ff91341f')
+        base.globalAlpha = 0.4 + 0.6 * (1 - daylight)
+        gradient(base, -0.22 * scale, 0.45 * scale, scale * (k === 0 ? 2.3 : 1.4), '#ff8c263e')
+        if (k === 0) gradient(base, 0, 0, scale * 4.6, '#ff91341f')
       }
       base.restore()
     }
@@ -172,7 +195,12 @@ export async function makeWorld(canvas, g) {
   }
   function flash(x, y, r, col) {
     c.globalCompositeOperation = 'lighter'
+    if (prefs.gentle) {
+      c.save()
+      c.globalAlpha *= 0.38
+    }
     gradient(c, x, y, r, col)
+    if (prefs.gentle) c.restore()
     c.globalCompositeOperation = 'source-over'
   }
   const combat = battlefield(g, c, project, ellipse, flash, pitch, sprite)
@@ -353,6 +381,11 @@ export async function makeWorld(canvas, g) {
       daylight += (goal - daylight) * Math.min(1, dt * 3)
       dirty = true
     }
+    const angle = Math.round((s[9] / 900 - 1) * 80) / 80
+    if (angle !== sunAngle) {
+      sunAngle = angle
+      dirty = true
+    }
     if (dirty) redraw()
     c.clearRect(0, 0, width, height)
     combat.begin(scale, t)
@@ -412,10 +445,7 @@ export async function makeWorld(canvas, g) {
       const w = widths[k] * scale,
         h = (upgrade?.[1] ?? heights[k]) * scale,
         y = foot - h * offsets[k]
-      const side =
-        (k === 6 && x < z) || (((k === 5 && upgrade) || [17, 18, 19].includes(k)) && orientation(x, z) === 25)
-          ? -1
-          : 1
+      const side = mirrored(k, upgrade, x, z)
       if (a + w < 0 || a - w > width || y + h < 0 || y - h > height) continue
       const dep = (x + z) * half
       const cell = upgrade?.[0] ?? (k === 5 ? orientation(x, z) : types[k])
@@ -579,10 +609,25 @@ export async function makeWorld(canvas, g) {
     pictures,
     portrait,
     sprite,
+    renew() {
+      gpu = renderer(canvas, images.slice(0, atlases.length))
+      dirty = true
+    },
     point,
     project,
     render,
     resize,
+    tune(fps, still) {
+      // Hysteresis prevents alternating resolutions during a wave. Restore
+      // full clarity for tactical pause and between hordes in automatic mode.
+      const n = g.s[16]
+      const adaptive = prefs.quality === 'auto' && !still && (saving ? n > 950 : n > 2200 && fps < 46)
+      const want = prefs.quality === 'fast' || adaptive
+      if (want !== saving) {
+        saving = want
+        resize()
+      }
+    },
     reset,
     move,
     hover(k, x, z, ok, id) {
@@ -607,7 +652,7 @@ export async function makeWorld(canvas, g) {
       move((px - width / 2) * (1 / prior - 1 / scale), ((py - height / 2) * (1 / prior - 1 / scale)) / pitch)
     },
     get view() {
-      return { u, v, span, scale, pitch }
+      return { u, v, span, scale, pitch, saving, backend: gpu.backend }
     },
     hit(x, y) {
       const found = hits

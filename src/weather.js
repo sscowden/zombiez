@@ -1,3 +1,4 @@
+import { prefs } from './preferences.js'
 import { random, stat as R } from './sim.js'
 import { gradient } from './terrain.js'
 
@@ -34,6 +35,10 @@ export function weather(g, c) {
       amber.addColorStop(1, '#811e2500')
       c.fillStyle = amber
       c.fillRect(0, 0, width, height)
+    }
+    if (prefs.gentle) {
+      c.restore()
+      return
     }
     const wind = storm === 1 ? 0.09 : rain ? 0.025 : 0.009
     for (let j = 0; j < 17; j++) {

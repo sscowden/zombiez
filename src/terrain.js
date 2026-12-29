@@ -6,7 +6,7 @@ export function gradient(c, x, y, r, col) {
   c.fillStyle = a
   c.fillRect(x - r, y - r, r * 2, r * 2)
 }
-export function paintTerrain(g, soil) {
+export function paintTerrain(g, soil, surfaces) {
   const rng = random(g.seed),
     decor = [],
     region = g.s[R.region],
@@ -28,6 +28,37 @@ export function paintTerrain(g, soil) {
     }
   c.fillStyle = ['#16364a4a', '#b9d4edf1', '#b36b3ebf', '#43404473'][region]
   c.fillRect(-32, -32, 64, 64)
+  // Mirrored edges prevent seams. Two scales and different offsets keep
+  // the same pebble or crack from recurring along a conspicuous grid.
+  const quadrant = [3, 0, 1, 2][region]
+  function surface(layer, offset, amount) {
+    c.save()
+    c.globalAlpha = amount
+    const half = surfaces.width / 2
+    const x0 = half * (quadrant % 2) + 6,
+      y0 = half * Math.floor(quadrant / 2) + 6
+    for (let i = -1; i < 64 / layer + 1; i++)
+      for (let j = -1; j < 64 / layer + 1; j++) {
+        c.save()
+        c.translate((i + 0.5) * layer - 32 + offset, (j + 0.5) * layer - 32 - offset * 0.7)
+        c.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1)
+        c.drawImage(
+          surfaces,
+          x0,
+          y0,
+          half - 12,
+          half - 12,
+          -layer / 2,
+          -layer / 2,
+          layer + 0.006,
+          layer + 0.006,
+        )
+        c.restore()
+      }
+    c.restore()
+  }
+  surface(13.7, 4.9, [0.42, 0.79, 0.58, 0.63][region])
+  surface(7.75, 1.34, 0.19)
   for (let i = 0; i < 675; i++)
     gradient(
       c,
@@ -38,7 +69,7 @@ export function paintTerrain(g, soil) {
         ? ['#06192178', '#4b6f9578', '#2b191857', '#1313227c'][region]
         : ['#7e928128', '#ecfcffad', '#f5c2864c', '#7c8e623d'][region],
     )
-  gradient(c, 0, 0, 10, frost ? '#454e56b5' : '#a88a5434')
+  gradient(c, 0, 0, 10, frost ? '#6d787d71' : '#a88a5434')
   if (city) avenues(c, rng)
   if (desert) wash(c, rng)
   if (frost) {
@@ -71,6 +102,7 @@ export function paintTerrain(g, soil) {
     }
     c.restore()
   }
+  const tracks = random(g.seed ^ 124813)
   function path(points, w) {
     c.beginPath()
     for (let [x, z] of points) c.lineTo(x, z)
@@ -79,6 +111,29 @@ export function paintTerrain(g, soil) {
       c.strokeStyle = frost ? (j < 2 ? '#352d2838' : '#393e4815') : j < 2 ? '#9d8a691f' : '#9375540b'
       c.lineWidth = w + j * 0.13
       c.stroke()
+    }
+    // Twin ruts and intermittent grit along the supply routes.
+    if (city) return
+    for (let i = 1; i < points.length; i++) {
+      const [x, z] = points[i - 1],
+        dx = points[i][0] - x,
+        dz = points[i][1] - z
+      const len = Math.hypot(dx, dz)
+      c.save()
+      c.translate(x, z)
+      c.rotate(Math.atan2(dz, dx))
+      for (const sign of [-1, 1]) {
+        const off = w * 0.32 * sign
+        c.fillStyle = frost ? '#262e3d41' : '#18141158'
+        c.fillRect(0, off, len, 0.068)
+        for (let j = 0; j < len; j += 0.113) {
+          c.fillStyle = tracks() > 0.35 ? (frost ? '#2a364654' : '#2115125b') : '#f1d49c42'
+          c.fillRect(j, off - 0.05 + tracks() * 0.036, 0.043 + tracks() * 0.019, 0.12 + tracks() * 0.053)
+          c.fillStyle = frost ? '#f5ffff72' : '#e3c29750'
+          c.fillRect(j, off + sign * (0.12 + tracks() * 0.46), 0.028, 0.024)
+        }
+      }
+      c.restore()
     }
   }
   path(
@@ -175,7 +230,7 @@ export function paintTerrain(g, soil) {
           80: 3.7,
         }[k]
       const h = (0.62 + rng() * 0.52) * height * (near ? 0.68 : 1)
-      gradient(c, x, z, 1.66, frost ? '#14263ed5' : desert ? '#211416d5' : '#041018c5')
+      gradient(c, x, z, 1.45, frost ? '#233b5679' : desert ? '#21141696' : '#041018a9')
       const aspect = [11, 72, 80].includes(k) ? 0.74 : k === 9 ? 0.83 : k === 79 ? 1.35 : 1.05
       decor.push([k, a, b, h * aspect * (rng() > 0.5 ? 1 : -1), h, k === 80 ? 0.48 : 0.38, i])
     }
@@ -277,7 +332,7 @@ export function paintTerrain(g, soil) {
     }
   }
   c.globalCompositeOperation = 'overlay'
-  c.globalAlpha = frost ? 0.31 : 0.45
+  c.globalAlpha = frost ? 0.22 : 0.33
   for (let i = -32; i < 32; i += 8) for (let j = -32; j < 32; j += 8) c.drawImage(soil, i, j, 8, 8)
   return { paper, decor }
 }

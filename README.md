@@ -2,7 +2,7 @@
 
 An original single-player zombie colony survival RTS. Defend an isolated radio post, grow a town, and survive a siege on all four fronts. The simulation runs at 20 Hz in Blood compiled to standalone WebAssembly. The included WASM has no host imports.
 
-**[Download the offline game](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open `Lastlight.html` in Chrome with WebGL 2 enabled. The file includes the art, sound, fonts, JavaScript and WASM. Play with a mouse and keyboard for the full controls. For a source checkout, use Node 22.12+ or 24, `npm ci` and `npm run dev`. The prebuilt module is checked in.
+**[Download the offline game](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open `Lastlight.html` in Chrome. WebGL 2 is preferred. The Canvas 2D fallback also runs the full Blood simulation if WebGL is unavailable. The file includes the art, sound, fonts, JavaScript and WASM. Play with a mouse and keyboard for the full controls. For a source checkout, use Node 22.12+ or 24, `npm ci` and `npm run dev`. The prebuilt module is checked in.
 
 ## First watch
 
@@ -41,7 +41,9 @@ The seed changes the shape of the forest, ruins, water and rock formations. Duri
 | H, Esc, F3 | Field manual, cancel or open menu, performance |
 | Call horde | Skip the remaining daylight and its potential income |
 
-Sound starts after the first click or keypress. Use the speaker button to mute. OpenAI Sound supplied the outdoor ambience, horde, mortar, warning horn, helicopter, rain, electrical discharge and gun burst recordings. The mix follows the camera. Synthesized transients add detail.
+Sound starts after the first click or keypress. Use the speaker button to mute. OpenAI Sound supplied the outdoor ambience, horde, mortar, warning horn, helicopter, rain, electrical discharge and gun burst recordings. The mix follows the camera. Synthesized transients add detail. Two original instrumental loops from OpenAI Sound crossfade at dusk. Open **Esc → Sound & display** to adjust the master, ambience, effects and score independently. Settings stay on this device when you transfer a colony.
+
+Automatic graphics mode lowers render resolution on slower devices during large waves. Full detail keeps it fixed, and Performance always uses a smaller battlefield buffer. All three retain sharp interface text and identical game rules. The reduced-flash setting suppresses lightning, bright impact flashes, and moving weather particles. A lost WebGL context pauses the simulation and exposes the save menu until the driver recovers.
 
 ## Move a colony to another computer
 
@@ -69,6 +71,6 @@ For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS`
 
 - `sim/` holds the Blood game state, economy, project queues, combat, routing, squad commands and support abilities.
 - `src/sim.js` provides the shared typed-array views, seeded terrain and starting placements. Its layout and the Blood Game struct must agree. A command or batch of simulation ticks uses one WASM call.
-- `src/renderer.js` batches indexed WebGL 2 sprites. `src/world.js` projects the battlefield. `src/terrain.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
+- `src/renderer.js` batches indexed WebGL 2 sprites. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
 - `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files.
 - [Research and scope](RESEARCH.md) and [art prompts](ART.md) document the references and original assets.

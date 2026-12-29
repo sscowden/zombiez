@@ -1,0 +1,56 @@
+// Preferences belong to the local device. Importing a colony from another
+// machine should not change resolution, motion or sound.
+const key = 'lastlight:preferences:v1'
+export const qualityLabels = { auto: 'Automatic', full: 'Full detail', fast: 'Performance' }
+export const volumeLabels = { volume: 'Master', effects: 'Effects', environment: 'Ambience', music: 'Score' }
+const defaults = {
+  quality: 'auto',
+  volume: 90,
+  effects: 100,
+  environment: 100,
+  music: 46,
+  enabled: true,
+  gentle: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+}
+function read() {
+  const prefs = { ...defaults }
+  try {
+    const data = JSON.parse(localStorage.getItem(key))
+    for (const id of Object.keys(prefs)) {
+      const value = data?.[id]
+      if (id === 'quality' && Object.hasOwn(qualityLabels, value)) prefs.quality = value
+      if (typeof prefs[id] === 'boolean' && typeof value === 'boolean') prefs[id] = value
+      if (typeof prefs[id] === 'number' && Number.isInteger(value) && value >= 0 && value <= 100)
+        prefs[id] = value
+    }
+  } catch {}
+  return prefs
+}
+export const prefs = read()
+export function changeSetting(id, value) {
+  if (id === 'reset') Object.assign(prefs, defaults)
+  else if (Object.hasOwn(defaults, id)) prefs[id] = value
+  try {
+    localStorage.setItem(key, JSON.stringify(prefs))
+  } catch {}
+}
+export function optionsPanel() {
+  return `<div class="tuning"><h3>Graphics</h3>
+  <div class="modeset">${Object.entries(qualityLabels)
+    .map(
+      ([q, label]) => `<button data-quality="${q}" aria-pressed="${prefs.quality === q}">${label}</button>`,
+    )
+    .join('')}</div>
+  <p>Automatic reduces battlefield resolution during heavy fighting on slower devices. The interface stays sharp.</p>
+  <label><input type="checkbox" id="gentle" ${prefs.gentle ? 'checked' : ''}> Reduce flashes and moving weather</label>
+  <h3>Sound</h3>
+  ${Object.entries(volumeLabels)
+    .map(
+      ([id, label]) =>
+        `<label>${label} <input type="range" min="0" max="100" data-volume="${id}" value="${prefs[id]}"><output>${prefs[id]}%</output></label>`,
+    )
+    .join('')}
+  <label><input type="checkbox" id="mute-all" ${prefs.enabled ? '' : 'checked'}> Mute all sound</label>
+  </div>
+  <div class="pair"><button class="btn" data-defaults>Restore defaults</button><button class="btn primary" data-option="close">Return to colony</button></div>`
+}
