@@ -1,5 +1,6 @@
 // Library mode inlines fonts. Embed remaining assets for direct file:// play.
 import { audioClips } from '../src/sound.js'
+import { scenarios, scenarioPath } from '../src/scenarios.js'
 import { atlases } from '../src/art.js'
 import { build } from 'vite'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -14,6 +15,10 @@ const files = { '/lastlight.wasm': uri('lastlight.wasm', 'application/wasm') }
 for (const name of [...atlases, 'soil', 'ground']) {
   const path = 'art/' + name + '.webp'
   files['/' + path] = uri(path, 'image/webp')
+}
+for (const mission of scenarios) {
+  const path = scenarioPath(mission)
+  files[path] = uri(path.slice(1), 'application/json')
 }
 for (const name of audioClips) {
   const path = 'audio/' + name + '.mp3'

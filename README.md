@@ -28,6 +28,19 @@ Each region has a distinct radio post, shelters and farms. The civilian supply c
 
 The seed changes the shape of the forest, ruins, water and rock formations. During daylight, hire up to two work parties to remove trees and rubble. Each party reserves three workers and costs 35 gold. The crews recover timber and stone from a 3×3 patch in eight game seconds. Select a crew under the day clock to recall it and recover the payment.
 
+## Play a scenario
+
+Press **O** or select **Scenarios** to take over a colony at a particular moment. Start paused, inspect the map and unpause when ready. Each starting position comes from a Keeper campaign using normal construction, recruitment and research costs.
+
+| Scenario | What to try | URL ending |
+| --- | --- | --- |
+| Last stand | Lead 20,000 attackers into your support strikes on night ten. All 24 projects and all six support orders are available. | `#last-stand` |
+| A faint signal | Press F to locate two survivors in Old Quarter and escort them home through the fog. | `#signal` |
+| Across the ice | Reinforce the western crossing in Frostline before the sixth night. Remember the heating load. | `#ice` |
+| Dust front | Take command during the eighth siege in Cinder Basin with gun range limited by dust. | `#dust` |
+
+Scenario autosaving is off. **Esc → Back to campaign** restores the colony you left, including unsaved orders, while this tab stays open. You can export a scenario as JSON and import it later as a regular campaign. To open a scenario directly, add its URL ending after `Lastlight.html` in your browser.
+
 ## Controls
 
 | Control | Action |
@@ -43,6 +56,7 @@ The seed changes the shape of the forest, ruins, water and rock formations. Duri
 | F | Locate an active distress signal or escort |
 | B, N | Clear land or toggle the noise overlay |
 | T, I, M | Research, armory and trade |
+| O | Play a scenario |
 | K | Search the catalog or inspect the current selection |
 | E, Q, G | Mortar, Firestrike and grenade |
 | C, X, V | Scatter, Skyhook and Firebreak |
@@ -72,6 +86,7 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm test` | Rebuild and exercise the actual WASM with Node |
 | `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research, a rescue and a late siege |
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
+| `npm run scenarios` | Capture the four scenario starting positions from scripted campaigns |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
 | `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |
 

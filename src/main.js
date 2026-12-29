@@ -1,3 +1,4 @@
+import { scenarios, openScenario } from './scenarios.js'
 import { supportProfile } from './records.js'
 import { surveyed } from './visibility.js'
 import { rescueControls } from './rescue.js'
@@ -28,6 +29,9 @@ const res = [...document.querySelectorAll('.resource')]
 const tip = $('#tooltip'),
   dialog = $('#dialog'),
   context = $('#context')
+let mission = null,
+  previousColony = null,
+  dialogVersion = 0
 let paused = true,
   speed = 1,
   tool = 0,
@@ -59,7 +63,8 @@ if (stress > 0) {
 function clearOrderError() {
   if ($('#notice').dataset.error === 'true') $('#notice').hidden = true
 }
-function notice(text, orderError = false) {
+function notice(text, orderError = false, untilResume = false) {
+  $('#notice').dataset.untilResume = String(untilResume)
   clearTimeout(timer)
   $('#notice').dataset.error = String(orderError)
   $('#notice').textContent = text
@@ -173,6 +178,7 @@ function selectTool(k) {
 }
 function setPause(state) {
   paused = state
+  if (!paused && $('#notice').dataset.untilResume === 'true') $('#notice').hidden = true
   world.tune(fps, state)
   acc = 0
   $('#pause').innerHTML = icon(paused ? 'play' : 'pause')
@@ -225,12 +231,17 @@ function update() {
   $('#forecast').textContent =
     weather[s[R.weather]] +
     '  ·  ' +
-    (day ? 'Est. ' + s[R.wave].toLocaleString() + ' incoming' : front[s[10]] + ' front')
+    (day
+      ? 'Est. ' + s[R.wave].toLocaleString() + ' incoming'
+      : s[10] === 4
+        ? 'Surrounded'
+        : front[s[10]] + ' front')
   $('#charted').hidden = !s[R.fog]
   if (s[R.fog]) $('#charted span').textContent = surveyed(g)
   $('#skip').hidden = paused || !day || !!stress
   $('#run').hidden = !paused || !!stress
-  $('#run span').textContent = modes[s[R.mode]] + ' · ' + regionNames[s[R.region]]
+  $('#situations').hidden = $('#run').hidden
+  $('#run span').textContent = mission?.name ?? modes[s[R.mode]] + ' · ' + regionNames[s[R.region]]
   $('#rally span').textContent = s[18]
   $('#rally').disabled = !s[18]
   $('#rally').classList.toggle('active', squad)
@@ -448,7 +459,7 @@ function action(k, x, z) {
     return false
   }
   sound(k === 8 || k === 50 ? 'blast' : k >= 100 || k <= 11 ? 'build' : 'click')
-  if ((k === 19 || (k >= 51 && k <= 53)) && paused) notice('Support queued · Resume to fire')
+  if ((k === 19 || (k >= 51 && k <= 53)) && paused) notice('Support queued · Resume to fire', false, true)
   world.refresh()
   update()
   return true
@@ -783,8 +794,8 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-open]')
   if (btn && !modal) show(btn.dataset.open)
 })
-function save() {
-  if (stress || g.s[13]) return
+function save(manual = false) {
+  if (stress || g.s[13] || (mission && !manual)) return
   try {
     writeSave(g)
     return true
@@ -793,7 +804,27 @@ function save() {
     return false
   }
 }
-function restart({ json, seed, options } = {}) {
+async function takeCommand(m) {
+  if (!m || stress) return
+  const opened = dialogVersion
+  try {
+    const json = await openScenario(m)
+    if (opened !== dialogVersion) return
+    const prior = mission ? previousColony : g.s[13] ? null : serialize(g)
+    if (!restart({ json, scenario: m })) return
+    previousColony = prior
+    if (m.id === 'dust' || m.id === 'last-stand') world.zoomBy(0.77)
+    notice(m.hint, false, true)
+  } catch {
+    if (opened === dialogVersion) show('scenarios', 'Could not load this scenario')
+  }
+}
+function loadLast() {
+  const json = readSave()
+  if (!json) return notice('Local save unavailable')
+  restart({ json })
+}
+function restart({ json, seed, options, scenario = null } = {}) {
   if (stress) {
     location.search = ''
     return
@@ -810,6 +841,8 @@ function restart({ json, seed, options } = {}) {
     g.reset(seed ?? Math.floor(Math.random() * 100000000) + 1, options ?? { mode: 1 })
     clearSave()
   }
+  mission = scenario
+  if (!mission) previousColony = null
   alerts.clear()
   clearRadio()
   $('#notice').hidden = true
@@ -820,6 +853,7 @@ function restart({ json, seed, options } = {}) {
   choose(0, -1, Boolean(json))
   setPause(true)
   show('')
+  return true
 }
 function featuredItem() {
   if (tool && tool < 40) return 'b' + tool
@@ -829,6 +863,7 @@ function featuredItem() {
   return 'b6'
 }
 function show(mode, message = '', featured) {
+  dialogVersion++
   keys.clear()
   clearDrag()
   tip.hidden = true
@@ -839,7 +874,7 @@ function show(mode, message = '', featured) {
   modal = mode
   if (mode) {
     section.className = 'panel ' + mode
-    section.innerHTML = panel(mode, g, world, stress)
+    section.innerHTML = panel(mode, g, world, stress, mission, !!previousColony)
     if (mode === 'catalog')
       mountCatalog(
         section.querySelector('#library'),
@@ -946,10 +981,13 @@ dialog.onclick = (e) => {
     if (tool !== k + 40) selectTool(k + 40)
     return
   }
+  if (d.scenario) return takeCommand(scenarios.find((m) => m.id === d.scenario))
+  if (opt === 'return' && previousColony) return restart({ json: previousColony })
+  if (opt === 'retry' && mission) return takeCommand(mission)
   if (opt === 'save') {
     show('')
-    if (save()) notice('Colony saved locally')
-  } else if (opt === 'load') restart({ json: readSave() })
+    if (save(true)) notice('Colony saved locally')
+  } else if (opt === 'load') loadLast()
   else if (opt === 'new') restart()
   else if (opt === 'retry')
     restart({
@@ -1015,6 +1053,7 @@ window.onkeydown = (e) => {
   if (k === 'r') $('#rally').click()
   if (k === 'p' && squad) context.querySelector('[data-patrol]')?.click()
   for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
+  if (k === 'o' && !stress) show('scenarios')
   const screen = { k: 'catalog', h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
   if (screen) show(screen)
   if (k === 'b') $('#clearland').click()
@@ -1184,13 +1223,15 @@ function frame(now) {
 }
 setTab(0)
 setPause(true)
-if (readSave() && !stress) {
+const requested = scenarios.find((m) => m.id === location.hash.slice(1))
+if (requested && !stress) await takeCommand(requested)
+if (readSave() && !stress && !mission) {
   const resume = document.createElement('button')
   resume.id = 'continue'
   resume.className = 'panel'
   resume.textContent = 'Load saved colony'
   resume.onclick = () => {
-    restart({ json: readSave() })
+    loadLast()
     resume.remove()
   }
   document.body.append(resume)

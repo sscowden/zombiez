@@ -2071,3 +2071,114 @@ section.options {
     font-size: 11px;
   }
 }
+#situations {
+  color: #aadccb;
+}
+#situations svg {
+  width: 17px;
+  height: 17px;
+}
+#situations:hover,
+#run:hover {
+  border-color: var(--gold);
+}
+@media (max-width: 1320px) {
+  #situations {
+    display: none;
+  }
+}
+section.scenarios {
+  width: min(900px, 96vw);
+}
+.situations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.situation {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  gap: 3px;
+  min-height: 210px;
+  padding: 19px;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid #566260;
+  justify-content: flex-end;
+  isolation: isolate;
+  background: #151c1f;
+}
+.situation .landscape {
+  position: absolute;
+  margin: 0;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  min-height: 100%;
+  z-index: -2;
+  transform: translate(-50%, -50%);
+  transition: transform 0.3s ease;
+}
+.situation:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0, #080f12fa 0%, #091014ea 24%, #0e1418b0 46%, #0f121322 84%);
+}
+.situation strong {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #fff3d6;
+  font-size: 29px;
+  text-transform: uppercase;
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+}
+.situation strong svg {
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+}
+.situation .location {
+  font-size: 13px;
+  color: var(--gold);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px #000;
+  font-weight: 700;
+}
+.situation .summary {
+  font: 500 14px/1.38 Barlow;
+  color: #d6ddda;
+  min-height: 2.76em;
+  margin-top: 3px;
+}
+.situation:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .situation:hover .landscape {
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+section .exercise {
+  font: 600 15px 'Barlow Condensed';
+  color: #ffc673;
+}
+@media (max-width: 700px) {
+  .situations {
+    grid-template-columns: 1fr;
+  }
+  .situation {
+    min-height: 170px;
+    padding: 13px;
+  }
+  .situation strong {
+    font-size: 23px;
+  }
+}

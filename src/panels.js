@@ -1,3 +1,4 @@
+import { scenarios } from './scenarios.js'
 import { surveyed } from './visibility.js'
 import { optionsPanel } from './preferences.js'
 import { supportArt } from './art.js'
@@ -19,6 +20,7 @@ export const labels = {
   menu: 'Lastlight',
   options: 'Sound & display',
   setup: 'New colony',
+  scenarios: 'Scenarios',
   confirm: 'Replace colony?',
   end: 'Debrief',
   repairs: 'Repair colony',
@@ -38,13 +40,18 @@ export function objective(g) {
   if (s[4] < 0) return ['Crew shortage', 'Provide more housing', 1]
   if (!s[9])
     return ['Hold the line', front[s[10]] + ' · ' + (s[12] - s[R.beforeWave]).toLocaleString() + ' killed', 0]
+  if (s[10] === 4 && s[9] < 300) return ['Last stand', 'Cover every front. Pause to line up support fire.', 0]
   if (!site(g, 9)) return ['Refine steel', 'Place a foundry to supply the mills', 9]
   if (!site(g, 10)) return ['Feed the guns', 'Build an ammo mill', 10]
   if (s[R.ammo] < 35) return ['Low ammunition', 'Check the armory and steel supply', -1]
   if (!site(g, 11)) return ['Restore contact', 'Build a signal lab for new support', 11]
   if (!site(g, 15)) return ['Train specialists', 'Build a barracks for field tactics', 15]
   if (!s[R.research] && !s[R.queued]) return ['First research', 'Queue a project at a facility', -2]
-  if (!s[R.caches]) return ['Scout the ruins', 'Send troops to a gold cache marker', 0]
+  if (g.rescue[0])
+    return g.rescue[1]
+      ? ['Survivors located', 'Press F and guide the escort home', 0]
+      : ['Distress call', 'Press F to find the survivors before dusk', 0]
+  if (!s[R.caches] && s[9] > 600) return ['Scout the ruins', 'Send troops to a gold cache marker', 0]
   return ['Defend ' + regionNames[s[R.region]], modes[s[R.mode]] + ' · ' + difficulties[s[R.difficulty]], 0]
 }
 
@@ -144,13 +151,26 @@ const guide = `<div class="guide">
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select any gun to set targeting. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
-${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
 <p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
+
+function situations() {
+  return `<p class="briefing">Take over a Keeper colony. Each scenario starts paused and leaves your autosave alone. Save or export to keep your progress.</p>
+  <div class="situations">${scenarios
+    .map(
+      (m) => `<button class="situation" data-scenario="${m.id}">
+    <div class="landscape scene${m.region}"></div>
+    <span class="location">${regionNames[m.region]} · ${m.phase}${m.fog ? ' · Fog of war' : ''}</span>
+    <strong>${m.name} ${icon('arrow-right')}</strong><span class="summary">${m.summary}</span>
+  </button>`,
+    )
+    .join('')}</div>`
+}
 
 function setup(g) {
   const s = g.s
-  return `<form id="scenario">
- <div class="lead">Choose your outpost. A new run replaces the active local save when deployed.</div>
+  return `<div class="lead">Deploying a new colony replaces the active local save. <button type="button" class="inline" data-option="scenarios">Play a scenario  ·  O</button></div>
+ <form id="scenario">
  <div class="biomes">${regionNames.map((name, i) => `<label><input type="radio" name="region" value="${i}" ${s[R.region] === i ? 'checked' : ''}><div class="landscape scene${i}"></div><strong>${name}</strong><span>${climates[i]}</span></label>`).join('')}</div>
  <div class="modes">${modes.map((name, i) => `<label><input type="radio" name="mode" value="${i}" ${s[R.mode] === i ? 'checked' : ''}><strong>${name}</strong><span>${campaigns[i]}</span></label>`).join('')}</div>
  <label class="fog-choice"><input type="checkbox" name="fog" ${s[R.fog] ? 'checked' : ''}><strong>Fog of war</strong><span>Scout to find caches. Infected disappear from view when your patrols leave.</span></label>
@@ -175,7 +195,7 @@ function intel(g) {
  <p>${g.rescue[0] ? 'Locate today’s call with F. Select troops, send them to the signal, and hold for four seconds. Noise can attract infected. Guide the escort within four tiles of the command post before dusk.' : 'On even days before the finale, watch for a green signal outside the perimeter. The survivors bring their own supplies. Each pair adds two workers and two gold per cycle.'}</p></article>
  <article><small>Power balance</small><h3>${s[R.power]} spare · ${s[R.gridSize]} generated</h3><p>Solar shuts off at dusk. A deficit suspends research, foundries, pumps, ammo mills, arc spires and floods. Diesel plants consume up to one fuel per level each cycle.</p></article>`
 }
-export function panel(mode, g, world, stress) {
+export function panel(mode, g, world, stress, mission, canReturn) {
   const s = g.s,
     end = mode === 'end',
     canLoad = !!readSave()
@@ -186,6 +206,7 @@ export function panel(mode, g, world, stress) {
   else if (mode === 'armory') content = armory(g, world)
   else if (mode === 'market') content = market(g)
   else if (mode === 'setup') content = setup(g)
+  else if (mode === 'scenarios') content = situations()
   else if (mode === 'options') content = optionsPanel()
   else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
@@ -218,12 +239,15 @@ export function panel(mode, g, world, stress) {
       .join('')}</div>
    <p>${regionNames[s[R.region]]} · Seed ${g.seed} · ${difficulties[s[R.difficulty]]}</p>` +
       (canLoad && !stress ? button('load', 'Load last save') : '') +
-      button('retry', 'Replay this map') +
+      (canReturn ? button('return', 'Back to campaign') : '') +
+      button('retry', mission ? 'Replay scenario' : 'Replay this map') +
       button('setup', 'Choose new run', true)
   } else
     content =
       `<p>${regionNames[s[R.region]]} · ${modes[s[R.mode]]} · Day ${s[8]} · Seed ${g.seed}</p>` +
+      (mission ? `<p class="exercise">${mission.name} · Scenario · Autosave off</p>` : '') +
       button('close', 'Return to colony', true) +
+      (canReturn ? button('return', 'Back to campaign') : '') +
       button('options', 'Sound & display') +
       button('guide', 'Field manual') +
       button('catalog', 'Field catalog') +
@@ -233,7 +257,9 @@ export function panel(mode, g, world, stress) {
           (canLoad ? button('load', 'Load last save') : '') +
           `<div class="pair">${button('export', 'Export save')}${button('import', 'Import save')}</div>`
         : '') +
-      button('setup', 'Choose map & rules') +
+      (!stress
+        ? `<div class="pair">${button('setup', 'Map & rules')}${button('scenarios', 'Scenarios · O')}</div>`
+        : button('setup', 'Choose map & rules')) +
       button('confirm', 'New colony')
   return `<div class="heading"><h2>${title}</h2>${end ? '' : `<button data-option="close" aria-label="Close">${icon('x')}</button>`}</div>${content}<div class="response" role="status"></div>`
 }

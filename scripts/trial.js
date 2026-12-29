@@ -86,6 +86,7 @@ export async function trial({
   log = false,
   out = '',
   days = 10,
+  onSnapshot,
 } = {}) {
   const g = await createGame(binary, seed, { region, mode, difficulty, fog })
   const { s, call, b, bf } = g
@@ -236,6 +237,7 @@ export async function trial({
   }
   if (out) mkdirSync(out, { recursive: true })
   const snapshot = (tag) => {
+    onSnapshot?.(tag, g)
     if (out) writeFileSync(out + '/' + tag + '.json', serialize(g))
   }
   let nightTime = 0,

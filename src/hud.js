@@ -252,6 +252,7 @@ export function initHUD(g, world) {
  <div id="transport"><button id="start">${icon('play')}<span>Start day</span><kbd>Space</kbd></button>
  <button id="skip" class="panel" hidden>${icon('fast-forward')} Call horde</button>
  <button id="run" data-open="setup" class="panel">${icon('map')}<span></span>${icon('chevron-down')}</button>
+ <button id="situations" class="panel" data-open="scenarios" title="Play a scenario [O]">${icon('radio')}Scenarios</button>
  </div>
  <div id="feedback">
  <div id="radio-call" hidden role="status">${icon('radio')}<span></span></div>
