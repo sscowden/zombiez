@@ -1,0 +1,172 @@
+namespace lastlight;
+
+// Stored orders belong to individual people, not to the current selection.
+// The per-order breadth-first search is copied into short, private paths.
+// Paths are transient and rebuilt from the saved destination on load.
+priv fn ground(g: Game, p: u64) -> bool {
+    g.terrain[p] == 0 || g.terrain[p] == 4
+}
+
+priv fn squad_route(mut g: Game, destination: u64) {
+    let queue: [i32; 3481] = [0; 3481]
+    for i in 0..3481 { g.walk[i] = -1 }
+    g.walk[destination] = destination.to_i32()
+    queue[0] = destination.to_i32()
+    let read: u64 = 0
+    let end: u64 = 1
+    while read < end {
+        let index = queue[read]
+        read += 1
+        let x = index%59
+        let z = index/59
+        for j in 0..9 {
+            let a = x + (j%3).to_i32()-1
+            let b = z + (j/3).to_i32()-1
+            if a < 0 || b < 0 || a >= 59 || b >= 59 { continue }
+            let p = (b*59+a).to_u64()
+            if g.walk[p] >= 0 || !ground(g,p) { continue }
+            if !ground(g,(b*59+x).to_u64()) || !ground(g,(z*59+a).to_u64()) { continue }
+            g.walk[p] = index
+            queue[end] = p.to_i32()
+            end += 1
+        }
+    }
+}
+
+priv fn plan_path(mut g: Game, i: u64) {
+    let u = g.guards[i]
+    let cell = pos(u.x,u.z)
+    let dest = g.roster[i].goal
+    g.paths[i][0] = 1
+    g.paths[i][1] = 0
+    if dest <= 0 { return }
+    if g.s[22] != dest {
+        squad_route(mut g,(dest-1).to_u64())
+        g.s[22] = dest
+    }
+    for j in 1..127 {
+        let next = g.walk[cell]
+        if next < 0 || next == cell.to_i32() { break }
+        g.paths[i][j] = next+1
+        g.paths[i][j+1] = 0
+        cell = next.to_u64()
+        if next+1 == dest { break }
+    }
+}
+
+priv fn restore_paths(mut g: Game) {
+    g.s[22] = 0
+    for i in 0..g.s[18].to_u64() { plan_path(mut g,i) }
+}
+
+priv fn rally(mut g: Game, x: i32, z: i32) -> i32 {
+    if x < -29 || z < -29 || x > 29 || z > 29 || !ground(g,tile(x,z)) { return 1 }
+    if g.s[18] == 0 { return 10 }
+    let destination = tile(x,z)
+    squad_route(mut g,destination)
+    g.s[22] = destination.to_i32()+1
+    let count = if g.s[CHOSEN] > 0 { g.s[CHOSEN] } else { g.s[18] }
+    let j: i32 = 0
+    for i in 0..g.s[18].to_u64() {
+        if g.s[CHOSEN] > 0 && g.roster[i].selected == 0 { continue }
+        let cols = std.num.min(5,count)
+        let dx = ((j%cols).to_f32() - (cols-1).to_f32()*0.5)*0.55
+        let dz = ((j/cols).to_f32() - ((count-1)/cols).to_f32()*0.5)*0.55
+        let a = std.f32.clamp(x.to_f32()+dx,-29.0,29.0)
+        let b = std.f32.clamp(z.to_f32()+dz,-29.0,29.0)
+        let open = ground(g,pos(a,b)) && d2(dx,dz) < 2.1 && ground(g,pos(a,z.to_f32())) && ground(g,pos(x.to_f32(),b))
+        g.guards[i].tx = if open { a } else { x.to_f32() }
+        g.guards[i].tz = if open { b } else { z.to_f32() }
+        g.roster[i].goal = g.s[22]
+        plan_path(mut g,i)
+        j += 1
+    }
+    0
+}
+
+priv fn command_squad(mut g: Game, cmd: i32, id: i32, modifier: i32) -> i32 {
+    if cmd == 40 && (id >= g.s[18] || id < -2) { return 10 }
+    if (cmd == 41 || cmd == 42) && (id < 1 || id > 4) { return 10 }
+    if cmd == 42 {
+        let exists = for i in 0..g.s[18].to_u64() { if g.roster[i].team == id { break true } } else { false }
+        if !exists { return 29 }
+    }
+    if (cmd == 41 || cmd == 43 || cmd == 44) && g.s[CHOSEN] == 0 { return 10 }
+    for i in 0..g.s[18].to_u64() {
+        let u = g.roster[i]
+        if cmd == 40 {
+            if id == -1 { u.selected = 1 }
+            else if i.to_i32() == id { u.selected = if modifier == 1 { 1-u.selected } else { 1 } }
+            else if modifier == 0 { u.selected = 0 }
+        } else if cmd == 41 {
+            if u.selected == 1 { u.team = id } else if u.team == id { u.team = 0 }
+        } else if cmd == 42 {
+            u.selected = if u.team == id { 1 } else { 0 }
+        } else if cmd == 43 && u.selected == 1 {
+            u.goal = 0
+            g.guards[i].tx = g.guards[i].x
+            g.guards[i].tz = g.guards[i].z
+        } else if cmd == 44 && u.selected == 1 { u.quiet = if id == 1 { 1 } else { 0 } }
+        else if cmd == 45 { u.selected = if u.kind == id { 1 } else { 0 } }
+        g.roster[i] = u
+    }
+    0
+}
+
+priv fn move_member(mut g: Game, i: u64) {
+    let u = g.guards[i]
+    let m = g.roster[i]
+    if m.goal <= 0 { return }
+    let p = pos(u.x,u.z)
+    let j = g.paths[i][0].to_u64()
+    if g.paths[i][j] == p.to_i32()+1 { j += 1; g.paths[i][0] = j.to_i32() }
+    let next = g.paths[i][j]-1
+    let tx = u.tx
+    let tz = u.tz
+    if next >= 0 && next+1 != m.goal {
+        tx = (next%59).to_f32()-29.0
+        tz = (next/59).to_f32()-29.0
+    }
+    let d = std.f32.sqrt(d2(tx-u.x,tz-u.z))
+    if d < 0.055 {
+        if next < 0 || next+1 == m.goal { g.roster[i].goal = 0 }
+        return
+    }
+    let speed: f32 = if m.kind == 34 { 0.135 } else if m.kind == 31 || m.kind == 33 { 0.072 } else { 0.09 }
+    let owner = g.owner[p]
+    if owner >= 0 {
+        let k = g.buildings[owner.to_u64()].kind
+        if k != 17 && !trap(k) { speed *= 0.54 }
+    }
+    let f = std.f32.min(1.0,speed/d)
+    let a = u.x+(tx-u.x)*f
+    let b = u.z+(tz-u.z)*f
+    if ground(g,pos(a,b)) { u.x = a; u.z = b }
+    else {
+        // Pull back to this cell's center at a tight diagonal bend.
+        u.x += ((p%59).to_f32()-29.0-u.x)*0.42
+        u.z += ((p/59).to_f32()-29.0-u.z)*0.42
+    }
+    g.guards[i] = u
+}
+
+priv fn recover(mut g: Game, i: u64) {
+    let u = g.guards[i]
+    let p = pos(u.x,u.z)
+    for o in 0..9 {
+        let a = (p%59).to_i32()+(o%3).to_i32()-1
+        let b = (p/59).to_i32()+(o/3).to_i32()-1
+        if a < 0 || a > 58 || b < 0 || b > 58 { continue }
+        let j = (b*59+a).to_u64()
+        let loot = g.supplies[j]
+        if loot == 0 || d2(u.x-a.to_f32()+29.0,u.z-b.to_f32()+29.0) > 1.44 { continue }
+        g.supplies[j] = 0
+        g.s[RECOVERED] += 1
+        let mult = if g.roster[i].kind == 34 { 2i32 } else { 1i32 }
+        if loot == 1 { supply(mut g,1,55*mult); supply(mut g,2,40*mult) }
+        if loot == 2 { supply(mut g,STEEL,22*mult); supply(mut g,AMMO,90*mult) }
+        if loot == 3 { supply(mut g,FUEL,24*mult); g.s[0] += 60*mult }
+        if loot == 4 { g.s[RESCUES] += 2*mult; g.s[0] += 80*mult }
+        emit(mut g,u.x,u.z,loot.to_f32(),mult.to_f32(),8)
+    }
+}

@@ -1,0 +1,212 @@
+namespace lastlight;
+
+// First seven columns preserve the original placement ABI. New columns hold
+// steel, grid demand, blueprint, required building and fuel. The browser reads
+// these same rows for prices, eligibility, icons and previews.
+priv const SPECS: [[i32; 12]; 40] = [
+    // credits, wood, stone, food, crew, hp, width, steel, power, tech, site, fuel
+    [0,0,0,0,0,1600,3,0,0,0,0,0],             // 0 Command post
+    [45,20,0,4,-6,240,2,0,1,0,0,0],           // Shelter
+    [50,25,0,-12,2,160,2,0,0,0,0,0],          // Farm
+    [60,15,0,0,2,200,2,0,0,0,0,0],            // Sawmill
+    [70,25,0,0,3,260,2,0,1,0,0,0],            // Quarry
+    [3,4,0,0,0,300,1,0,0,0,0,0],              // Wall
+    [80,35,15,0,2,440,1,0,0,0,0,0],           // Watchtower
+    [40,0,5,1,1,75,1,0,0,0,0,0],              // 7 Ranger
+    [55,18,5,0,1,175,1,0,-12,0,0,0],          // Wind turbine
+    [90,24,15,0,3,320,2,0,3,0,0,0],           // Foundry
+    [75,15,8,0,2,260,2,4,2,0,0,0],            // Munitions mill
+    [85,20,15,0,2,325,2,0,2,0,0,0],           // Signal lab
+    [75,24,8,0,2,295,2,0,0,1,0,0],            // Exchange
+    [95,15,15,0,2,320,2,6,2,11,0,0],          // Pumpjack
+    [90,10,20,0,1,380,2,12,-40,10,0,0],       // Diesel plant
+    [80,24,12,0,2,365,2,0,1,0,0,0],           // Barracks
+    [240,45,55,0,5,620,3,35,5,7,0,0],         // Flight deck
+    [12,5,3,0,0,395,1,0,0,0,0,0],             // 17 Gate
+    [11,0,4,0,0,850,1,3,0,9,0,0],             // Armor plate
+    [8,3,0,0,0,115,1,0,0,0,0,0],              // Razor wire
+    [18,0,0,0,0,1,1,2,0,12,10,0],             // Mine
+    [145,10,20,0,2,440,1,12,7,13,0,0],        // Arc spire
+    [180,15,25,0,3,540,1,20,3,16,0,0],        // Rotary gun
+    [150,20,20,0,3,405,1,14,1,15,0,0],        // Siege mortar
+    [44,10,0,0,0,185,1,2,2,0,0,0],            // Floodlight
+    [130,10,20,0,2,400,1,8,0,14,0,4],         // Cinder jet
+    [65,24,5,0,1,285,2,0,0,0,0,0],            // 26 Depot
+    [95,18,15,0,3,355,2,5,3,4,0,0],           // Infirmary
+    [95,8,32,0,2,920,1,5,0,9,0,0],            // Pillbox
+    [65,12,14,0,1,310,1,0,0,0,0,0],           // Boiler
+    [95,0,0,1,1,68,1,4,0,17,15,0],            // 30 Sharpshooter
+    [110,0,4,1,1,130,1,6,0,18,15,0],          // Gunner
+    [115,0,0,1,1,125,1,8,0,19,15,3],          // Fire crew
+    [155,0,8,1,1,105,1,12,0,20,15,0],         // Rocketeer
+    [32,4,0,1,1,55,1,0,0,0,0,0],             // Scout
+    [65,0,0,1,1,75,1,2,0,4,15,0],             // Corpsman
+    [285,5,22,2,3,510,1,25,0,22,15,10],       // Staghound
+    [40,5,5,0,0,125,1,3,-9,10,0,0],           // Solar panel
+    [85,12,12,0,1,210,1,6,2,5,0,0],           // Relay
+    [125,30,22,10,-18,580,2,10,3,2,0,0],      // Tenement
+]
+
+priv const STEEL: u64 = 26
+priv const FUEL: u64 = 27
+priv const AMMO: u64 = 28
+priv const GRID: u64 = 29
+priv const SMELT: u64 = 30
+priv const PUMP: u64 = 31
+priv const PRESS: u64 = 32
+priv const REGION: u64 = 33
+priv const DIFFICULTY: u64 = 34
+priv const MODE: u64 = 35
+priv const NIGHTS: u64 = 36
+priv const FORECAST: u64 = 37
+priv const STORM: u64 = 38
+priv const MUNITIONS: u64 = 39
+priv const SHELLS: u64 = 40
+priv const CAPACITY: u64 = 41
+priv const GENERATION: u64 = 42
+priv const HEAT: u64 = 43
+priv const RESIDENTS: u64 = 44
+priv const RECOVERED: u64 = 45
+priv const RESCUES: u64 = 46
+priv const CHOSEN: u64 = 47
+priv const WORK: u64 = 48
+priv const PENDING: u64 = 49
+priv const DAMAGE: u64 = 50
+priv const BREACHES: u64 = 51
+priv const LOST: u64 = 52
+priv const STOCK: u64 = 53
+priv const FORTIFIED: u64 = 54
+priv const AMMO_USED: u64 = 55
+priv const RELAYS: u64 = 56
+priv const DEPLOYED: u64 = 57
+priv const REPAIRS: u64 = 58
+priv const KILLS_AT_DUSK: u64 = 59
+priv const FUEL_DRAW: u64 = 60
+priv const THERMAL: u64 = 61
+priv const RESEARCHED: u64 = 62
+priv const SIREN: u64 = 63
+// 64..79 are saved support cooldowns and aim points.
+// 80..119 are live building counts (levels) by kind.
+priv const SITES: u64 = 80
+
+priv fn troop(k: u64) -> bool { k == 7 || (k >= 30 && k <= 36) }
+priv fn barrier(k: i32) -> bool { k == 5 || (k >= 17 && k <= 20) }
+priv fn trap(k: i32) -> bool { k == 19 || k == 20 }
+priv fn has(g: Game, k: u64) -> bool { g.s[SITES+k] > 0 }
+priv fn learned(g: Game, id: u64) -> bool { id == 0 || g.tech[id] > 0 }
+
+// Three independent project queues. Duration (s), credit and steel cost,
+// prerequisite. Lane 0 is at the lab, 1 at the foundry, 2 at the barracks.
+priv const TECH: [[i32;4];25] = [
+    [0,0,0,0],
+    [16,55,0,0], [26,95,5,1], [21,90,2,0], [28,110,4,3],
+    [22,95,4,0], [35,125,12,5], [42,170,16,6], [55,235,30,7],
+    [18,65,0,0], [24,80,5,0], [24,85,4,0], [20,75,4,9],
+    [32,115,12,10], [27,115,8,11], [37,135,12,12], [42,185,22,13],
+    [16,65,0,0], [24,85,4,0], [28,105,6,18], [38,140,15,18],
+    [30,125,10,17], [46,215,22,20], [32,120,10,21], [44,180,20,23],
+]
+priv const LABS: [u64;3] = [11,9,15]
+priv const STOCK_IDS: [u64;5] = [1,2,STEEL,FUEL,AMMO]
+priv const BUY: [i32;5] = [18,24,42,56,15]
+priv const SELL: [i32;5] = [10,14,25,33,7]
+priv const LOT: [i32;5] = [20,15,10,10,40]
+
+priv fn capacity(g: Game, id: u64) -> i32 {
+    if id == AMMO { g.s[CAPACITY]*2 }
+    else if id == FUEL { g.s[CAPACITY]/3 }
+    else if id == STEEL { g.s[CAPACITY]/2 }
+    else { g.s[CAPACITY] }
+}
+
+priv fn supply(mut g: Game, id: u64, amount: i32) {
+    let free = capacity(g,id)-g.s[id]
+    if free > 0 { g.s[id] += std.num.min(free,amount) }
+}
+
+priv fn commerce(mut g: Game, id: i32, amount: i32) -> i32 {
+    if g.s[13] != 0 || id < 0 || id > 4 || amount == 0 || amount < -10 || amount > 10 { return 1 }
+    if !has(g,12) { return 21 }
+    let j = id.to_u64()
+    let stock = STOCK_IDS[j]
+    let change = amount*LOT[j]
+    if change > 0 {
+        let cost = amount*BUY[j]
+        if g.s[0] < cost { return 4 }
+        if g.s[stock]+change > capacity(g,stock) { return 22 }
+        g.s[0] -= cost
+    } else {
+        if g.s[stock]+change < 0 { return 23 }
+        g.s[0] -= amount*SELL[j]
+    }
+    g.s[stock] += change
+    0
+}
+
+priv fn workshop(mut g: Game, id: i32) -> i32 {
+    if g.s[13] != 0 || id < 1 || id > 24 { return 1 }
+    let project = id.to_u64()
+    let lane = (project-1)/8
+    let i = lane*4
+    if learned(g,project) { return 19 }
+    let spec = TECH[project]
+    // Removing any uncompleted project refunds its full reservation.
+    for j in i..i+3 {
+        if g.queue[j] == id {
+            if j == i { g.queue[i+3] = 0 }
+            for k in j..i+2 { g.queue[k] = g.queue[k+1] }
+            g.queue[i+2] = 0
+            g.s[0] += spec[1]
+            g.s[STEEL] += spec[2]
+            return 0
+        }
+    }
+    if !has(g,LABS[lane]) { return 18 }
+    if g.queue[i+2] > 0 { return 20 }
+    if !learned(g,spec[3].to_u64()) { return 16 }
+    if g.s[0] < spec[1] { return 4 }
+    if g.s[STEEL] < spec[2] { return 13 }
+    g.s[0] -= spec[1]
+    g.s[STEEL] -= spec[2]
+    for j in i..i+3 {
+        if g.queue[j] == 0 { g.queue[j] = id; break }
+    }
+    0
+}
+
+priv fn study(mut g: Game) {
+    if g.s[GRID] < 0 { return }
+    for lane in 0..3 {
+        let i = lane*4
+        let id = g.queue[i].to_u64()
+        if id == 0 || !has(g,LABS[lane]) { continue }
+        g.queue[i+3] += std.num.min(3,g.s[SITES+LABS[lane]])
+        if g.queue[i+3] >= TECH[id][0]*20 {
+            g.tech[id] = 1
+            g.queue[i] = g.queue[i+1]
+            g.queue[i+1] = g.queue[i+2]
+            g.queue[i+2] = 0
+            g.queue[i+3] = 0
+            g.s[RESEARCHED] += 1
+            emit(mut g,0.0,0.0,id.to_f32(),0.0,7)
+        }
+    }
+}
+
+priv fn armory(mut g: Game, command: i32) -> i32 {
+    if !has(g,10) { return 24 }
+    if command == 0 {
+        g.s[MUNITIONS] = (g.s[MUNITIONS]+1)%3
+    } else if command == 1 {
+        if g.s[STEEL] < 3 { return 13 }
+        if g.s[AMMO]+60 > capacity(g,AMMO) { return 22 }
+        g.s[STEEL] -= 3
+        g.s[AMMO] += 60
+    } else if command == 2 {
+        if g.s[STEEL] < 4 { return 13 }
+        if g.s[SHELLS] >= 20 { return 22 }
+        g.s[STEEL] -= 4
+        g.s[SHELLS] += 1
+    } else { return 1 }
+    0
+}

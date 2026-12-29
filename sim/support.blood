@@ -1,0 +1,86 @@
+namespace lastlight;
+
+// Support profiles are also read by the targeting preview. Each row is
+// cooldown ticks, prerequisite, fuel, ammunition, radius cm, delay, spacing,
+// impact count. 0 is a thrown grenade, 1 scatter, 2 flyover, 3 burning field.
+priv const SUPPORT: [[i32;8];4] = [
+    [100,0,0,0,210,0,0,1],
+    [720,6,0,18,179,14,3,7],
+    [960,7,12,0,198,16,3,9],
+    [1480,8,24,0,465,26,10,15],
+]
+priv const SCATTER: [[i32;2];7] = [
+    [0,0],[-260,0],[260,0],[-130,-225],[130,-225],[-130,225],[130,225],
+]
+priv fn offset(id:u64, shot:u64, axis:u64) -> i32 {
+    if id == 1 { SCATTER[shot][axis] }
+    else if id == 2 { (shot.to_i32()-4)*(if axis == 0 { 117 } else { -117 }) }
+    else { 0 }
+}
+
+priv fn available(g:Game, id:u64) -> i32 {
+    let spec = SUPPORT[id]
+    if !learned(g,spec[1].to_u64()) { return 16 }
+    if id >= 2 && !has(g,16) { return 26 }
+    if g.s[64+id*3] > 0 { return 27 }
+    if id == 0 && g.s[SHELLS] <= 0 { return 28 }
+    if g.s[FUEL] < spec[2] { return 14 }
+    if g.s[AMMO] < spec[3] { return 31 }
+    0
+}
+
+priv fn call_in(mut g:Game, id:u64, x:i32, z:i32) -> i32 {
+    if x < -29 || x > 29 || z < -29 || z > 29 || g.s[13] != 0 { return 11 }
+    let code = available(g,id)
+    if code != 0 { return code }
+    let spec = SUPPORT[id]
+    let i = 64+id*3
+    if id == 0 {
+        let near = for j in 0..g.s[18].to_u64() {
+            let u = g.guards[j]
+            if d2(x.to_f32()-u.x,z.to_f32()-u.z) <= 36.0 { break true }
+        } else { false }
+        if !near { return 32 }
+        g.s[SHELLS] -= 1
+        detonate(mut g,x.to_f32(),z.to_f32(),spec[4].to_f32()/100.0,6)
+    }
+    g.s[FUEL] -= spec[2]
+    g.s[AMMO] -= spec[3]
+    g.s[i] = spec[0]
+    g.s[i+1] = x
+    g.s[i+2] = z
+    0
+}
+
+priv fn support_tick(mut g:Game) {
+    for id in 0..4 {
+        let i = 64+id*3
+        if g.s[i] <= 0 { continue }
+        g.s[i] -= 1
+        if id == 0 { continue }
+        let spec = SUPPORT[id]
+        let tick = spec[0]-g.s[i]
+        let x = g.s[i+1].to_f32()
+        let z = g.s[i+2].to_f32()
+        if tick == 1 { emit(mut g,x,z,id.to_f32(),0.0,23) }
+        let elapsed = tick-spec[5]
+        if elapsed < 0 || elapsed%spec[6] != 0 { continue }
+        let shot = (elapsed/spec[6]).to_u64()
+        if shot >= spec[7].to_u64() { continue }
+        let a = x+offset(id,shot,0).to_f32()/100.0
+        let b = z+offset(id,shot,1).to_f32()/100.0
+        if id == 3 && shot > 0 {
+            // Keep the fire on the ground. Later pulses injure enemies that enter.
+            for j in 0..g.s[16].to_u64() {
+                let e = g.enemies[j]
+                if d2(a-e.x,b-e.z) <= 21.6225 {
+                    g.enemies[j].hp -= 4
+                    g.enemies[j].awake = 1
+                }
+            }
+            compact(mut g)
+        } else {
+            detonate(mut g,a,b,spec[4].to_f32()/100.0,if id == 3 { 2 } else { 6 })
+        }
+    }
+}

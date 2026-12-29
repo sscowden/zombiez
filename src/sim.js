@@ -7,31 +7,88 @@ export function random(seed) {
   }
 }
 
-export async function createGame(bytes, seed = 42) {
+export const stat = Object.freeze({
+  steel: 26,
+  fuel: 27,
+  ammo: 28,
+  power: 29,
+  steelRate: 30,
+  fuelRate: 31,
+  ammoRate: 32,
+  region: 33,
+  difficulty: 34,
+  mode: 35,
+  nights: 36,
+  wave: 37,
+  weather: 38,
+  recipe: 39,
+  shells: 40,
+  storage: 41,
+  gridSize: 42,
+  heating: 43,
+  residents: 44,
+  caches: 45,
+  rescued: 46,
+  chosen: 47,
+  projects: 48,
+  queued: 49,
+  damage: 50,
+  breaches: 51,
+  losses: 52,
+  stock: 53,
+  fortified: 54,
+  spent: 55,
+  beacons: 56,
+  deployed: 57,
+  repairs: 58,
+  beforeWave: 59,
+  fuelDraw: 60,
+  cold: 61,
+  research: 62,
+  siren: 63,
+  sites: 80,
+})
+export const troop = (k) => k === 7 || (k >= 30 && k <= 36)
+export const barrier = (k) => k === 5 || (k >= 17 && k <= 20)
+export const order = (k) => 100 + k
+export const regionNames = ['Blackpine', 'Frostline', 'Cinder Basin', 'Old Quarter']
+export const modes = ['Patrol', 'Long watch', 'Endless']
+export const difficulties = ['Scout', 'Keeper', 'Dire']
+export const layout = {
+  s: 128,
+  terrain: 3481,
+  owner: 3481,
+  flow: 3481,
+  b: 1024 * 7,
+  u: 256 * 6,
+  e: 24576 * 7,
+  fx: 1024 * 5,
+  walk: 3481,
+  tech: 25,
+  queue: 12,
+  roster: 256 * 5,
+  supplies: 3481,
+  paths: 128 * 256,
+}
+
+export async function createGame(bytes, seed = 42, options = {}) {
   const {
     instance: { exports: w },
   } = await WebAssembly.instantiate(bytes)
   w.__wasm_call_ctors()
   // Mirrors Game in sim/game.blood. No references or heap pointers inside the snapshot.
-  const words = 32 + 3481 * 3 + 1024 * 7 + 256 * 6 + 24576 * 7 + 1024 * 5 + 3481
+  const words = Object.values(layout).reduce((a, b) => a + b, 0)
   const ptr = w.blood_alloc(words * 4, 16)
   if (!ptr) throw Error('Blood allocation failed')
   const game = { seed }
   function bind() {
     const mem = w.memory.buffer
     game.raw = new Int32Array(mem, ptr, words)
-    game.s = game.raw.subarray(0, 32)
-    game.terrain = game.raw.subarray(32, 3513)
-    game.owner = game.raw.subarray(3513, 6994)
-    let offset = 32 + 3481 * 3
-    for (const [name, size] of [
-      ['b', 1024 * 7],
-      ['u', 256 * 6],
-      ['e', 24576 * 7],
-      ['fx', 1024 * 5],
-    ]) {
+    let offset = 0
+    for (const [name, size] of Object.entries(layout)) {
       game[name] = game.raw.subarray(offset, offset + size)
-      game[name + 'f'] = new Float32Array(mem, ptr + offset * 4, size)
+      if (['b', 'u', 'e', 'fx'].includes(name))
+        game[name + 'f'] = new Float32Array(mem, ptr + offset * 4, size)
       offset += size
     }
   }
@@ -41,13 +98,30 @@ export async function createGame(bytes, seed = 42) {
     if (game.raw.buffer !== w.memory.buffer) bind()
     return code
   })
-  game.spec = Array.from({ length: 8 }, (_, k) => Array.from({ length: 7 }, (_, j) => call(16, k, j)))
+  game.spec = Array.from({ length: 40 }, (_, k) => Array.from({ length: 12 }, (_, j) => call(16, k, j)))
+  game.projects = Array.from({ length: 25 }, (_, k) => Array.from({ length: 4 }, (_, j) => call(28, k, j)))
+  game.market = Array.from({ length: 5 }, (_, k) => Array.from({ length: 3 }, (_, j) => call(33, k, j)))
   const [reload, flight, spacing, radius, step] = Array.from({ length: 5 }, (_, i) => call(20, i))
   game.mortar = { reload, flight, spacing, radius: radius / 100, step: step / 100 }
-  game.reset = (seed) => {
+  game.support = Array.from({ length: 4 }, (_, id) => {
+    const [reload, tech, fuel, ammo, radius, delay, interval, count] = Array.from({ length: 8 }, (_, j) =>
+      call(54, id, j),
+    )
+    const pattern = Array.from({ length: count }, (_, j) => [call(56, id, j) / 100, call(57, id, j) / 100])
+    return { reload, tech, fuel, ammo, radius: radius / 100, delay, interval, pattern, slot: 64 + id * 3 }
+  })
+  game.reset = (seed, { region = 0, difficulty = 1, mode = 0 } = {}) => {
+    for (const [n, limit] of [
+      [region, 4],
+      [difficulty, 3],
+      [mode, 3],
+      [seed, 1000000000],
+    ]) {
+      if (!Number.isInteger(n) || n < 0 || n >= limit) throw Error('Invalid colony settings')
+    }
     game.seed = seed
     game.raw.fill(0)
-    call(0, seed)
+    call(0, seed, mode * 100 + region * 10 + difficulty)
     const rand = random(seed),
       t = game.terrain
     for (let i = 0; i < t.length; i++) {
@@ -55,7 +129,13 @@ export async function createGame(bytes, seed = 42) {
         z = Math.floor(i / 59) - 29
       const u = (x - z) * Math.SQRT1_2,
         v = (x + z) * Math.SQRT1_2
-      if (Math.abs(u + 12.5 + 1.8 * Math.sin(v * 0.33)) < 1.65 && Math.abs(v) > 1.25) t[i] = 1
+      if (Math.abs(u + 12.5 + 1.8 * Math.sin(v * 0.33)) < 1.65 && Math.abs(v) > 1.25 && region !== 2)
+        t[i] = region === 1 ? 4 : 1
+      if (
+        region === 1 &&
+        ((u - 16) ** 2 + (v + 6) ** 2 * 0.64 < 23 || (u - 3) ** 2 * 0.6 + (v - 15) ** 2 < 17)
+      )
+        t[i] = 4
     }
     const groves = [
       [-8, -5, 3.1],
@@ -65,7 +145,7 @@ export async function createGame(bytes, seed = 42) {
       [10.7, -4, 2.1],
       [-8.5, 3, 1.7],
     ]
-    for (let j = 0; j < 130; j++) {
+    for (let j = 0; j < [130, 108, 88, 55][region]; j++) {
       const [u, v, r] = groves[j] || [rand() * 55 - 27.5, rand() * 55 - 27.5, rand() * 3 + 1.3]
       if (j >= 6 && u * u + v * v < 180) continue
       for (let i = 0; i < t.length; i++) {
@@ -75,8 +155,34 @@ export async function createGame(bytes, seed = 42) {
           b = (x + z) * Math.SQRT1_2
         if (Math.max(Math.abs(x), Math.abs(z)) < 6.5 || Math.abs(a) < 1.4 || Math.abs(b) < 1.55 || t[i])
           continue
-        if ((a - u) ** 2 + (b - v) ** 2 < r * r * (0.6 + rand() * 0.7)) t[i] = j % 6 >= 4 ? 3 : 2
+        if ((a - u) ** 2 + (b - v) ** 2 < r * r * (0.6 + rand() * 0.7))
+          t[i] = j % 6 >= (region === 2 ? 2 : 4) ? 3 : 2
       }
+    }
+    // Connected terrain only. Pockets unable to reach the outpost become rock.
+    const open = new Uint8Array(t.length),
+      frontier = [tile(0, 0)]
+    open[frontier[0]] = 1
+    for (let i = 0; i < frontier.length; i++) {
+      const j = frontier[i]
+      for (const k of [j - 1, j + 1, j - 59, j + 59]) {
+        if (k < 0 || k >= t.length || open[k] || Math.abs((j % 59) - (k % 59)) > 1 || (t[k] && t[k] !== 4))
+          continue
+        open[k] = 1
+        frontier.push(k)
+      }
+    }
+    for (let i = 0; i < t.length; i++) if (!open[i] && (t[i] === 0 || t[i] === 4)) t[i] = 3
+    // Salvage outside the starting perimeter draws scouts into sleeper territory.
+    const caches = region === 3 ? 48 : 18
+    for (let i = 0, placed = 0; i < 1500 && placed < caches; i++) {
+      const j = Math.floor(rand() * t.length),
+        x = (j % 59) - 29,
+        z = Math.floor(j / 59) - 29
+      if (t[j] || game.supplies[j] || x * x + z * z < 100 || x * x + z * z > 735) continue
+      if ([-1, 1, -59, 59, -58, 58, 60, -60].some((d) => game.supplies[j + d])) continue
+      game.supplies[j] = 1 + (placed % 4)
+      placed++
     }
     for (const [x, z, k] of [
       [-4, -4, 1],
@@ -120,6 +226,6 @@ export async function createGame(bytes, seed = 42) {
       }
     }
   }
-  game.reset(seed)
+  game.reset(seed, options)
   return game
 }

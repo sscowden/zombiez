@@ -1,0 +1,163 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createGame, stat as R, order, tile, troop } from '../src/sim.js'
+const bytes = fs.readFileSync(new URL('../public/lastlight.wasm', import.meta.url))
+async function scenario() {
+  const g = await createGame(bytes, 42, { mode: 1 })
+  g.s[16] = g.s[18] = g.s[19] = 0
+  g.terrain.fill(0)
+  g.supplies.fill(0)
+  g.s[0] = 5000
+  g.s[1] = 500
+  g.s[2] = 500
+  g.s[R.steel] = 220
+  g.s[R.fuel] = 150
+  g.tech.fill(1)
+  g.call(18)
+  return g
+}
+function place(g, k, x, z) {
+  assert.equal(g.call(order(k), x, z), 0, 'build ' + k + ' at ' + x + ',' + z)
+  return g.owner[tile(x, z)]
+}
+function walker(g, x, z, hp = 1) {
+  const i = g.s[16]
+  g.call(14, Math.round(x * 100), Math.round(z * 100))
+  assert.equal(g.s[16], i + 1)
+  g.e[i * 7 + 2] = hp
+  return i * 7
+}
+function countEvent(g, kind) {
+  let n = 0
+  for (let i = 0; i < g.s[19]; i++) if (g.fx[i * 5 + 4] === kind) n++
+  return n
+}
+test('every catalog entry can be acquired with its stated prerequisites and prices', async () => {
+  for (let k = 1; k < 40; k++) {
+    const g = await scenario()
+    const spec = g.spec[k]
+    if (spec[9]) {
+      g.tech[spec[9]] = 0
+      assert.equal(g.call(29, k), 16)
+      g.tech[spec[9]] = 1
+    }
+    if (spec[10]) {
+      assert.equal(g.call(29, k), 17)
+      place(g, spec[10], -2, -4)
+    }
+    const id = place(g, k, 6, 1)
+    assert.equal(troop(k) ? g.roster[(g.s[18] - 1) * 5] : g.b[id * 7], k)
+  }
+})
+test('specialists and automated defenses each generate their own combat event', async () => {
+  for (const [k, kind] of [
+    [21, 9],
+    [22, 10],
+    [23, 11],
+    [24, 19],
+    [25, 12],
+    [28, 13],
+    [30, 14],
+    [31, 15],
+    [32, 12],
+    [33, 16],
+    [34, 17],
+    [35, 4],
+    [36, 18],
+  ]) {
+    const g = await scenario()
+    if (g.spec[k][10]) place(g, 15, -2, -4)
+    place(g, k, 6, 0)
+    const e = walker(g, 8, 0, 25)
+    g.call(15, 1)
+    assert.equal(countEvent(g, kind), 1, 'kind ' + k)
+    if (k !== 24) assert.ok(g.e[e + 2] < 25)
+  }
+})
+test('empty magazines double a ranger reload while a quiet scout does not wake the next pack', async () => {
+  const g = await scenario()
+  place(g, 7, 6, 0)
+  walker(g, 8, 0, 20)
+  g.call(15, 1)
+  const loaded = g.u[3] + 1
+  g.u[3] = 0
+  g.s[R.ammo] = 0
+  g.call(15, 1)
+  assert.equal(g.u[3] + 1, loaded * 2)
+  g.s[18] = g.s[16] = 0
+  place(g, 34, 6, 0)
+  walker(g, 8, 0, 20)
+  walker(g, 9, 0, 20)
+  g.call(15, 1)
+  assert.equal(g.e[6], 1)
+  assert.equal(g.e[13], 0)
+})
+test('mine detonates once and kills clustered attackers, wire is reusable', async () => {
+  for (const k of [19, 20]) {
+    const g = await scenario()
+    if (k === 20) place(g, 10, -2, -4)
+    const j = place(g, k, 6, 0)
+    for (let i = 0; i < 4; i++) {
+      const e = walker(g, 6, 0)
+      g.e[e + 6] = 1
+    }
+    g.call(15, 6)
+    assert.equal(g.s[16], 0)
+    assert.equal(g.b[j * 7 + 3] > 0, k === 19)
+    assert.equal(countEvent(g, 6), k === 20 ? 1 : 0)
+  }
+})
+test('grenades have throw range and consume a single charge', async () => {
+  const g = await scenario()
+  assert.equal(g.call(50, 2, 2), 32)
+  place(g, 34, 6, 0)
+  walker(g, 9, 0)
+  assert.equal(g.call(50, 9, 0), 0)
+  assert.equal(g.s[16], 0)
+  assert.equal(g.s[R.shells], 1)
+  assert.equal(g.call(50, 9, 0), 27)
+})
+test('air operations have separate costs, pulse timing, damage footprints and persistent fire', async () => {
+  for (let id = 1; id <= 3; id++) {
+    const g = await scenario()
+    const spec = g.support[id]
+    g.tech[spec.tech] = 0
+    assert.equal(g.call(55, id), 16)
+    g.tech[spec.tech] = 1
+    if (id >= 2) {
+      assert.equal(g.call(55, id), 26)
+      place(g, 16, 6, 1)
+    }
+    const ammo = g.s[R.ammo],
+      fuel = g.s[R.fuel]
+    walker(g, 14, -14, 35)
+    assert.equal(g.call(50 + id, 14, -14), 0)
+    assert.equal(g.s[R.ammo], ammo - spec.ammo)
+    assert.equal(g.s[R.fuel], fuel - spec.fuel)
+    g.call(15, spec.delay - 1)
+    assert.equal(g.s[16], 1)
+    g.call(15, id === 3 ? 1 : 1 + spec.interval * (spec.pattern.length - 1))
+    assert.equal(g.s[16], 0)
+    assert.equal(countEvent(g, id === 3 ? 2 : 6), id === 3 ? 1 : spec.pattern.length)
+    if (id === 3) {
+      walker(g, 14, -14, 9)
+      g.call(15, 30)
+      assert.equal(g.s[16], 0)
+    }
+  }
+})
+test('difficulty changes swarm size and endless keeps going after the last scripted wave', async () => {
+  const g = await scenario()
+  for (const difficulty of [0, 1, 2]) {
+    g.reset(42, { mode: 2, difficulty })
+    g.s[8] = 10
+    g.call(18)
+    assert.equal(g.s[R.wave], [12000, 20000, 24000][difficulty])
+    g.s[9] = 0
+    g.s[16] = 0
+    g.call(15, 1)
+    assert.equal(g.s[8], 11)
+    assert.equal(g.s[13], 0)
+  }
+})
