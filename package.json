@@ -1,0 +1,25 @@
+{
+  "name": "lastlight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "sh build.sh",
+    "dev": "vite",
+    "build": "npm run wasm && vite build",
+    "test": "npm run wasm && node --test tests/*.test.js",
+    "preview": "vite preview",
+    "portable": "npm run wasm && node scripts/portable.js",
+    "test:browser": "npm run portable && node tests/browser.js"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "lucide": "^1.96.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6"
+  }
+}

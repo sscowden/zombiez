@@ -1,0 +1,6 @@
+Package {
+    name: "lastlight"
+    src: "sim"
+    entry: "lastlight.root"
+    ffi: Ffi { symbols: ["ll_*"] }
+}
