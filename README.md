@@ -11,10 +11,12 @@ You begin paused. Select the map button beside Start day for a new seed, region,
 1. Check the red arrow on the radar. Start by closing gaps with walls or gates. Inspect the watchtower on the threatened side to upgrade it.
 2. Build a foundry, quarry and ammo mill. Each cycle lasts five game seconds. The foundry makes steel from stone. An ammo mill uses steel for rounds or grenades. Keep a surplus of workers, food and power. Build turbines before expanding in cold climates.
 3. Use the signal lab, foundry and barracks to research in parallel. Each facility can reserve three projects. Click a queued project to cancel it and recover its cost. The exchange trades lots of timber, stone, steel, fuel and ammunition.
-4. Take a scout to gold diamonds for supplies. Scouts double the haul. Use Hold fire to skirt sleeping infected. A loud shot or shell wakes enemies around the impact. A breached residence can turn people into infected inside the perimeter.
+4. Take a scout to gold diamonds for supplies. Scouts double the haul. Use Hold fire to skirt sleeping infected. Noise from industry, clearing and gunfire builds up on the terrain and fades in quiet areas. Red tiles on the noise overlay wake sleepers. A breached residence can turn people into infected inside the perimeter.
 5. Aim artillery ahead of moving groups. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Advanced strikes require research and stock. The last night comes from all directions.
 
 Blackpine channels movement over a creek crossing. In Frostline the ice is passable, and heating draws power at dusk. In Cinder Basin sunlight and fuel are plentiful, timber is scarce and dust limits gun range. Old Quarter has more than twice as many salvage sites. Inspect the field report under the day clock to see current conditions and priorities.
+
+The seed changes the shape of the forest, ruins, water and rock formations. During daylight, hire up to two work parties to remove trees and rubble. Each party reserves three workers and costs 35 gold. The crews recover timber and stone from a 3×3 patch in eight game seconds. Select a crew under the day clock to recall it and recover the payment.
 
 ## Controls
 
@@ -25,8 +27,9 @@ Blackpine channels movement over a creek crossing. In Frostline the ice is passa
 | Shift while placing, drag with a barrier selected | Repeat an order or lay a line of defenses |
 | Click a structure | Upgrade, repair, salvage or open the associated panel |
 | Click a unit, Shift-drag, R | Select a soldier, a group or all troops |
-| Click the ground with troops selected | Issue a move order |
+| Click the ground with troops selected | Move in formation. Right-click to move and keep the group selected |
 | Ctrl + 1–4, Alt + 1–4 | Assign and recall squads |
+| B, N | Clear land or toggle the noise overlay |
 | T, I, M | Research, armory and trade |
 | E, Q, G | Mortar, Firestrike and grenade |
 | C, X, V | Scatter, Skyhook and Firebreak |

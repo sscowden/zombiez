@@ -11,9 +11,39 @@ export const atlases = [
   'nightbreed',
   'wilds',
   'embers',
+  'bastion',
+  'shamble',
+  'patrol',
 ]
 export const shadow = atlases.length * 9
 const custom = {
+  99: [47, 10, 317, 392],
+  100: [520, 0, 227, 409],
+  101: [868, 18, 362, 373],
+  102: [98, 436, 237, 379],
+  103: [525, 415, 226, 385],
+  104: [946, 421, 215, 407],
+  105: [108, 841, 210, 413],
+  106: [522, 831, 218, 420],
+  107: [909, 841, 250, 413],
+  108: [36, 1, 358, 387],
+  109: [501, 4, 242, 388],
+  110: [848, 2, 356, 389],
+  111: [112, 412, 211, 405],
+  112: [510, 407, 229, 404],
+  113: [944, 410, 209, 405],
+  114: [119, 820, 207, 424],
+  115: [510, 819, 221, 396],
+  116: [938, 813, 213, 432],
+  90: [10, 0, 394, 410],
+  91: [422, 12, 401, 387],
+  92: [840, 1, 411, 416],
+  93: [7, 414, 402, 390],
+  94: [418, 414, 418, 379],
+  95: [841, 418, 411, 372],
+  96: [2, 813, 406, 422],
+  97: [411, 799, 407, 452],
+  98: [842, 799, 402, 451],
   81: [13, 33, 397, 382],
   82: [421, 7, 403, 404],
   83: [840, 12, 404, 404],
@@ -68,3 +98,31 @@ export const crops = Array.from(
   { length: shadow },
   (_, k) => custom[k] || [(k % 3) * 418 + 4, Math.floor((k % 9) / 3) * 418 + 4, 410, 410],
 )
+
+// Alternate silhouettes for rebuilt structures. Width stays aligned with
+// the site's footprint. Towers have separate sockets for the lamp and gun.
+export const rebuilt = {
+  1: [90, 2.75],
+  2: [91, 2.59],
+  6: [92, 3.18],
+  9: [93, 2.83],
+  10: [94, 2.53],
+  23: [95, 1.93],
+  3: [96, 2.78],
+  5: [97, 1.32],
+  39: [98, 3.64],
+}
+export const towerSockets = [
+  [0.679, 1.957, 0.39, 1.83],
+  [0.827, 1.93, 0.438, 2.51],
+]
+
+// Walkers and rangers each have a profile, front and back sequence.
+const cycle = [0, 1, 2, 1]
+export function stride(first, dx, dz, beat) {
+  const across = dx - dz,
+    along = dx + dz
+  const row = Math.abs(across) > Math.abs(along) * 0.85 ? 0 : along > 0 ? 3 : 6
+  return first + row + cycle[Math.floor(beat) & 3]
+}
+export const aspects = crops.map(([, , w, h]) => w / h)

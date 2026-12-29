@@ -1,5 +1,5 @@
 import { types, widths, heights, offsets } from './catalog.js'
-import { atlases, shadow, crops } from './art.js'
+import { atlases, shadow, crops, rebuilt, stride, aspects } from './art.js'
 import { uv, tile, barrier, stat as R } from './sim.js'
 import { gradient, paintTerrain } from './terrain.js'
 import { battlefield } from './effects.js'
@@ -44,6 +44,7 @@ export async function makeWorld(canvas, g) {
     u = 0,
     v = 0,
     daylight = 1,
+    survey = false,
     dirty = true,
     map,
     hovered,
@@ -123,6 +124,20 @@ export async function makeWorld(canvas, g) {
       base.save()
       base.translate(x, y)
       base.scale(1, pitch)
+      // Low afternoon sun stretches the contact shadows away from the hill.
+      if (daylight > 0.05) {
+        const span = heights[k] * scale * (1.15 - daylight * 0.62)
+        base.globalAlpha = daylight
+        for (let j = 1; j <= 4; j++)
+          gradient(
+            base,
+            span * j * 0.16,
+            span * j * 0.054,
+            scale * widths[k] * (0.64 - j * 0.064),
+            '#07101865',
+          )
+        base.globalAlpha = 1
+      }
       gradient(base, 0, 0, scale * widths[k] * 0.79, '#010306f5')
       gradient(base, 0.18 * scale, 0.03 * scale, scale * widths[k] * 0.65, '#010307dd')
       gradient(base, scale * 0.21, -scale * 0.13, scale * widths[k] * 0.43, '#010304fc')
@@ -190,6 +205,16 @@ export async function makeWorld(canvas, g) {
       c.globalAlpha = 1
     }
     if (k > 6 && !barrier(k) && ![8, 21, 24, 38, 37].includes(k)) flash(x, y, 0.68 * scale, '#ff984430')
+    if (g.b[i + 5] === 3 && !barrier(k)) {
+      flash(x - 0.19 * w, y + 0.052 * h, scale * 0.39, '#ffd38070')
+      if (k === 6 || k === 23 || k === 22) {
+        const sign = g.bf[i + 1] < g.bf[i + 2] ? -1 : 1
+        const pulse = Math.max(0, Math.sin(t * 4 + i))
+        c.globalAlpha = pulse
+        flash(x - sign * 0.22 * w, y - 0.35 * h, scale * 0.21, '#fa330bae')
+        c.globalAlpha = 1
+      }
+    }
     const ratio = g.b[i + 3] / g.b[i + 4]
     if (ratio < 0.4) combat.damage(x, y, Math.min(0.74 * scale, w * 0.42), t + i * 0.31)
     if (selected || ratio < 1) {
@@ -205,9 +230,76 @@ export async function makeWorld(canvas, g) {
       }
     }
   }
+  function cell(x, z, side, color, edge) {
+    const [a, b] = project(x, z)
+    const w = side * scale * half
+    c.beginPath()
+    c.moveTo(a - w, b)
+    c.lineTo(a, b - w * pitch)
+    c.lineTo(a + w, b)
+    c.lineTo(a, b + w * pitch)
+    c.closePath()
+    c.fillStyle = color
+    c.fill()
+    if (edge) {
+      c.lineWidth = 1.6
+      c.strokeStyle = edge
+      c.stroke()
+    }
+  }
+  function surveyWork(t) {
+    if (survey) {
+      for (let p = 0; p < g.noise.length; p++) {
+        const n = g.noise[p]
+        if (!n) continue
+        c.globalAlpha = Math.min(0.62, 0.11 + n / 225)
+        cell((p % 59) - 29, Math.floor(p / 59) - 29, 1, n >= 70 ? '#fb452c' : '#ffc453')
+      }
+      c.globalAlpha = 1
+    }
+    for (const slot of [R.jobs, R.jobs + 2]) {
+      const p = g.s[slot] - 1
+      if (p < 0) continue
+      const x = (p % 59) - 29,
+        z = Math.floor(p / 59) - 29
+      cell(x, z, 3, '#e183223a', '#ffa251')
+      const [a, b] = project(x, z, 1.5)
+      if (g.s[9] > 0) {
+        for (let i = 0; i < 7; i++) {
+          const f = (i / 7 + t * 0.61) % 1
+          c.globalAlpha = 0.47 * Math.sin(Math.PI * f)
+          gradient(
+            c,
+            a + scale * (Math.cos(i * 11) + f * 0.6),
+            b + scale * (1.4 - f * 1.42),
+            scale * (0.45 + 0.43 * f),
+            '#e0b07b97',
+          )
+        }
+        c.globalAlpha = 1
+      }
+      c.fillStyle = '#151412'
+      c.fillRect(a - 29, b - 4, 58, 8)
+      c.fillStyle = '#ffcb6b'
+      c.fillRect(a - 27, b - 2, 54 * (1 - g.s[slot + 1] / 160), 4)
+    }
+  }
   function highlight() {
     if (!hovered || (!hovered.k && hovered.id < 0)) return
     const { k, x, z, ok, id } = hovered
+    if (k === 46) {
+      const shade = ok ? '#ffce6d' : '#ff6544'
+      cell(x, z, 3, shade + '24', shade)
+      for (let j = -1; j < 2; j++)
+        for (let i = -1; i < 2; i++) {
+          if (
+            Math.max(Math.abs(x + i), Math.abs(z + j)) <= 29 &&
+            [2, 3].includes(g.terrain[tile(x + i, z + j)])
+          )
+            cell(x + i, z + j, 1, shade + '55')
+        }
+      return
+    }
     if (k >= 40) {
       if (!ok) return
       if (k === 40) combat.salvo(x, z)
@@ -259,7 +351,8 @@ export async function makeWorld(canvas, g) {
     c.clearRect(0, 0, width, height)
     combat.begin(scale, t)
     combat.aftermath(gpu)
-    for (const [k, x, z, w, h, off] of map.decor) {
+    for (const [k, x, z, w, h, off, p] of map.decor) {
+      if (p !== undefined && g.terrain[p] === 0) continue
       const a = width / 2 + ((x - z) * half - u) * scale,
         dep = (x + z) * half
       const y = height / 2 + ((dep - v) * pitch - h * off) * scale
@@ -298,16 +391,24 @@ export async function makeWorld(canvas, g) {
         x = bf[i + 1],
         z = bf[i + 2],
         [a, foot] = project(x, z)
+      const tier = b[i + 5],
+        upgrade = tier >= 2 ? rebuilt[k] : null
       const w = widths[k] * scale,
-        h = heights[k] * scale,
+        h = (upgrade?.[1] ?? heights[k]) * scale,
         y = foot - h * offsets[k]
-      const side = (k === 6 && x < z) || ([17, 18, 19].includes(k) && orientation(x, z) === 25) ? -1 : 1
+      const side =
+        (k === 6 && x < z) || (((k === 5 && upgrade) || [17, 18, 19].includes(k)) && orientation(x, z) === 25)
+          ? -1
+          : 1
       if (a + w < 0 || a - w > width || y + h < 0 || y - h > height) continue
       const dep = (x + z) * half
-      gpu.draw(k === 5 ? orientation(x, z) : types[k], a, y, w * side, h, dep, k === 5 ? 0.9 : 1.05)
+      const cell = upgrade?.[0] ?? (k === 5 ? orientation(x, z) : types[k])
+      gpu.draw(cell, a, y, w * side, h, dep, (k === 5 ? 0.89 : 1.04) + 0.038 * (tier - 1))
       hits.push({ id: i / 7, a, y, w, h, dep })
       buildingFX(k, a, y, w, h, t, i, building === i / 7)
     }
+    const tick = s[15] + alpha
+    const marked = aim && aim.until > performance.now()
     for (let i = 0; i < s[18]; i++) {
       const j = i * 6,
         x = uf[j],
@@ -315,35 +416,79 @@ export async function makeWorld(canvas, g) {
         [a, y] = project(x, z)
       const kind = g.roster[i * 5],
         chosen = g.roster[i * 5 + 2]
-      const walk = Math.hypot(uf[j + 4] - x, uf[j + 5] - z) > 0.095
-      const dir = walk ? uf[j + 4] - x - uf[j + 5] + z : x - z
+      const path = i * 128,
+        goal = g.roster[i * 5 + 3]
+      const step = g.paths[path + g.paths[path]] - 1
+      const tx = step >= 0 && step + 1 !== goal ? (step % 59) - 29 : uf[j + 4]
+      const tz = step >= 0 && step + 1 !== goal ? Math.floor(step / 59) - 29 : uf[j + 5]
+      const walking = goal && Math.hypot(tx - x, tz - z) > 0.045
+      const dir = walking ? tx - x - tz + z : x - z
+      const moving = walking && kind === 7
+      const cell = moving ? stride(108, tx - x, tz - z, tick * 0.49 + i) : types[kind]
+      const sw = moving ? heights[kind] * aspects[cell] : widths[kind]
+      const facing = moving && cell >= 111 ? 1 : dir >= 0 ? 1 : -1
+      const bob = walking && kind !== 36 ? 0.029 * Math.sin(tick * 0.79 + i) : 0
       gpu.draw(shadow, a + scale * 0.06, y, scale * 0.75, scale * 0.33, (x + z) * half - 0.08)
       gpu.draw(
-        types[kind],
+        cell,
         a,
-        y - scale * (heights[kind] * offsets[kind] + (walk && kind !== 36 ? 0.046 * Math.sin(t * 11) : 0)),
-        scale * widths[kind] * (dir >= 0 ? 1 : -1),
+        y - scale * (heights[kind] * offsets[kind] + bob),
+        scale * sw * facing,
         scale * heights[kind],
         (x + z) * half + 0.1,
         1.29,
       )
-      ellipse(c, a, y, (kind === 36 ? 0.69 : 0.29) * scale, chosen ? '#9ff6ff' : '#88d0c37d', true)
-      if (chosen && g.roster[i * 5 + 3]) {
+      if ((chosen || marked) && goal) {
+        // Preview actual waypoints so a route across a bridge is clear.
         c.save()
-        c.strokeStyle = '#94e4de88'
-        c.setLineDash([3, 5])
+        c.strokeStyle = chosen ? '#97f7e4b0' : '#97f7e46e'
+        c.lineWidth = 1.45
+        c.setLineDash([4, 6])
+        c.lineDashOffset = -tick * 1.4
         c.beginPath()
         c.moveTo(a, y)
+        for (let n = g.paths[path]; n < 127; n++) {
+          const next = g.paths[path + n] - 1
+          if (next < 0 || next + 1 === goal) break
+          c.lineTo(...project((next % 59) - 29, Math.floor(next / 59) - 29))
+        }
         c.lineTo(...project(uf[j + 4], uf[j + 5]))
         c.stroke()
         c.restore()
+        ellipse(c, ...project(uf[j + 4], uf[j + 5]), Math.max(3, scale * 0.13), '#abf6e5b0', true)
       }
-      if (chosen || g.u[j + 2] < g.spec[kind][5]) {
-        const top = y - heights[kind] * scale - 4
-        c.fillStyle = '#101719'
-        c.fillRect(a - 12, top, 24, 4)
-        c.fillStyle = '#8ee4cf'
+      if (a < -scale || a > width + scale || y < -scale || y > height + scale * 2) continue
+      const radius = (kind === 36 ? 0.69 : 0.315) * scale
+      if (chosen) ellipse(c, a, y, radius, '#37c9ca39')
+      ellipse(c, a, y, radius, chosen ? '#bbfff9' : '#88d0c37d', true)
+      const top = y - heights[kind] * scale - 4
+      const team = g.roster[i * 5 + 1],
+        mute = g.roster[i * 5 + 4]
+      const damage = g.u[j + 2] < g.spec[kind][5]
+      if (chosen || damage) {
+        c.fillStyle = '#071516'
+        c.fillRect(a - 13, top - 1, 26, 5)
+        c.fillStyle = damage ? '#ffd080' : '#8ee4cf'
         c.fillRect(a - 12, top, (24 * g.u[j + 2]) / g.spec[kind][5], 3)
+      }
+      // A pennant stays visible when a shelter obscures a soldier.
+      const m = chosen || damage ? top - 6 : top + 3
+      c.lineJoin = 'round'
+      c.beginPath()
+      c.moveTo(a - 4.5, m - 4)
+      c.lineTo(a, m - 2)
+      c.lineTo(a + 4.5, m - 4)
+      c.lineTo(a, m + 1)
+      c.closePath()
+      c.lineWidth = 2.5
+      c.strokeStyle = '#091b22da'
+      c.stroke()
+      c.fillStyle = mute ? '#ffbd64' : chosen ? '#dcfff5' : '#75e5d9'
+      c.fill()
+      if (chosen && team) {
+        c.font = 'bold 12px Barlow'
+        c.strokeText(team, a - 3.5, m - 6)
+        c.fillText(team, a - 3.5, m - 6)
       }
     }
     // Avoid overdrawing dozens of almost exactly coincident bodies in large swarms.
@@ -376,30 +521,42 @@ export async function makeWorld(canvas, g) {
                 : e[j + 2] > 1
                   ? 0.91
                   : 0.64 + (phase % 7) * 0.018)
-      const face = variant
-        ? 63 + (variant - 1) * 3 + (dep > 0 ? 1 : Math.abs(x - z) < 2 ? 2 : 0)
-        : (dep < 0 ? 18 : 21) + (Math.abs(x - z) < 2 ? 2 : x > z ? 0 : 1)
+      const dx = ef[j + 4],
+        dz = ef[j + 5]
+      const moving = active && !variant && dx * dx + dz * dz > 0.00004
+      const face = moving
+        ? stride(99, dx, dz, tick * (0.284 + (phase % 3) * 0.014) + phase)
+        : variant
+          ? 63 + (variant - 1) * 3 + (dep > 0 ? 1 : Math.abs(x - z) < 2 ? 2 : 0)
+          : (dep < 0 ? 18 : 21) + (Math.abs(x - z) < 2 ? 2 : x > z ? 0 : 1)
       if (s[16] < 6000) gpu.draw(shadow, a + size * 0.1, y, size * 0.9, size * 0.39, dep - 0.1)
+      const side = moving ? (face < 102 && dx < dz ? -1 : 1) : variant && x > z ? -1 : 1
+      const bob = (moving ? 0.018 : active ? 0.041 : 0.012) * Math.sin(tick * (active ? 0.45 : 0.1) + phase)
       gpu.draw(
         face,
         a,
-        y - size * (0.43 + (active ? 0.041 : 0.012) * Math.sin(t * (active ? 9 : 2) + phase)),
-        size * (variant ? 0.96 : 0.81) * (variant && x > z ? -1 : 1),
+        y - size * ((moving ? 0.485 : 0.43) + bob),
+        size * (moving ? aspects[face] : variant ? 0.96 : 0.81) * side,
         size,
         dep + 0.03,
         1.07 + (phase % 13) * 0.033 + (combat.light[tile(x, z)] || 0),
       )
-      if (s[16] < 1700 && dep < 0 && !variant) {
+      if (s[16] < 1700 && dep < 0 && !variant && !moving) {
         c.fillStyle = '#ff4d30cf'
         c.fillRect(a + (face === 18 ? -0.08 : face === 19 ? 0.12 : 0) * size - 1, y - size * 0.78, 2, 1.35)
       }
     }
-    gpu.end(daylight, g.s[R.region])
+    gpu.end(daylight, g.s[R.region], combat.heat, scale, u)
     drawWeather(t, daylight, width, height)
     combat.draw(dt, alpha)
+    surveyWork(t)
     highlight()
-    if (aim && aim.until > performance.now())
-      ellipse(c, ...project(aim.x, aim.z), 0.48 * scale, '#9affdc', true)
+    if (marked) {
+      const f = (aim.until - performance.now()) / 1300
+      c.globalAlpha = clamp(3 * f, 0, 1)
+      ellipse(c, ...project(aim.x, aim.z), (0.45 + 0.6 * f * f) * scale, '#9affdc', true)
+      c.globalAlpha = 1
+    }
   }
   reset()
   return {
@@ -414,6 +571,9 @@ export async function makeWorld(canvas, g) {
     hover(k, x, z, ok, id) {
       if (k !== hovered?.k) dirty = true
       hovered = { k, x, z, ok, id }
+    },
+    survey(value) {
+      survey = value
     },
     refresh() {
       dirty = true

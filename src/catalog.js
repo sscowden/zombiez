@@ -406,6 +406,13 @@ export const errors = [
   'Mass repairs are only available by day',
   'Not enough ammunition',
   'Aim within six tiles of a soldier',
+  'Select trees, rock or urban rubble',
+  'Work parties operate in daylight',
+  'Both work parties are busy',
+  'Another crew is clearing this area',
+  'Choose the edge of a clearing',
+  'No route for these troops · Clear a path first',
+  'Too little space for the formation',
 ]
 export function reason(g, code, k) {
   const spec = g.spec[k]

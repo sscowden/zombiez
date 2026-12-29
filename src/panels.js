@@ -133,8 +133,8 @@ function armory(g) {
 const guide = `<div class="guide">
 <article><h3>First daylight</h3><p>Keep the command post alive. Close the gaps with walls or gates. Reinforce the side marked on the minimap and set a second line of guns behind it. Use Space to plan while paused.</p>
 <h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The + values show potential output per five seconds.</p>
-<h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Click a building to repair, salvage or upgrade it up to level three.</p></article>
-<article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. Use Hold fire to slip past sleepers.</p>
+<h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three.</p></article>
+<article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them.</p>
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets.</p></article>
 <article><h3>Command keys</h3>
@@ -162,7 +162,7 @@ function intel(g) {
  <article><small>Priority</small><h3>${title}</h3><p>${tip}</p>${action > 0 ? build(action) : action < 0 ? button(action === -1 ? 'armory' : 'research', 'Open orders') : ''}</article>
  <article><small>Day ${day} · ${weather[s[R.weather]]}</small><h3>${front[s[10]]} · ${s[R.wave].toLocaleString()} expected attackers</h3>
  <p>${climates[r]} ${campaigns[mode]}</p>
- <p>${s[R.residents]} residents · ${s[18]} troops · ${s[R.caches]} caches recovered · ${s[R.research]} projects complete</p></article>
+ <p>${s[R.residents]} residents · ${s[18]} troops · ${s[R.caches]} caches recovered · ${s[R.cleared]} tiles cleared · ${s[R.roused]} awakened by noise · ${s[R.research]} projects complete</p></article>
  <article><small>Power balance</small><h3>${s[R.power]} spare · ${s[R.gridSize]} generated</h3><p>Solar shuts off at dusk. A deficit suspends research, foundries, pumps, ammo mills, arc spires and floods. Diesel plants consume up to one fuel per level each cycle.</p></article>`
 }
 export function panel(mode, g, world, stress) {

@@ -46,7 +46,12 @@ export const stat = Object.freeze({
   cold: 61,
   research: 62,
   siren: 63,
+  jobs: 76,
   sites: 80,
+  cleared: 120,
+  volume: 121,
+  roused: 122,
+  geography: 123,
 })
 export const troop = (k) => k === 7 || (k >= 30 && k <= 36)
 export const barrier = (k) => k === 5 || (k >= 17 && k <= 20)
@@ -69,6 +74,7 @@ export const layout = {
   roster: 256 * 5,
   supplies: 3481,
   paths: 128 * 256,
+  noise: 3481,
 }
 
 export async function createGame(bytes, seed = 42, options = {}) {
@@ -122,57 +128,10 @@ export async function createGame(bytes, seed = 42, options = {}) {
     game.seed = seed
     game.raw.fill(0)
     call(0, seed, mode * 100 + region * 10 + difficulty)
-    const rand = random(seed),
+    game.s[stat.geography] = 1
+    layGround(game, seed, region)
+    const rand = random(seed + 7091),
       t = game.terrain
-    for (let i = 0; i < t.length; i++) {
-      const x = (i % 59) - 29,
-        z = Math.floor(i / 59) - 29
-      const u = (x - z) * Math.SQRT1_2,
-        v = (x + z) * Math.SQRT1_2
-      if (Math.abs(u + 12.5 + 1.8 * Math.sin(v * 0.33)) < 1.65 && Math.abs(v) > 1.25 && region !== 2)
-        t[i] = region === 1 ? 4 : 1
-      if (
-        region === 1 &&
-        ((u - 16) ** 2 + (v + 6) ** 2 * 0.64 < 23 || (u - 3) ** 2 * 0.6 + (v - 15) ** 2 < 17)
-      )
-        t[i] = 4
-    }
-    const groves = [
-      [-8, -5, 3.1],
-      [8, 5.8, 3.1],
-      [-5.7, 7.6, 2.8],
-      [5, -8.8, 3.4],
-      [10.7, -4, 2.1],
-      [-8.5, 3, 1.7],
-    ]
-    for (let j = 0; j < [130, 108, 88, 55][region]; j++) {
-      const [u, v, r] = groves[j] || [rand() * 55 - 27.5, rand() * 55 - 27.5, rand() * 3 + 1.3]
-      if (j >= 6 && u * u + v * v < 180) continue
-      for (let i = 0; i < t.length; i++) {
-        const x = (i % 59) - 29,
-          z = Math.floor(i / 59) - 29
-        const a = (x - z) * Math.SQRT1_2,
-          b = (x + z) * Math.SQRT1_2
-        if (Math.max(Math.abs(x), Math.abs(z)) < 6.5 || Math.abs(a) < 1.4 || Math.abs(b) < 1.55 || t[i])
-          continue
-        if ((a - u) ** 2 + (b - v) ** 2 < r * r * (0.6 + rand() * 0.7))
-          t[i] = j % 6 >= (region === 2 ? 2 : 4) ? 3 : 2
-      }
-    }
-    // Connected terrain only. Pockets unable to reach the outpost become rock.
-    const open = new Uint8Array(t.length),
-      frontier = [tile(0, 0)]
-    open[frontier[0]] = 1
-    for (let i = 0; i < frontier.length; i++) {
-      const j = frontier[i]
-      for (const k of [j - 1, j + 1, j - 59, j + 59]) {
-        if (k < 0 || k >= t.length || open[k] || Math.abs((j % 59) - (k % 59)) > 1 || (t[k] && t[k] !== 4))
-          continue
-        open[k] = 1
-        frontier.push(k)
-      }
-    }
-    for (let i = 0; i < t.length; i++) if (!open[i] && (t[i] === 0 || t[i] === 4)) t[i] = 3
     // Salvage outside the starting perimeter draws scouts into sleeper territory.
     const caches = region === 3 ? 48 : 18
     for (let i = 0, placed = 0; i < 1500 && placed < caches; i++) {
@@ -228,4 +187,98 @@ export async function createGame(bytes, seed = 42, options = {}) {
   }
   game.reset(seed, options)
   return game
+}
+
+// Coordinates are along the isometric camera axes. The central crossing
+// remains open, with the upper and lower meanders derived from the seed.
+export function channel(seed, legacy = false) {
+  if (legacy) return (v) => -12.5 - 1.8 * Math.sin(v * 0.33)
+  const r = random(Math.imul(seed, 71411) ^ 0x273cb105)
+  const center = 12.52 + r() * 1.44,
+    amp = 1.02 + 1.47 * r(),
+    bend = 0.25 + 0.13 * r(),
+    drift = r() * 6
+  return (v) => -center - amp * Math.sin(v * bend) - 0.56 * Math.sin(v * 0.57 + drift)
+}
+function layGround(game, seed, region) {
+  const rand = random(seed + region * 1973),
+    bank = channel(seed),
+    t = game.terrain
+  for (let i = 0; i < t.length; i++) {
+    const x = (i % 59) - 29,
+      z = Math.floor(i / 59) - 29
+    const u = (x - z) * Math.SQRT1_2,
+      v = (x + z) * Math.SQRT1_2
+    if (Math.abs(u - bank(v)) < 1.65 && Math.abs(v) > 1.25 && region !== 2) t[i] = region === 1 ? 4 : 1
+    if (region === 1 && ((u - 16) ** 2 + (v + 6) ** 2 * 0.64 < 23 || (u - 3) ** 2 * 0.6 + (v - 15) ** 2 < 17))
+      t[i] = 4
+  }
+  const groves = [
+    [-8, -5, 3.1],
+    [8, 5.8, 3.1],
+    [-5.7, 7.6, 2.8],
+    [5, -8.8, 3.4],
+    [10.7, -4, 2.1],
+    [-8.5, 3, 1.7],
+  ]
+  const radius = [3.1, 2.85, 2.52, 2.2][region]
+  const roadWidth = 1.65 + rand() * 0.65
+  const jitter = random(Math.imul(seed, 13931) + 2563)
+  for (const grove of groves) {
+    grove[0] += (jitter() - 0.5) * 3
+    grove[1] += (jitter() - 0.5) * 3
+    grove[2] *= 0.75 + jitter() * 0.38
+  }
+  for (let j = 0; j < [112, 95, 92, 48][region]; j++) {
+    const [u, v, r] = groves[j] || [rand() * 55 - 27.5, rand() * 55 - 27.5, rand() * radius + 1.17]
+    if (j >= 6 && u * u + v * v < 168) continue
+    for (let i = 0; i < t.length; i++) {
+      const x = (i % 59) - 29,
+        z = Math.floor(i / 59) - 29
+      const a = (x - z) * Math.SQRT1_2,
+        b = (x + z) * Math.SQRT1_2
+      if (
+        Math.max(Math.abs(x), Math.abs(z)) < 6.5 ||
+        Math.abs(a) < roadWidth ||
+        Math.abs(b) < roadWidth ||
+        t[i]
+      )
+        continue
+      if ((a - u) ** 2 + (b - v) ** 2 < r * r * (0.6 + rand() * 0.7))
+        t[i] = j % 6 >= (region === 2 ? 2 : 4) ? 3 : 2
+    }
+  }
+  if (region === 3) {
+    // Keep arterial streets clear and populate the lots in between.
+    for (let z = -29; z <= 29; z++)
+      for (let x = -29; x <= 29; x++) {
+        const i = tile(x, z)
+        if (t[i] === 1 || Math.max(Math.abs(x), Math.abs(z)) < 7) continue
+        const dx = Math.abs(x - Math.round(x / 10) * 10),
+          dz = Math.abs(z - Math.round(z / 10) * 10)
+        if (dx < 2 || dz < 2) t[i] = 0
+        else if (
+          !t[i] &&
+          Math.min(Math.abs(x - z), Math.abs(x + z)) > 3 &&
+          dx <= 4 &&
+          dz <= 4 &&
+          jitter() < 0.53
+        )
+          t[i] = 3
+      }
+  }
+  // Connected terrain only. Pockets unable to reach the outpost become rock.
+  const open = new Uint8Array(t.length),
+    frontier = [tile(0, 0)]
+  open[frontier[0]] = 1
+  for (let i = 0; i < frontier.length; i++) {
+    const j = frontier[i]
+    for (const k of [j - 1, j + 1, j - 59, j + 59]) {
+      if (k < 0 || k >= t.length || open[k] || Math.abs((j % 59) - (k % 59)) > 1 || (t[k] && t[k] !== 4))
+        continue
+      open[k] = 1
+      frontier.push(k)
+    }
+  }
+  for (let i = 0; i < t.length; i++) if (!open[i] && (t[i] === 0 || t[i] === 4)) t[i] = 3
 }

@@ -18,9 +18,12 @@ export function renderer(canvas, images) {
  layout(location=0) in vec4 rect;
  layout(location=1) in vec4 data;
  uniform vec2 screen;
+ uniform vec2 view;
+ uniform highp sampler2D glow;
  uniform vec4 crop[${shadow}];
  out vec3 coord;
  out float tint;
+ out float fire;
  out float opacity;
  void main(){
    vec2 uv=vec2(gl_VertexID & 1,(gl_VertexID >> 1) & 1);
@@ -29,6 +32,11 @@ export function renderer(canvas, images) {
    vec4 bounds=crop[min(int(data.x),${shadow - 1})];
    coord=vec3(data.x>=${shadow}.0 ? uv : bounds.xy+uv*bounds.zw,floor(data.x/9.));
    gl_Position=vec4((p/screen*2.-1.)*vec2(1.,-1.),-data.y*.012,1.);
+   // Sample the terrain at the base of this edge of the sprite. Large
+   // buildings catch more light on the side facing the detonation.
+   float east = (p.x-screen.x*.5)*view.x+view.y;
+   vec2 location = vec2(data.y+east,data.y-east)*.70710678;
+   fire=texture(glow,.5+location/59.).r*(.86+.14*uv.y);
    tint=data.z;
    opacity=data.w;
  }`,
@@ -41,6 +49,7 @@ export function renderer(canvas, images) {
  uniform vec3 sunlight;
  in vec3 coord;
  in float tint;
+ in float fire;
  in float opacity;
  out vec4 result;
  void main(){
@@ -54,7 +63,8 @@ export function renderer(canvas, images) {
    float lit=smoothstep(.56,.93,c.r)*smoothstep(.06,.27,c.r-c.b);
    vec3 light=mix(vec3(.46,.57,.74),sunlight,day);
    vec3 col=c.rgb*mix(light,vec3(1.28,1.13,.96),lit);
-   result=vec4(col*tint,c.a*opacity);
+   vec3 bounce=(c.rgb+.075)*vec3(2.35,1.08,.21)*fire;
+   result=vec4(col*tint+bounce,c.a*opacity);
  }`,
   )
   gl.linkProgram(program)
@@ -74,6 +84,17 @@ export function renderer(canvas, images) {
   )
   gl.generateMipmap(type)
   gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(type, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(type, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 59, 59)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.uniform1i(gl.getUniformLocation(program, 'glow'), 1)
+  const view = gl.getUniformLocation(program, 'view')
   gl.enable(gl.BLEND)
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.enable(gl.DEPTH_TEST)
@@ -118,11 +139,13 @@ export function renderer(canvas, images) {
         data[n++] = opacity
       }
     },
-    end(day, region) {
+    end(day, region, heat, scale, u) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.uniform2f(size, innerWidth, innerHeight)
       gl.uniform1f(sun, day)
+      gl.uniform2f(view, 1 / scale, u)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 59, 59, gl.RED, gl.UNSIGNED_BYTE, heat)
       gl.uniform3fv(grade, skies[region])
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
       gl.drawElements(gl.TRIANGLES, (n / 32) * 6, gl.UNSIGNED_INT, 0)

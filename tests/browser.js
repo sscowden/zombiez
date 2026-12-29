@@ -57,6 +57,9 @@ try {
   await click('[data-action="11"]')
   await press('r')
   await page.mouse.click(820, 544, { button: 'right' })
+  assert.match(await text('#context'), /6 selected/)
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/formation.png' })
+  await press('Escape')
   assert.equal(await page.locator('#context').isVisible(), false)
   await page.waitForFunction(() => clips.includes(225) && clips.includes(155) && peak() > 0.0001, null, {
     timeout: 4000,

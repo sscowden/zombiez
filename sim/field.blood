@@ -1,0 +1,130 @@
+namespace lastlight;
+
+// Two work parties, each storing a one-based center tile and time remaining.
+// The slots are part of a save, so a pending job holds the same workers after loading.
+priv const JOBS: u64 = 76
+priv const CLEARED: u64 = 120
+priv const VOLUME: u64 = 121
+priv const ROUSED: u64 = 122
+priv const LABOR: i32 = 3
+priv const DELAY: i32 = 160
+priv const FEE: i32 = 35
+
+// Noise builds up at busy sites. One quiet shot has a short reach, but
+// repeated shots and running machinery can wake a much wider neighborhood.
+priv fn disturb(mut g:Game, x:f32, z:f32, radius:i32) {
+    if radius <= 0 || g.s[9] == 0 { return }
+    let p = pos(x,z)
+    let cx = (p%59).to_i32()
+    let cz = (p/59).to_i32()
+    let spread = std.num.min(11,radius+2)
+    let volume = if g.s[STORM] == 3 { 70 } else { 100 }
+    for row in std.num.max(0,cz-spread).to_u64()..=std.num.min(58,cz+spread).to_u64() {
+        for col in std.num.max(0,cx-spread).to_u64()..=std.num.min(58,cx+spread).to_u64() {
+            let dx = col.to_i32()-cx
+            let dz = row.to_i32()-cz
+            let near = spread*spread-dx*dx-dz*dz
+            if near <= 0 { continue }
+            let j = row*59+col
+            let energy = near*3*volume/100
+            g.noise[j] = std.num.min(240,g.noise[j]+energy)
+        }
+    }
+}
+priv fn listen(mut g:Game) {
+    if g.s[15]%5 != 0 { return }
+    let peak:i32 = 0
+    for i in 0..3481 {
+        if g.noise[i] <= 0 { continue }
+        g.noise[i] = std.num.max(0,g.noise[i]-7)
+        peak = std.num.max(peak,g.noise[i])
+    }
+    g.s[VOLUME] = peak
+    if peak < 70 || g.s[9] == 0 { return }
+    for i in 0..g.s[16].to_u64() {
+        let e = g.enemies[i]
+        if e.awake == 0 && g.noise[pos(e.x,e.z)] >= 70 {
+            g.enemies[i].awake = 1
+            g.s[ROUSED] += 1
+        }
+    }
+}
+
+priv fn task_order(mut g:Game, command:i32, x:i32, z:i32) -> i32 {
+    if g.s[13] != 0 { return 1 }
+    if command == 60 {
+        if x < 0 || x > 1 { return 1 }
+        let slot = JOBS+2*x.to_u64()
+        if g.s[slot] <= 0 { return 1 }
+        g.s[slot] = 0
+        g.s[slot+1] = 0
+        g.s[0] += FEE
+        return 0
+    }
+    if x < -29 || z < -29 || x > 29 || z > 29 { return 11 }
+    let p = tile(x,z)
+    if g.terrain[p] != 2 && g.terrain[p] != 3 { return 33 }
+    if g.s[9] <= 0 { return 34 }
+    let slot = if g.s[JOBS] <= 0 { JOBS } else { JOBS+2 }
+    if g.s[slot] > 0 { return 35 }
+    for m in 0..2 {
+        let q = g.s[JOBS+m*2]-1
+        if q >= 0 && std.i32.abs(q%59-29-x) < 3 && std.i32.abs(q/59-29-z) < 3 { return 36 }
+    }
+    let allowed = for i in 0..g.s[17].to_u64() {
+        let b = g.buildings[i]
+        if b.hp > 0 && !barrier(b.kind) && d2(b.x-x.to_f32(),b.z-z.to_f32()) <= (if b.kind == 38 { 169.0 } else { 49.0 }) { break true }
+    } else { false }
+    if !allowed { return 2 }
+    let open = for a in 0..9 {
+        let i = x+(a%3).to_i32()-1
+        let j = z+(a/3).to_i32()-1
+        if i < -29 || i > 29 || j < -29 || j > 29 { continue }
+        if ground(g,tile(i,j)) && (i == x || j == z) { break true }
+    } else { false }
+    if !open { return 37 }
+    if g.s[4] < LABOR { return 8 }
+    if g.s[0] < FEE { return 4 }
+    if command == 59 {
+        g.s[0] -= FEE
+        g.s[slot] = p.to_i32()+1
+        g.s[slot+1] = DELAY
+    }
+    0
+}
+
+priv fn work_party(mut g:Game) {
+    if g.s[9] <= 0 { return }
+    for m in 0..2 {
+        let slot = JOBS+2*m
+        if g.s[slot] <= 0 { continue }
+        let center = g.s[slot]-1
+        let x = center%59-29
+        let z = center/59-29
+        g.s[slot+1] -= 1
+        if g.s[slot+1]%20 == 0 { disturb(mut g,x.to_f32(),z.to_f32(),5) }
+        if g.s[slot+1] > 0 { continue }
+        let wood = 0i32
+        let stone = 0i32
+        for a in 0..9 {
+            let u = x+(a%3).to_i32()-1
+            let v = z+(a/3).to_i32()-1
+            if u < -29 || v < -29 || u > 29 || v > 29 { continue }
+            let i = tile(u,v)
+            let kind = g.terrain[i]
+            if kind != 2 && kind != 3 { continue }
+            if kind == 2 { wood += if g.s[REGION] == 2 { 3 } else { 8 } }
+            else { stone += 6 }
+            g.terrain[i] = 0
+            g.s[CLEARED] += 1
+        }
+        let a = g.s[1]
+        let b = g.s[2]
+        supply(mut g,1,wood)
+        supply(mut g,2,stone)
+        emit(mut g,x.to_f32(),z.to_f32(),(g.s[1]-a).to_f32(),(g.s[2]-b).to_f32(),25)
+        g.s[slot] = 0
+        g.s[20] = 1
+        restore_paths(mut g)
+    }
+}

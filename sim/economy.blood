@@ -18,6 +18,7 @@ priv fn refresh(mut g: Game) {
     for i in 0..40 { g.s[SITES+i] = 0 }
     g.s[3] = 14
     g.s[4] = 12
+    for m in 0..2 { if g.s[JOBS+m*2] > 0 { g.s[4] -= LABOR } }
     g.s[5] = 8+g.s[RESCUES]
     g.s[6] = 3
     g.s[7] = 2
@@ -89,6 +90,15 @@ priv fn refresh(mut g: Game) {
 // inputs when full. A disconnected grid pauses heavy industry, not basic food.
 priv fn produce(mut g: Game) {
     g.s[0] += g.s[5]
+    if g.s[9] > 0 {
+        for i in 0..g.s[17].to_u64() {
+            let b = g.buildings[i]
+            if b.hp <= 0 { continue }
+            if b.kind == 3 || b.kind == 4 || ((b.kind == 9 || b.kind == 13 || b.kind == 14) && g.s[GRID] >= 0) {
+                disturb(mut g,b.x,b.z,2+b.level)
+            }
+        }
+    }
     supply(mut g,1,g.s[6])
     supply(mut g,2,g.s[7])
     let steel = std.num.min(g.s[2],g.s[SMELT]/4)

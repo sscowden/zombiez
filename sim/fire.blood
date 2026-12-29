@@ -62,6 +62,12 @@ priv fn pick_target(g: Game, head: [i32], links: [i32], x:f32, z:f32, radius:f32
 }
 
 priv fn strike(mut g: Game, head:[i32], links:[i32], tx:f32, tz:f32, power:i32, splash:f32, noise:i32, target:i32) {
+    // Shrapnel is absorbed by the front rank. Cap secondary hits so one
+    // low-cost emplacement cannot erase an arbitrarily dense column.
+    let limit: i32 = if target < 0 || g.s[MODE] == 0 { 24576 }
+        else if splash < 0.8 { 9 }
+        else if splash < 1.4 { 36 }
+        else { 92 }
     let p = pos(tx,tz)
     let r = std.num.max(noise,splash.to_i32()+1)
     let a = (p%59).to_i32()
@@ -74,7 +80,8 @@ priv fn strike(mut g: Game, head:[i32], links:[i32], tx:f32, tz:f32, power:i32, 
                 let e = g.enemies[i]
                 let d = d2(e.x-tx,e.z-tz)
                 if d < (noise*noise).to_f32() { g.enemies[i].awake = 1 }
-                if target == j || d < splash*splash {
+                if target == j || (limit > 0 && d < splash*splash && e.hp > 0) {
+                    if target != j { limit -= 1 }
                     g.enemies[i].hp -= power
                     g.enemies[i].awake = 1
                 }
@@ -109,6 +116,7 @@ priv fn shoot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, k:i32, level:i
         if g.s[STOCK] >= 12 { g.s[FUEL] -= 1; g.s[STOCK] = 0 }
     }
     if g.s[GRID] < 0 && (id == 4 || id == 5) { delay *= 2 }
+    disturb(mut g,x,z,gun[4])
     emit(mut g,x,z,t.x,t.z,gun[6])
     strike(mut g,head,links,t.x,t.z,power,gun[1].to_f32()/100.0,gun[4],target)
     delay-1
@@ -125,8 +133,13 @@ priv fn spot(mut g: Game, head:[i32], links:[i32], x:f32, z:f32, level:i32) {
     let j = head[p]
     while j >= 0 {
         let i = j.to_u64()
-        g.enemies[i].vx *= -1.7
-        g.enemies[i].vz *= -1.7
+        // Set a bounded, outward impulse. Multiplying a retained velocity
+        // on stationary attackers lets repeated pulses compound without limit.
+        let dx = g.enemies[i].x-x
+        let dz = g.enemies[i].z-z
+        let impulse = (0.085+level.to_f32()*0.022)/std.f32.max(0.25,std.f32.sqrt(d2(dx,dz)))
+        g.enemies[i].vx = dx*impulse
+        g.enemies[i].vz = dz*impulse
         g.enemies[i].awake = 1
         j = links[i]
     }

@@ -57,6 +57,16 @@ const expansion = [
   [26, 2],
   [10, 3],
   [13, 2],
+  [23, 18],
+  [22, 9],
+  [2, 8],
+  [39, 4],
+  [14, 2],
+  [23, 24],
+  [22, 12],
+  [21, 6],
+  [28, 6],
+  [23, 30],
 ]
 const researchOrder = [
   [1, 2, 3, 5, 6, 7, 8, 4],
@@ -83,20 +93,17 @@ export async function trial({
   const levels = (k) => s[R.sites + k]
   const total = (k) =>
     Array.from({ length: s[17] }, (_, i) => i).filter((i) => b[7 * i] === k && b[7 * i + 3] > 0)
-  function construct(k, count) {
+  function construct(k) {
     const sites = total(k)
-    let upgraded = false
     if (![6, 22, 23, 21, 24, 25, 28].includes(k) || sites.length >= (k === 23 ? 4 : 2)) {
       const ready = sites.filter((i) => b[i * 7 + 5] < 3)
       const [x, z] = directions[s[10] % 4]
       const score = (i) => b[i * 7 + 5] * 300 + Math.hypot(x - bf[i * 7 + 1], z - bf[i * 7 + 2])
       ready.sort((i, j) => score(i) - score(j))
       if (ready.length) {
-        upgraded = true
         return call(9, ready[0])
       }
     }
-    if (upgraded) return 1
     const code = call(29, k)
     if (code) return code
     if (k === 23 || k === 22 || k === 24 || k === 21 || k === 25 || k === 28) {
@@ -187,8 +194,8 @@ export async function trial({
     for (let attempt = 0; attempt < 8; attempt++) {
       const entry = goals.find(([k, n]) => levels(k) < n && (!g.spec[k][9] || g.tech[g.spec[k][9]]))
       if (!entry) break
-      const [k, n] = entry
-      const code = construct(k, n)
+      const [k] = entry
+      const code = construct(k)
       if (code === 7 && construct(2) === 0) continue
       if (code === 8 && construct(1) === 0) continue
       if (code === 15 && construct(8) === 0) continue
@@ -252,7 +259,10 @@ export async function trial({
       nightTime = 0
       if (!s[13]) snapshot('dawn' + s[8])
     }
-    if (nightTime > 6000) break
+    if (nightTime > 6000) {
+      snapshot('stalled')
+      break
+    }
   }
   if (log) {
     const first = goals.find(([k, n]) => levels(k) < n)

@@ -1679,3 +1679,48 @@ section.armory {
     padding: 5px;
   }
 }
+#tabs :is(#clearland, #noise) {
+  flex: 0.44;
+}
+#tabs :is(#clearland, #noise) svg {
+  width: 17px;
+  height: 17px;
+}
+#crews {
+  display: flex;
+  gap: 4px;
+}
+#crews button {
+  font-size: 13px;
+  padding: 4px;
+  margin-top: 7px;
+  flex: 1;
+  background: #534429;
+  color: #ffcd7c;
+}
+#noise-status {
+  font-size: 13px;
+  padding-top: 8px;
+  color: #ffc572;
+}
+#performance {
+  top: auto;
+  bottom: calc(var(--edge) + min(11vw, 180px) + 20px);
+  background: #0b1015da;
+}
+@media (max-width: 760px) {
+  #performance {
+    top: 240px;
+    bottom: auto;
+  }
+  #tabs button {
+    font-size: 11px;
+  }
+  #tabs :is(#clearland, #noise) {
+    flex: 0.59;
+  }
+  #tabs :is(#clearland, #noise) svg {
+    width: 14px;
+    height: 14px;
+  }
+}

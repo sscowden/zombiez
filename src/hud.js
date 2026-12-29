@@ -1,5 +1,7 @@
 import {
   createIcons,
+  Pickaxe,
+  AudioLines,
   Pause,
   Play,
   Settings,
@@ -82,6 +84,8 @@ export const icon = (name) => '<i data-lucide="' + name + '"></i>'
 export const paint = () =>
   createIcons({
     icons: {
+      Pickaxe,
+      AudioLines,
       Pause,
       Play,
       Settings,
@@ -217,6 +221,7 @@ export function initHUD(g, world) {
   <div class="meter"><div></div></div>
   <div class="row warning">${icon('skull')}<span id="horde"></span><strong id="timer"></strong></div>
   <button id="forecast" data-open="intel"></button>
+  <div id="crews"></div><div id="noise-status" hidden></div>
  </div>
  <div id="operations">
   <div id="links" class="panel">
@@ -233,7 +238,7 @@ export function initHUD(g, world) {
  <div id="dock">
   <div id="context" hidden class="panel"></div>
   <div class="panel" id="drawer">
-   <div id="tabs">${tabs.map(([name], i) => `<button data-tab="${i}">${name}</button>`).join('')}<button id="fold" title="Collapse construction">${icon('chevron-down')}</button></div>
+   <div id="tabs">${tabs.map(([name], i) => `<button data-tab="${i}">${name}</button>`).join('')}<button id="clearland" title="Clear trees and rubble [B]" aria-label="Clear land" aria-pressed="false">${icon('pickaxe')}</button><button id="noise" title="Show noise [N]" aria-label="Noise overlay" aria-pressed="false">${icon('audio-lines')}</button><button id="fold" title="Collapse construction">${icon('chevron-down')}</button></div>
    <div id="build"></div>
   </div>
  </div>

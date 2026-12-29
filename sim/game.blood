@@ -33,6 +33,7 @@ pub struct Game {
     roster: [Member; 256]
     supplies: [i32; 3481]
     paths: [[i32;128];256]
+    noise: [i32;3481]
 }
 
 priv fn tile(x: i32, z: i32) -> u64 { ((z + 29) * 59 + x + 29).to_u64() }
@@ -133,6 +134,9 @@ priv fn spawn(mut g: Game, x: f32, z: f32, phase: i32, awake: i32) {
         else if g.s[8] >= 4 && phase%29 == 0 { 3 } else { 0 }
     let hp: i32 = if type_id == 1 { if g.s[MODE] == 0 { 5 } else { 8 + std.num.min(16,g.s[8]) } }
         else if type_id == 3 { 4 } else if g.s[8] >= 4 && phase%5 == 0 { 3 } else { 1 }
+    // Late hordes on Dire have armored ranks. Patrol keeps its gentler curve.
+    if g.s[MODE] != 0 && g.s[DIFFICULTY] == 2 && g.s[8] >= 4 { hp += if type_id == 1 { 6 } else { 1 } }
+    if g.s[MODE] == 2 && g.s[8] > 10 { hp += std.num.min(80,(g.s[8]-10)*2) }
     g.enemies[g.s[16].to_u64()] = Zombie { x, z, hp, phase:phase+1000*type_id, vx:0.0, vz:0.0, awake }
     g.s[16] += 1
     g.s[11] += awake
@@ -142,17 +146,21 @@ priv fn wave(mut g: Game, size: i32, flank: i32) {
     let rng = std.rand.seeded((g.s[21]+g.s[8]).to_u64())
     for i in 0..size.to_u64() {
         let side = if flank == 4 { (i%4).to_i32() } else { flank }
-        let d = rng.range_f32(16.0,30.0)
-        let w = rng.range_f32(-7.0,7.0)
-        let u = if side == 0 { d } else if side == 2 { -d } else { w }
-        let v = if side == 1 { d } else if side == 3 { -d } else { w }
-        let a = (u+v)*0.70710678
-        let b = (v-u)*0.70710678
+        // Retry blocked arrivals across the front. A central fallback
+        // preserves the announced count on the narrowest maps.
+        let spread: f32 = if g.s[MODE] == 0 { 7.0 } else { 11.8 }
         let phase = rng.range_i32(0,997)
-        if !ground(g,pos(a,b)) {
-            let p = d*0.70710678
-            spawn(mut g,if side>=2 { -p } else { p },if side==0 || side==3 { -p } else { p },phase,1)
-        } else { spawn(mut g,a,b,phase,1) }
+        let d = rng.range_f32(16.0,29.0)
+        for retry in 0..7 {
+            let w = if retry == 6 { 0.0 } else { rng.range_f32(-spread,spread) }
+            let u = if side == 0 { d } else if side == 2 { -d } else { w }
+            let v = if side == 1 { d } else if side == 3 { -d } else { w }
+            let a = (u+v)*0.70710678
+            let b = (v-u)*0.70710678
+            if !ground(g,pos(a,b)) { continue }
+            spawn(mut g,a,b,phase,1)
+            break
+        }
     }
     for i in 0..g.s[16].to_u64() { g.enemies[i].awake = 1 }
     g.s[11] = g.s[16]
@@ -185,6 +193,7 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
         if code != 0 { return code }
         charge(mut g,k)
         put(mut g,k,x,z)
+        if !troop(k) { disturb(mut g,x.to_f32(),z.to_f32(),if barrier(k.to_i32()) { 1 } else { 3 }) }
     } else if command == 8 || command == 19 { return support(mut g,command,x,z)
     } else if command == 20 { return BATTERY[x.to_u64()]
     } else if command == 18 {
@@ -219,6 +228,10 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     else if command == 54 { return SUPPORT[x.to_u64()][z.to_u64()] }
     else if command == 55 { return available(g,x.to_u64()) }
     else if command == 56 || command == 57 { return offset(x.to_u64(),z.to_u64(),(command-56).to_u64()) }
+    else if command >= 58 && command <= 60 {
+        let code = task_order(mut g,command,x,z)
+        if code != 0 || command == 58 { return code }
+    }
     refresh(mut g)
     0
 }
@@ -237,7 +250,7 @@ test "flow routes around an obstruction" {
 
 priv fn blank() -> Game {
     Game {
-        s: [0; 128], tech: [0;25], queue:[0;12], supplies:[0;3481], paths:[[0;128];256],
+        s: [0; 128], tech: [0;25], queue:[0;12], noise:[0;3481], supplies:[0;3481], paths:[[0;128];256],
         roster:[Member { kind:0,team:0,selected:0,goal:0,quiet:0 };256], terrain: [0; 3481], owner: [-1; 3481], flow: [0; 3481],
         buildings: [Building { kind:0,x:0.0,z:0.0,hp:0,max_hp:0,level:1,cd:0 }; 1024],
         guards: [Guard { x:0.0,z:0.0,hp:0,cd:0,tx:0.0,tz:0.0 }; 256],

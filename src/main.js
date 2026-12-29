@@ -38,6 +38,7 @@ let cursor = null,
   costMs = 0,
   frames = 0,
   sampleStart = last
+let noiseOverlay = false
 let tab = 0,
   buttons = []
 const alerts = new Map()
@@ -145,7 +146,7 @@ function selectTool(k) {
     choose()
     return
   }
-  const code = k >= 42 ? g.call(55, k - 42) : k < 40 ? g.call(29, k) : 0
+  const code = k === 46 ? 0 : k >= 42 ? g.call(55, k - 42) : k < 40 ? g.call(29, k) : 0
   if (code === 16 || code === 17 || code === 26) {
     notice(reason(g, code, k))
     return
@@ -224,6 +225,27 @@ function update() {
     btn.style.setProperty('--progress', (cd / duration) * 100 + '%')
     btn.querySelector('em').textContent = cd ? Math.ceil(cd / 20) + 's' : ''
   }
+  $('#clearland').classList.toggle('active', tool === 46)
+  $('#clearland').setAttribute('aria-pressed', String(tool === 46))
+  $('#noise').classList.toggle('active', noiseOverlay)
+  $('#noise').setAttribute('aria-pressed', String(noiseOverlay))
+  $('#noise-status').hidden = !noiseOverlay
+  if (noiseOverlay) $('#noise-status').textContent = `Noise ${s[R.volume]} · 70 wakes sleepers`
+  const crews = $('#crews')
+  for (let j = 0; j < 2; j++) {
+    const slot = R.jobs + 2 * j,
+      active = s[slot] > 0
+    let button = crews.querySelector('[data-crew="' + j + '"]')
+    if (active && !button) {
+      button = document.createElement('button')
+      button.dataset.crew = j
+      button.title = 'Recall work party and refund 35 gold'
+      button.onclick = () => action(60, j, 0)
+      crews.append(button)
+    }
+    if (active) button.textContent = `Clearing · ${s[9] ? Math.ceil(s[slot + 1] / 20) + 's' : 'Paused'}   ✕`
+    else button?.remove()
+  }
   const teams = new Set()
   for (let i = 0; i < s[18]; i++) teams.add(g.roster[i * 5 + 1])
   for (const el of document.querySelectorAll('[data-team]'))
@@ -233,7 +255,10 @@ function update() {
   const label = `<span>${s[9] ? 'Field orders' : 'Night watch'}</span><strong>${task}</strong><small>${hint}</small>`
   if ($('#objective').innerHTML !== label) $('#objective').innerHTML = label
   $('#objective').classList.toggle('urgent', s[R.power] < 0 || s[R.ammo] < 35)
-  if (selected >= 0 && g.b[selected * 7 + 3] <= 0) selected = -1
+  if (selected >= 0 && g.b[selected * 7 + 3] <= 0) {
+    selected = -1
+    highlight()
+  }
   if (squad && !s[R.chosen]) squad = false
   if (!$('#performance').hidden)
     $('#performance').textContent =
@@ -270,14 +295,17 @@ function refreshContext() {
     if (k && level < 3 && k !== 20) html += '<button data-action="9">Upgrade</button>'
     if (k) html += '<button data-action="11">Salvage</button>'
   } else if (tool) {
-    if (tool >= 40) html = `<strong>${tools[tool - 40][1]}</strong><span>${tools[tool - 40][7]}</span>`
+    if (tool === 46)
+      html =
+        '<strong>Clear land</strong><span>Edge of trees or rubble · 3×3 · 35 gold · 3 workers · 8s by day</span>'
+    else if (tool >= 40) html = `<strong>${tools[tool - 40][1]}</strong><span>${tools[tool - 40][7]}</span>`
     else {
       const code = g.call(29, tool)
       html = `<strong>${names[tool]}</strong><span>${code ? reason(g, code, tool) : barrier(tool) ? 'Drag to lay a line' : 'Click to deploy · Shift to repeat'}</span><div class="cost">${cost(g, tool)}</div>`
     }
   } else if (squad) {
     const quiet = g.roster.some((v, i) => i % 5 === 4 && g.roster[i - 2] && v && i < g.s[18] * 5)
-    html = `<strong>${g.s[R.chosen]} selected</strong><span>Click ground to move</span><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
+    html = `<strong>${g.s[R.chosen]} selected</strong><span>Right-click to keep control</span><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
   }
   context.hidden = !html
   if (html) html += '<button data-close aria-label="Deselect">✕</button>'
@@ -318,7 +346,12 @@ function highlight() {
     return
   }
   const [x, z] = tileUnder(...cursor)
-  const ok = tool >= 40 ? Math.max(Math.abs(x), Math.abs(z)) <= 29 : !tool || !g.call(-tool, x, z)
+  const ok =
+    tool === 46
+      ? !g.call(58, x, z)
+      : tool >= 40
+        ? Math.max(Math.abs(x), Math.abs(z)) <= 29
+        : !tool || !g.call(-tool, x, z)
   world.hover(tool, x, z, ok, selected)
 }
 function unitAt(px, py) {
@@ -336,6 +369,13 @@ function unitAt(px, py) {
 }
 function selectAt(px, py, shift = false, right = false) {
   const [x, z] = tileUnder(px, py)
+  if (tool === 46) {
+    if (action(59, x, z)) {
+      notice(paused ? 'Work assigned · Resume to clear' : 'Work party dispatched')
+      if (!shift) choose()
+    }
+    return
+  }
   if (tool) {
     if (action(tool >= 40 ? tools[tool - 40][4] : order(tool), x, z) && (!shift || tool >= 40)) choose()
     return
@@ -347,7 +387,7 @@ function selectAt(px, py, shift = false, right = false) {
   } else if (squad) {
     if (action(17, x, z)) {
       world.mark(x, z)
-      choose()
+      if (!right) choose()
     }
   } else {
     const hit = world.hit(px, py),
@@ -472,6 +512,21 @@ for (const btn of document.querySelectorAll('[data-tab]'))
     setTab(+btn.dataset.tab)
     choose()
   }
+$('#clearland').onclick = () => selectTool(46)
+$('#noise').onclick = () => {
+  noiseOverlay = !noiseOverlay
+  world.survey(noiseOverlay)
+  update()
+}
+bindTip($('#clearland'), () =>
+  info(
+    'Clear land · B',
+    'Spend 35 gold and send three workers to clear a 3×3 area of trees and rubble. Returns timber and stone. Noise can wake sleepers.',
+  ),
+)
+bindTip($('#noise'), () =>
+  info('Noise map · N', 'Gold shows where sound is building. Red cells wake sleepers. Rain dampens sound.'),
+)
 $('#fold').onclick = () => {
   $('#build').hidden = !$('#build').hidden
   $('#drawer').classList.toggle('folded', $('#build').hidden)
@@ -747,6 +802,8 @@ window.onkeydown = (e) => {
   for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
   const screen = { h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
   if (screen) show(screen)
+  if (k === 'b') $('#clearland').click()
+  if (k === 'n') $('#noise').click()
   if (k === 'home') world.focus()
   if (k === 'f3') $('#performance').hidden = !$('#performance').hidden
 }
@@ -814,6 +871,11 @@ function eventSounds() {
     } else if (kind === 8) {
       notice(loot[a] + ' recovered' + (b === 2 ? ' · Double haul' : ''))
       sound('build')
+    } else if (kind === 25) {
+      world.refresh()
+      mini.reset()
+      sound('build')
+      notice(`Land cleared · +${a} timber · +${b} stone`)
     } else if (kind === 23) sound(a >= 2 ? 'rotor' : 'launch', (world.project(x, z)[0] * 2) / innerWidth - 1)
     else if (kind === 9 || kind === 10 || kind === 15)
       sound(kind === 9 ? 'arc' : 'burst', (world.project(x, z)[0] * 2) / innerWidth - 1)

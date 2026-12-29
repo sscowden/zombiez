@@ -1,4 +1,4 @@
-import { random, uv, stat as R } from './sim.js'
+import { random, uv, channel, stat as R } from './sim.js'
 export function gradient(c, x, y, r, col) {
   const a = c.createRadialGradient(x, y, 0, x, y, r)
   a.addColorStop(0, col)
@@ -140,21 +140,22 @@ export function paintTerrain(g, soil) {
       x = (i % 59) - 29,
       z = Math.floor(i / 59) - 29
     if (t === 2 || t === 3) {
+      const rng = random(g.seed ^ Math.imul(i + 1, 16777619))
       const a = x + rng() * 0.42 - 0.21,
         b = z + rng() * 0.42 - 0.21
       const p = rng(),
         near = x + z > 0 && Math.max(Math.abs(x), Math.abs(z)) < 9
       let k = t === 3 ? (p < 0.38 ? 15 : 16) : [9, 10, 9, 9, 10, 11, 11, 12, 13, 14][Math.floor(p * 10)]
       if (frost) k = t === 3 ? 74 : p < 0.52 ? 72 : p < 0.9 ? 73 : 12
-      if (desert) k = t === 3 ? (p < 0.54 ? 76 : 16) : p < 0.34 ? 75 : 77
+      if (desert) k = t === 3 ? (p < 0.27 ? 76 : p < 0.72 ? 16 : 77) : p < 0.34 ? 75 : 77
       if (near && t === 2) k = frost ? 74 : desert ? 77 : 13
       if (city) {
         // Ruins occupy the same hard obstacles as rocks. Thin the tall
         // silhouettes on the near side to keep soldiers in view.
-        if (!near && i % 3 === 0 && Math.floor(i / 59) % 3 === 0) k = [51, 52, 78][(i % 5) % 3]
-        else if (p < 0.16) k = 80
-        else if (p < 0.28) k = 79
-        else if (p < 0.44) k = 7
+        if (!near && Math.abs(x) % 3 === 0 && Math.abs(z) % 3 === 0) k = [51, 52, 78][(i % 5) % 3]
+        else if (p < 0.08) k = 80
+        else if (p < 0.14) k = 79
+        else if (p < 0.24) k = 7
         else k = t === 2 ? (p < 0.78 ? 13 : 12) : 16
       }
       const height =
@@ -167,7 +168,7 @@ export function paintTerrain(g, soil) {
           73: 2.93,
           74: 1.73,
           75: 2.87,
-          76: 2.44,
+          76: 1.98,
           77: 1.48,
           78: 4.36,
           79: 1.83,
@@ -176,14 +177,15 @@ export function paintTerrain(g, soil) {
       const h = (0.62 + rng() * 0.52) * height * (near ? 0.68 : 1)
       gradient(c, x, z, 1.66, frost ? '#14263ed5' : desert ? '#211416d5' : '#041018c5')
       const aspect = [11, 72, 80].includes(k) ? 0.74 : k === 9 ? 0.83 : k === 79 ? 1.35 : 1.05
-      decor.push([k, a, b, h * aspect * (rng() > 0.5 ? 1 : -1), h, k === 80 ? 0.48 : 0.38])
+      decor.push([k, a, b, h * aspect * (rng() > 0.5 ? 1 : -1), h, k === 80 ? 0.48 : 0.38, i])
     }
   }
   // The bridge marks the only permanent crossing of the unfrozen channel.
   if (!desert) {
     c.save()
     c.rotate(-Math.PI / 4)
-    const bank = (v) => -12.5 - 1.8 * Math.sin(v * 0.33)
+    const bank = channel(g.seed, !g.s[R.geography])
+    const bridgeOffset = bank(0) + 12.5
     c.beginPath()
     for (let v = -31; v <= 31; v += 0.13) c.lineTo(bank(v) + rng() * 0.16, v)
     for (let i = 0; i < 10; i++) {
@@ -220,6 +222,7 @@ export function paintTerrain(g, soil) {
         c.restore()
       }
     }
+    c.translate(bridgeOffset, 0)
     c.fillStyle = '#0d1216'
     c.fillRect(-15, -1, 5, 2)
     for (let i = 0; i < 30; i++) {

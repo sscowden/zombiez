@@ -81,6 +81,7 @@ priv const BATTERY: [i32; 5] = [RELOAD, FLIGHT, SPACING, RADIUS_CM, STEP_CM]
 
 priv fn detonate(mut g: Game, x: f32, z: f32, radius: f32, kind: i32) {
     let noise = radius + 5.0
+    disturb(mut g,x,z,noise.to_i32())
     for i in 0..g.s[16].to_u64() {
         let e = g.enemies[i]
         let d = d2(e.x-x,e.z-z)
@@ -131,6 +132,8 @@ priv fn tick(mut g: Game) {
     g.s[15] += 1
     if g.s[14] > 0 { g.s[14] -= 1 }
     if g.s[15]%100 == 0 { produce(mut g) }
+    work_party(mut g)
+    listen(mut g)
     study(mut g)
     if g.s[9] > 0 {
         g.s[9] -= 1
@@ -196,6 +199,8 @@ priv fn tick(mut g: Game) {
         let damage: i32 = if type_id == 1 { 19 } else if type_id == 3 { 12 } else { 7 }
         let guard = nearby(g,cells,ally_next,p,e.x,e.z)
         if guard >= 0 {
+            g.enemies[i].vx = 0.0
+            g.enemies[i].vz = 0.0
             if bite { g.guards[guard.to_u64()].hp -= if learned(g,21) { damage*2/3 } else { damage-1 } }
             continue
         }
@@ -232,6 +237,8 @@ priv fn tick(mut g: Game) {
                     if e.hp <= 0 { g.enemies[i] = e; continue }
                 }
             } else {
+                g.enemies[i].vx = 0.0
+                g.enemies[i].vz = 0.0
                 if bite { hit_structure(mut g,id,damage) }
                 if g.s[13] != 0 { return }
                 continue
@@ -265,13 +272,12 @@ priv fn tick(mut g: Game) {
         }
         e.vx = e.vx*0.55+dx*0.45
         e.vz = e.vz*0.55+dz*0.45
-        if ground(g,pos(e.x+e.vx,e.z+e.vz)) || next == tile(0,0) {
-            e.x += e.vx
-            e.z += e.vz
-        } else {
-            e.x += (nx-e.x)/d*speed
-            e.z += (nz-e.z)/d*speed
+        if !ground(g,pos(e.x+e.vx,e.z+e.vz)) {
+            e.vx = (nx-e.x)/d*speed
+            e.vz = (nz-e.z)/d*speed
         }
+        e.x = std.f32.clamp(e.x+e.vx,-29.35,29.35)
+        e.z = std.f32.clamp(e.z+e.vz,-29.35,29.35)
         g.enemies[i] = e
     }
     let n: i32 = 0
@@ -293,7 +299,7 @@ priv fn tick(mut g: Game) {
         else {
             g.s[8] += 1
             g.s[9] = DAY
-            if g.s[MODE] != 0 { wanderers(mut g) } else { supply(mut g,AMMO,140) }
+            if g.s[MODE] != 0 { wanderers(mut g) } else { supply(mut g,AMMO,240) }
         }
     }
     refresh(mut g)

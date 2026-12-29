@@ -3,7 +3,7 @@ export function radar(el, world, g) {
   const ctx = el.getContext('2d')
   const W = el.width,
     H = el.height,
-    s = 6.4
+    s = Math.min(W - 12, (H - 12) / 0.76) / (59 * Math.SQRT2)
   const dots = new Uint8Array(256 * 256)
   const terrain = document.createElement('canvas')
   terrain.width = W

@@ -31,6 +31,7 @@ function lengths(s) {
     tech: layout.tech,
     queue: layout.queue,
     supplies: layout.supplies,
+    noise: layout.noise,
   }
 }
 export function serialize(g) {
@@ -83,6 +84,15 @@ function validate(g, data) {
         a.every((x) => Number.isInteger(x) && (x | 0) === x),
     )
   }
+  requireValue(data.noise.every((n) => n >= 0 && n <= 240))
+  for (const slot of [R.jobs, R.jobs + 2]) {
+    const p = s[slot] - 1,
+      time = s[slot + 1]
+    requireValue(
+      (p === -1 && time === 0) ||
+        (p >= 0 && p < 3481 && [2, 3].includes(data.terrain[p]) && time > 0 && time <= 160),
+    )
+  }
   requireValue(s[17] > 0 && s[21] >= 0 && s[21] < 1e9 && s[8] >= 1 && s[8] < 1e6 && s[9] >= 0 && s[9] <= 1800)
   requireValue(s[R.region] >= 0 && s[R.region] < 4 && s[R.difficulty] >= 0 && s[R.difficulty] <= 2)
   requireValue([7, 10, 0][s[R.mode]] === s[R.nights] && (!s[R.nights] || s[8] <= s[R.nights]))
@@ -123,6 +133,8 @@ function validate(g, data) {
 export function restore(g, json) {
   const parsed = JSON.parse(json)
   const data = Array.isArray(parsed) ? migrate(parsed) : parsed
+  // Saves from the original regional build predate persistent noise.
+  if (data.version === 2 && data.noise === undefined) data.noise = Array(layout.noise).fill(0)
   validate(g, data)
   const s = data.s
   g.reset(s[21], { mode: s[R.mode], region: s[R.region], difficulty: s[R.difficulty] })

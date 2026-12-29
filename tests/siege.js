@@ -118,6 +118,7 @@ try {
   await click('[data-speed="3"]')
   await page.locator('#dialog section.end').waitFor({ timeout: 90000 })
   await shot('ending')
+  if (region === 0) assert.match(await get('#dialog'), /held through all 10 nights/)
   console.log('Debrief', (await get('#dialog')).slice(0, 120))
   assert.deepEqual(errors, [])
 } finally {

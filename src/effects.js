@@ -1,4 +1,5 @@
 import { gradient } from './terrain.js'
+import { towerSockets } from './art.js'
 import { tile } from './sim.js'
 
 // A feathered shaft of light through mist. Bake the falloff across and along
@@ -29,6 +30,7 @@ const half = Math.SQRT1_2
 export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
   const beam = shaft(),
     light = new Float32Array(59 * 59),
+    heat = new Uint8Array(59 * 59),
     stains = [],
     scorch = [],
     // Combat notices that carry ids instead of target coordinates must
@@ -41,9 +43,20 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
   let events = [],
     scale = 1
   const { reload, flight, spacing, step, radius } = g.mortar
+  function illuminate(x, z, radius, intensity) {
+    const r2 = radius * radius
+    for (let i = Math.max(-29, Math.ceil(x - radius)); i <= Math.min(29, x + radius); i++)
+      for (let j = Math.max(-29, Math.ceil(z - radius)); j <= Math.min(29, z + radius); j++) {
+        const f = 1 - ((x - i) ** 2 + (z - j) ** 2) / r2
+        if (f <= 0) continue
+        const p = tile(i, j)
+        heat[p] = Math.max(heat[p], intensity * f * f)
+      }
+  }
   function begin(size, now) {
     scale = size
     light.fill(0)
+    heat.fill(0)
     for (const [id, lock] of locks) if (now - lock.time > 1.2) locks.delete(id)
     for (let j = 0; j < g.s[19] * 5; j += 5) {
       const [x, z, tx, tz] = g.fxf.subarray(j, j + 4),
@@ -68,11 +81,33 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     if (events.length > 340) events.splice(0, events.length - 340)
     if (stains.length > 270) stains.splice(0, stains.length - 270)
     if (scorch.length > 75) scorch.splice(0, scorch.length - 75)
+    for (const { x, z, tx, kind, t } of events) {
+      if ((kind === 2 || kind === 3 || kind === 6) && t < 0.89) {
+        const radius = kind === 3 ? 5 : 3 + 1.5 * tx
+        illuminate(x, z, radius, 249 * (1 - t / 0.89) ** 2)
+      }
+      if ((kind === 1 || kind === 11 || kind === 16 || kind === 18) && t < 0.15)
+        illuminate(x, z, 2.1, 91 * (1 - t / 0.15))
+    }
+    const fire = g.support[3],
+      s = g.s
+    const age = fire.reload - s[fire.slot] - fire.delay
+    const duration = (fire.pattern.length - 1) * fire.interval + 5
+    if (age >= 0 && age < duration)
+      illuminate(
+        s[fire.slot + 1],
+        s[fire.slot + 2],
+        fire.radius + 3.7,
+        (155 + 21 * Math.sin(age * 0.79)) * Math.min(1, (duration - age) / 16),
+      )
     g.s[19] = 0
   }
-  function lamp(x, z) {
-    const [a, b] = project(x, z, 1.957)
-    return [a + (x < z ? -1 : 1) * 0.679 * scale, b]
+  function lamp(x, z, gun = false) {
+    const id = g.owner[tile(x, z)],
+      tier = id >= 0 ? g.b[id * 7 + 5] : 1
+    const [lightX, lightY, gunX, gunY] = towerSockets[tier >= 2 ? 1 : 0]
+    const [a, b] = project(x, z, gun ? gunY : lightY)
+    return [a + (x < z ? -1 : 1) * (gun ? gunX : lightX) * scale, b]
   }
   function searchlight(x, z, now, daylight, flood = false) {
     const [a, b] = flood ? project(x, z, 1.235) : lamp(x, z),
@@ -194,7 +229,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     }
     c.globalAlpha = 1
   }
-  function explosion(a, b, r, t) {
+  function explosion(a, b, r, t, phase) {
     if (t < 0.39) {
       c.globalAlpha = 1 - t / 0.39
       ellipse(c, a, b, r * Math.sqrt(t / 0.39), '#ffbb6980', true)
@@ -203,7 +238,8 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     }
     // The bright pressure front leads a rolling fireball and a longer,
     // downwind smoke column. Their times overlap to hide frame changes.
-    const extent = Math.min(r, scale * 2.5)
+    const extent = Math.min(r, scale * 2.5) * (0.97 + Math.sin(phase * 9.17) * 0.18)
+    const drift = scale * (0.61 + 0.34 * Math.sin(phase * 2.4))
     if (t < 0.37) {
       const h = extent * (1 + Math.sqrt(t) * 1.08)
       c.globalAlpha = Math.min(1, (0.37 - t) * 5)
@@ -212,12 +248,12 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     if (t > 0.076 && t < 1.08) {
       const h = extent * 1.47
       c.globalAlpha = Math.min(1, (t - 0.076) * 6, (1.08 - t) * 2.04)
-      sprite(c, 82, a + scale * t * 0.12, b - h * 0.39 - t * scale * 0.38, h, h)
+      sprite(c, 82, a + drift * t * 0.34, b - h * 0.39 - t * scale * 0.38, h, h)
     }
     if (t > 0.45 && t < 2.85) {
-      const h = extent * 1.55
-      c.globalAlpha = 0.78 * Math.min(1, (t - 0.45) * 2.6, (2.85 - t) * 0.52)
-      sprite(c, 83, a + scale * t * t * 0.15, b - h * 0.43 - t * scale * 0.46, h, h)
+      const h = extent * (1.24 + t * 0.31)
+      c.globalAlpha = 0.63 * Math.min(1, (t - 0.45) * 2.6, (2.85 - t) * 0.52)
+      sprite(c, 83, a + drift * t * t * 0.42, b - h * 0.43 - t * drift * 0.87, h, h)
     }
     if (t < 0.9)
       for (let i = 1; i <= 32; i++) {
@@ -251,24 +287,22 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
         ellipse(c, cx, cy, r, '#d2470c1d')
         flash(cx, cy, r * 1.4, '#fc320256')
         for (let i = 0; i < 49; i++) {
-          const theta = i * 2.39996,
-            dist = r * 0.96 * Math.sqrt((i + 1) / 49)
+          const theta = i * 2.39996 + Math.sin(17.47 * i) * 0.13,
+            dist = r * (0.94 + 0.09 * Math.sin(i * 13.5)) * Math.sqrt((i + 1) / 49)
           const a = cx + Math.cos(theta) * dist,
             b = cy + Math.sin(theta) * dist * pitch
-          const f = (time * 0.94 + i * 0.137) % 1
+          const phase = time * (0.77 + 0.11 * (i % 6)) + i * 0.591
+          const f = phase % 1
           c.globalAlpha = Math.sin(Math.PI * f) * fade
-          const h = scale * (1.04 + 0.17 * (i % 5))
-          flash(a, b, 1.13 * scale, '#fe57008f')
-          sprite(
-            c,
-            84 + ((i + Math.floor(time * 0.94 + i * 0.137)) % 3),
-            a + 0.12 * scale * f,
-            b - h * 0.36,
-            h * 0.93,
-            h,
-          )
+          const h = scale * (1.36 + 0.67 * Math.sin(i * 39.81) + 0.12 * Math.sin(phase * 8))
+          flash(a, b, h * 0.98, '#fe570073')
+          sprite(c, 84 + ((i + Math.floor(phase)) % 3), a + 0.12 * scale * f, b - h * 0.36, h * 0.93, h)
           if (i % 3 === 0)
             gradient(c, a + f * 0.47 * scale, b - f * 1.83 * scale, (0.21 + 0.39 * f) * scale, '#2d251fb8')
+          if (i % 5 === 0) {
+            c.globalAlpha = fade * Math.sin(Math.PI * f) * 0.46
+            sprite(c, 83, a + f * f * 1.5 * scale, b - f * 2.8 * scale, h * (0.8 + f), h * (0.83 + f))
+          }
         }
         c.restore()
       }
@@ -360,7 +394,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     const f = t / lifetime[kind]
     const [a, b] =
       kind === 1
-        ? lamp(x, z)
+        ? lamp(x, z, true)
         : project(
             x,
             z,
@@ -481,7 +515,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     events = events.filter(({ t, kind }) => t < lifetime[kind])
     for (const p of events) {
       if (p.kind === 2 || p.kind === 3 || p.kind === 6)
-        explosion(...project(p.x, p.z), scale * (p.kind === 3 ? 1.67 : p.tx), p.t)
+        explosion(...project(p.x, p.z), scale * (p.kind === 3 ? 1.67 : p.tx), p.t, p.x + 3.13 * p.z)
       else weapon(p)
       c.globalAlpha = 1
       p.t += dt
@@ -492,6 +526,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     searchlight,
     damage,
     light,
+    heat,
     salvo,
     draw,
     target,

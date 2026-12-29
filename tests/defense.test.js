@@ -161,3 +161,28 @@ test('difficulty changes swarm size and endless keeps going after the last scrip
     assert.equal(g.s[13], 0)
   }
 })
+
+test('repeated floodlight pulses at a barricade never compound into runaway motion', async () => {
+  const g = await scenario()
+  place(g, 24, 7, 1)
+  const wall = place(g, 5, 6, 0)
+  const j = walker(g, 6.09, 0, 18000)
+  g.ef[j + 4] = 0.043
+  g.e[j + 6] = 1
+  for (let tick = 0; tick < 380; tick++) {
+    if (tick === 310) assert.equal(g.call(11, wall), 0)
+    g.call(15, 1)
+    assert.ok(Math.hypot(g.ef[j + 4], g.ef[j + 5]) < 0.21)
+    assert.ok(Math.max(Math.abs(g.ef[j]), Math.abs(g.ef[j + 1])) < 8)
+  }
+  assert.ok(g.ef[j] < 5.6)
+})
+
+test('regular fire has finite shrapnel, while a support strike can clear the whole cluster', async () => {
+  const g = await scenario()
+  for (let i = 0; i < 140; i++) walker(g, 8, -5)
+  g.call(15, 1)
+  assert.ok(g.s[12] > 0 && g.s[12] <= 10)
+  assert.equal(g.call(8, 8, -5), 0)
+  assert.equal(g.s[16], 0)
+})

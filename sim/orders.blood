@@ -66,18 +66,49 @@ priv fn rally(mut g: Game, x: i32, z: i32) -> i32 {
     squad_route(mut g,destination)
     g.s[22] = destination.to_i32()+1
     let count = if g.s[CHOSEN] > 0 { g.s[CHOSEN] } else { g.s[18] }
+    // Reject disconnected pockets without diverting any existing orders.
+    for i in 0..g.s[18].to_u64() {
+        if g.s[CHOSEN] > 0 && g.roster[i].selected == 0 { continue }
+        if g.walk[pos(g.guards[i].x,g.guards[i].z)] < 0 { return 38 }
+    }
+    // Reserve four positions per tile, expanding out from the objective.
+    // Every chosen cell is reachable. Members on the same tile share one
+    // breadth-first search and get a separate final position.
+    let positions: [i32;64] = [0;64]
+    let need = ((count+3)/4).to_u64()
+    let found: u64 = 0
+    for r in 0..117 {
+        let radius = r.to_i32()
+        for h in 0..=2*r {
+            let dx = h.to_i32()-radius
+            let dz = radius-std.num.max(dx,-dx)
+            let a = x+dx
+            if a < -29 || a > 29 { continue }
+            for sign in 0..2 {
+                if dz == 0 && sign == 1 { break }
+                let b = if sign == 0 { z-dz } else { z+dz }
+                if b < -29 || b > 29 { continue }
+                let p = tile(a,b)
+                if g.walk[p] < 0 { continue }
+                positions[found] = p.to_i32()
+                found += 1
+                if found == need { break }
+            }
+            if found == need { break }
+        }
+        if found == need { break }
+    }
+    if found < need { return 39 }
     let j: i32 = 0
     for i in 0..g.s[18].to_u64() {
         if g.s[CHOSEN] > 0 && g.roster[i].selected == 0 { continue }
-        let cols = std.num.min(5,count)
-        let dx = ((j%cols).to_f32() - (cols-1).to_f32()*0.5)*0.55
-        let dz = ((j/cols).to_f32() - ((count-1)/cols).to_f32()*0.5)*0.55
-        let a = std.f32.clamp(x.to_f32()+dx,-29.0,29.0)
-        let b = std.f32.clamp(z.to_f32()+dz,-29.0,29.0)
-        let open = ground(g,pos(a,b)) && d2(dx,dz) < 2.1 && ground(g,pos(a,z.to_f32())) && ground(g,pos(x.to_f32(),b))
-        g.guards[i].tx = if open { a } else { x.to_f32() }
-        g.guards[i].tz = if open { b } else { z.to_f32() }
-        g.roster[i].goal = g.s[22]
+        let cell = positions[(j/4).to_u64()]
+        let team_size = std.num.min(4,count-j+j%4)
+        let dx: f32 = if team_size == 1 { 0.0 } else if j%2 == 0 { -0.27 } else { 0.27 }
+        let dz: f32 = if team_size <= 2 { 0.0 } else if j%4 < 2 { -0.27 } else { 0.27 }
+        g.guards[i].tx = (cell%59-29).to_f32()+dx
+        g.guards[i].tz = (cell/59-29).to_f32()+dz
+        g.roster[i].goal = cell+1
         plan_path(mut g,i)
         j += 1
     }
@@ -121,6 +152,12 @@ priv fn move_member(mut g: Game, i: u64) {
     let j = g.paths[i][0].to_u64()
     if g.paths[i][j] == p.to_i32()+1 { j += 1; g.paths[i][0] = j.to_i32() }
     let next = g.paths[i][j]-1
+    // If a long route consumed all 126 waypoints, plan its next segment.
+    if next < 0 && p.to_i32()+1 != m.goal {
+        plan_path(mut g,i)
+        if g.paths[i][1] == 0 { g.roster[i].goal = 0 }
+        return
+    }
     let tx = u.tx
     let tz = u.tz
     if next >= 0 && next+1 != m.goal {
