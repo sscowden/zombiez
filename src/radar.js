@@ -1,5 +1,5 @@
 import { locationOf } from './rescue.js'
-import { stat as R, barrier } from './sim.js'
+import { stat as R, barrier, tile } from './sim.js'
 export function radar(el, world, g) {
   const ctx = el.getContext('2d')
   const W = el.width,
@@ -40,9 +40,11 @@ export function radar(el, world, g) {
     ctx.translate(W / 2, H / 2)
     ctx.scale(s, s * 0.76)
     ctx.rotate(Math.PI / 4)
+    world.shadeMap(ctx)
     ctx.fillStyle = '#fdbc47'
     for (let i = 0; i < 3481; i++)
-      if (g.supplies[i]) ctx.fillRect((i % 59) - 29.53, Math.floor(i / 59) - 29.53, 1.06, 1.06)
+      if (g.supplies[i] && (!g.s[R.fog] || g.vision[i]))
+        ctx.fillRect((i % 59) - 29.53, Math.floor(i / 59) - 29.53, 1.06, 1.06)
     for (let i = 0; i < g.s[17] * 7; i += 7) {
       if (g.b[i + 3] <= 0) continue
       const n = g.spec[g.b[i]][6]
@@ -60,6 +62,7 @@ export function radar(el, world, g) {
     for (let i = 0; i < g.s[16] * 7; i += 7) {
       const x = g.ef[i],
         z = g.ef[i + 1]
+      if (g.s[R.fog] && g.vision[tile(x, z)] !== 2) continue
       const cell = (Math.floor((x + 32) * 3) << 8) + Math.floor((z + 32) * 3)
       if (!dots[cell]) {
         if (!g.e[i + 6]) ctx.fillStyle = '#a16562'

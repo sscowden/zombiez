@@ -189,7 +189,7 @@ export function supportProfile(g, k) {
     slot,
     reload: burst?.reload ?? mortar?.reload ?? duration,
     delay: burst?.delay ?? mortar?.flight ?? 0,
-    radius: burst?.radius ?? mortar?.radius ?? 4,
+    radius: burst?.radius ?? mortar?.radius ?? g.fireRadius,
     interval: burst?.interval ?? mortar?.spacing ?? 0,
     hits: burst?.pattern.length ?? (k === 0 ? 3 : 1),
     tech: burst?.tech ?? 0,

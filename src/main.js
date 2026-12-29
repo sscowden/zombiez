@@ -1,3 +1,5 @@
+import { supportProfile } from './records.js'
+import { surveyed } from './visibility.js'
 import { rescueControls } from './rescue.js'
 import { rebuilt } from './art.js'
 import { prefs, changeSetting } from './preferences.js'
@@ -54,8 +56,12 @@ if (stress > 0) {
   $('#performance').hidden = false
   world.zoomBy(0.45)
 }
-function notice(text) {
+function clearOrderError() {
+  if ($('#notice').dataset.error === 'true') $('#notice').hidden = true
+}
+function notice(text, orderError = false) {
   clearTimeout(timer)
+  $('#notice').dataset.error = String(orderError)
   $('#notice').textContent = text
   $('#notice').hidden = false
   timer = setTimeout(() => ($('#notice').hidden = true), 2800)
@@ -139,6 +145,7 @@ function setTab(index) {
   }
 }
 function choose(k = 0, id = -1, rally = false) {
+  if (k !== tool) clearOrderError()
   if (drag && k !== tool) clearDrag()
   routePending = false
   tool = k
@@ -219,6 +226,8 @@ function update() {
     weather[s[R.weather]] +
     '  ·  ' +
     (day ? 'Est. ' + s[R.wave].toLocaleString() + ' incoming' : front[s[10]] + ' front')
+  $('#charted').hidden = !s[R.fog]
+  if (s[R.fog]) $('#charted span').textContent = surveyed(g)
   $('#skip').hidden = paused || !day || !!stress
   $('#run').hidden = !paused || !!stress
   $('#run span').textContent = modes[s[R.mode]] + ' · ' + regionNames[s[R.region]]
@@ -315,6 +324,32 @@ const priorities = [
   ['Awake only', 'Save ammunition and skip sleeping targets. Loud attacks can still wake others.'],
   ['Hold fire', 'Stay silent until you change this order.'],
 ]
+// Keep the command buttons stationary while counts change under the cursor.
+function supportStatus(index) {
+  const { delay, interval, hits } = supportProfile(g, index)
+  const end = delay + interval * (hits - 1)
+  const time = !delay
+    ? 'Instant impact'
+    : index === 5
+      ? 'Impact in ' + delay / 20 + ' s · Burns ' + (end - delay) / 20 + ' s'
+      : hits + ' hits · ' + delay / 20 + '–' + end / 20 + ' s'
+  return `<div class="condition"><strong>${tools[index][1]}</strong><span>${time}</span></div><span id="target-count"></span>`
+}
+function refreshAim(index) {
+  const label = $('#target-count')
+  if (!label) return
+  const snapshot = cursor ? g.aim(index, ...tileUnder(...cursor)) : null
+  label.classList.toggle('short', !!snapshot?.error)
+  let status = tools[index][7]
+  if (snapshot) {
+    status = snapshot.error
+      ? reason(g, snapshot.error, tool)
+      : snapshot.total.toLocaleString() +
+        ' visible in area now' +
+        (snapshot.asleep ? ' · ' + snapshot.asleep.toLocaleString() + ' asleep' : '')
+  }
+  if (label.textContent !== status) label.textContent = status
+}
 function refreshContext() {
   let html = ''
   if (selected >= 0) {
@@ -351,7 +386,7 @@ function refreshContext() {
     if (tool === 46)
       html =
         '<strong>Clear land</strong><span>Edge of trees or rubble · 3×3 · 35 gold · 3 workers · 8s by day</span>'
-    else if (tool >= 40) html = `<strong>${tools[tool - 40][1]}</strong><span>${tools[tool - 40][7]}</span>`
+    else if (tool >= 40) html = supportStatus(tool - 40)
     else {
       const code = g.call(29, tool)
       html = `<strong>${names[tool]}</strong><span>${code ? reason(g, code, tool) : barrier(tool) ? 'Drag to lay a line' : 'Click to deploy · Shift to repeat'}</span><div class="cost">${cost(g, tool)}</div>`
@@ -403,12 +438,13 @@ function refreshContext() {
     const upgrade = context.querySelector('[data-action="9"]')
     if (upgrade) bindTip(upgrade, upgradeInfo)
   }
+  if (tool >= 40 && tool < 46) refreshAim(tool - 40)
 }
 
 function action(k, x, z) {
   const code = g.call(k, x, z)
   if (code) {
-    notice(reason(g, code, tool))
+    notice(reason(g, code, tool), true)
     return false
   }
   sound(k === 8 || k === 50 ? 'blast' : k >= 100 || k <= 11 ? 'build' : 'click')
@@ -431,8 +467,9 @@ function highlight() {
     tool === 46
       ? !g.call(58, x, z)
       : tool >= 40
-        ? Math.max(Math.abs(x), Math.abs(z)) <= 29
+        ? !g.call(72 + tool - 40, x, z)
         : !tool || !g.call(-tool, x, z)
+  if (tool && ok) clearOrderError()
   world.hover(tool, x, z, ok, selected)
 }
 function unitAt(px, py) {
@@ -477,7 +514,7 @@ function selectAt(px, py, shift = false, right = false) {
     const hit = world.hit(px, py),
       p = tile(x, z)
     const id = hit >= 0 ? hit : Math.max(Math.abs(x), Math.abs(z)) <= 29 ? g.owner[p] : -1
-    if (id < 0 && Math.max(Math.abs(x), Math.abs(z)) <= 29 && g.supplies[p])
+    if (id < 0 && Math.max(Math.abs(x), Math.abs(z)) <= 29 && g.supplies[p] && (!g.s[R.fog] || g.vision[p]))
       notice(loot[g.supplies[p]] + ' · Move troops here to recover supplies')
     choose(0, id)
   }
@@ -841,6 +878,7 @@ dialog.onsubmit = (e) => {
     region: +data.get('region'),
     mode: +data.get('mode'),
     difficulty: +data.get('difficulty'),
+    fog: data.has('fog'),
   }
   restart({ seed: +data.get('seed'), options })
 }
@@ -916,7 +954,7 @@ dialog.onclick = (e) => {
   else if (opt === 'retry')
     restart({
       seed: g.seed,
-      options: { region: g.s[R.region], mode: g.s[R.mode], difficulty: g.s[R.difficulty] },
+      options: { region: g.s[R.region], mode: g.s[R.mode], difficulty: g.s[R.difficulty], fog: !!g.s[R.fog] },
     })
   else if (opt === 'fix') {
     show('')

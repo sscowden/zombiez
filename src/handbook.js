@@ -74,6 +74,7 @@ function building(g, k, level) {
     ['Health', hp * level],
     ['Footprint', size + ' × ' + size],
   ]
+  if (g.s[R.fog]) data.push(['Sight', Number(g.sight(k, level).toFixed(1)) + ' tiles'])
   if (weapon) {
     const { range, damage, delay, splash, noise, ammo, offline } = weapon
     data.push(

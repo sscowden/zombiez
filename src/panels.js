@@ -1,3 +1,4 @@
+import { surveyed } from './visibility.js'
 import { optionsPanel } from './preferences.js'
 import { supportArt } from './art.js'
 import { stat as R, regionNames, modes, difficulties } from './sim.js'
@@ -139,6 +140,7 @@ const guide = `<div class="guide">
 <h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The + values show potential output per five seconds.</p>
 <h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three.</p></article>
 <article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. Press P then mark a patrol endpoint. The squad returns to its starting positions and repeats until you move or stop it. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them.</p>
+<h3>Fog of war</h3><p>Enable it in New colony. Explore with scouts, watchtowers or powered relays. Dashed green rings show sight. Gold rings show weapon reach.</p>
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select any gun to set targeting. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
@@ -151,6 +153,7 @@ function setup(g) {
  <div class="lead">Choose your outpost. A new run replaces the active local save when deployed.</div>
  <div class="biomes">${regionNames.map((name, i) => `<label><input type="radio" name="region" value="${i}" ${s[R.region] === i ? 'checked' : ''}><div class="landscape scene${i}"></div><strong>${name}</strong><span>${climates[i]}</span></label>`).join('')}</div>
  <div class="modes">${modes.map((name, i) => `<label><input type="radio" name="mode" value="${i}" ${s[R.mode] === i ? 'checked' : ''}><strong>${name}</strong><span>${campaigns[i]}</span></label>`).join('')}</div>
+ <label class="fog-choice"><input type="checkbox" name="fog" ${s[R.fog] ? 'checked' : ''}><strong>Fog of war</strong><span>Scout to find caches. Infected disappear from view when your patrols leave.</span></label>
  <div class="settings"><label>Difficulty<select name="difficulty">${difficulties.map((n, i) => `<option value="${i}" ${s[R.difficulty] === i ? 'selected' : ''}>${n} · ${[60, 100, 120][i]}% swarm</option>`).join('')}</select></label>
  <label>Map seed<input name="seed" type="number" value="${Math.floor(Math.random() * 100000000) + 1}" required min="0" max="999999999" step="1"></label>
  <button class="btn primary" type="submit">Deploy colony ${icon('arrow-right')}</button></div></form>`
@@ -163,6 +166,7 @@ function intel(g) {
     r = s[R.region],
     [title, tip, action] = objective(g)
   return `<div class="lead">${regionNames[r]} · ${modes[mode]} · ${difficulties[s[R.difficulty]]} · Seed ${g.seed}</div>
+ ${s[R.fog] ? `<article><small>Fog of war</small><h3>${surveyed(g)} charted · ${s[R.charted].toLocaleString()} tiles</h3><p>Only observers can spot infected. Charted land stays on the map. You can fire support on charted ground. Construction and clearing require current sight. Use a scout, powered relay or floodlight to extend it.</p>${build(34, 'Recruit')}</article>` : ''}
  <article><small>Priority</small><h3>${title}</h3><p>${tip}</p>${action > 0 ? build(action) : action < 0 ? button(action === -1 ? 'armory' : 'research', 'Open orders') : ''}</article>
  <article><small>Day ${day} · ${weather[s[R.weather]]}</small><h3>${front[s[10]]} · ${s[R.wave].toLocaleString()} expected attackers</h3>
  <p>${climates[r]} ${campaigns[mode]}</p>

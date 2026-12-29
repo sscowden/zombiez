@@ -36,6 +36,7 @@ function lengths(s) {
     patrol: s[18] * 3,
     rounds: s[R.airborne] * 7,
     rescue: layout.rescue,
+    vision: s[R.fog] ? layout.vision : 0,
   }
 }
 export function serialize(g) {
@@ -96,6 +97,7 @@ function validate(g, data) {
       s[slot] >= 0 && s[slot] <= reload && Math.abs(s[slot + 1]) <= 29 && Math.abs(s[slot + 2]) <= 29,
     )
   }
+  requireValue([0, 1].includes(s[R.fog]) && data.vision.every((v) => v >= 0 && v <= 2))
   requireValue(data.noise.every((n) => n >= 0 && n <= 240))
   for (const slot of [R.jobs, R.jobs + 2]) {
     const p = s[slot] - 1,
@@ -234,6 +236,7 @@ export function restore(g, json) {
         units >= 0 &&
         units <= 256,
     )
+    if (data.vision === undefined && !data.s[R.fog]) data.vision = []
     if (data.rescue === undefined) data.rescue = Array(4).fill(0)
     if (data.rounds === undefined) data.rounds = []
     if (data.noise === undefined) data.noise = Array(layout.noise).fill(0)

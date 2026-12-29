@@ -236,7 +236,7 @@ export function initHUD(g, world) {
   <div id="alerts"></div>
  </div>
  <div id="performance" hidden></div>
- <div id="mini" class="panel"><canvas id="radar" width="440" height="300" aria-label="Tactical map"></canvas>
+ <div id="mini" class="panel"><canvas id="radar" width="440" height="300" aria-label="Tactical map"></canvas><button hidden id="charted" data-open="intel" title="Map charted · Open field report">${icon('map')}<span></span></button>
  <div class="controls panel"><button id="plus" title="Zoom in">${icon('plus')}</button><button id="minus" title="Zoom out">${icon('minus')}</button><button id="center" title="Center colony [Home]">${icon('locate-fixed')}</button><button id="repairAll" title="Repair all by day">${icon('wrench')}</button></div></div>
  <div id="dock">
   <div id="context" hidden class="panel"></div>

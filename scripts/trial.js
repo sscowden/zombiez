@@ -3,7 +3,7 @@
 // of dusk. Use it to check longer economic, pathing and combat interactions.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { createGame, order, stat as R } from '../src/sim.js'
+import { createGame, order, tile, stat as R } from '../src/sim.js'
 import { names, errors } from '../src/catalog.js'
 import { serialize } from '../src/saves.js'
 const binary = readFileSync(new URL('../public/lastlight.wasm', import.meta.url))
@@ -78,6 +78,7 @@ export async function trial({
   region = 0,
   mode = 1,
   difficulty = 1,
+  fog = false,
   defense = true,
   support = true,
   targeting = region === 1 ? { 23: 1 } : {},
@@ -86,7 +87,7 @@ export async function trial({
   out = '',
   days = 10,
 } = {}) {
-  const g = await createGame(binary, seed, { region, mode, difficulty })
+  const g = await createGame(binary, seed, { region, mode, difficulty, fog })
   const { s, call, b, bf } = g
   const summary = []
   const logIf = (...data) => {
@@ -169,7 +170,7 @@ export async function trial({
       if (!g.e[j + 6]) continue
       const x = g.ef[j],
         z = g.ef[j + 1]
-      if (Math.hypot(x, z) > 13) continue
+      if (Math.hypot(x, z) > 13 || (fog && g.vision[tile(x, z)] !== 2)) continue
       count++
       const a = Math.round(x / 3) * 3,
         r = Math.round(z / 3) * 3,
@@ -291,6 +292,7 @@ export async function trial({
     region,
     mode,
     difficulty,
+    fog,
     won: s[13],
     kills: s[12],
     n: s[16],

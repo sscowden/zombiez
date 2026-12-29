@@ -30,17 +30,11 @@ priv fn available(g:Game, id:u64) -> i32 {
 }
 
 priv fn call_in(mut g:Game, id:u64, x:i32, z:i32) -> i32 {
-    if x < -29 || x > 29 || z < -29 || z > 29 || g.s[13] != 0 { return 11 }
-    let code = available(g,id)
+    let code = clearance(g,id+2,x,z)
     if code != 0 { return code }
     let spec = SUPPORT[id]
     let i = 64+id*3
     if id == 0 {
-        let near = for j in 0..g.s[18].to_u64() {
-            let u = g.guards[j]
-            if d2(x.to_f32()-u.x,z.to_f32()-u.z) <= 36.0 { break true }
-        } else { false }
-        if !near { return 32 }
         g.s[SHELLS] -= 1
         detonate(mut g,x.to_f32(),z.to_f32(),spec[4].to_f32()/100.0,6)
     }

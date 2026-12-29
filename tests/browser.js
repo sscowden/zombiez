@@ -105,6 +105,10 @@ try {
   await press('e')
   await page.mouse.move(1190, 490)
   assert.match(await text('#context'), /Mortar/)
+  await page.waitForFunction(() =>
+    document.querySelector('#target-count')?.textContent.includes('visible in area now'),
+  )
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/mortar-plan.png' })
   await page.mouse.click(1190, 490)
   assert.equal(await page.locator('#mortar').isDisabled(), true)
   assert.equal(await text('#mortar em'), '20s')

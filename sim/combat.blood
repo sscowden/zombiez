@@ -93,13 +93,12 @@ priv fn detonate(mut g: Game, x: f32, z: f32, radius: f32, kind: i32) {
 }
 
 priv fn support(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
-    if x < -29 || z < -29 || x > 29 || z > 29 || g.s[13] != 0 { return 11 }
+    let code = clearance(g,if command == 8 { 1 } else { 0 },x,z)
+    if code != 0 { return code }
     if command == 8 {
-        if g.s[14] > 0 { return 9 }
         g.s[14] = 700
-        detonate(mut g,x.to_f32(),z.to_f32(),4.0,2)
+        detonate(mut g,x.to_f32(),z.to_f32(),BURST_CM.to_f32()/100.0,2)
     } else {
-        if g.s[23] > 0 { return 12 }
         g.s[23] = RELOAD
         g.s[24] = x
         g.s[25] = z
@@ -119,8 +118,7 @@ priv fn artillery(mut g: Game) {
     let distance = std.f32.sqrt(d2(x,z))
     for i in 0..3 {
         let launch = i.to_i32()*SPACING
-        let step = i.to_f32()*STEP_CM.to_f32()/100.0
-        let f = 1.0-std.f32.min(1.0,step/std.f32.max(0.001,distance))
+        let f = walking_shell(i,distance)
         if elapsed == launch { emit(mut g,0.0,0.0,x*f,z*f,5) }
         if elapsed+1 == launch+FLIGHT {
             detonate(mut g,x*f,z*f,RADIUS_CM.to_f32()/100.0,6)

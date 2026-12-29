@@ -1,3 +1,4 @@
+import { observationMap } from './visibility.js'
 import { drawRescue } from './rescue.js'
 import { activity } from './activity.js'
 import { prefs } from './preferences.js'
@@ -56,6 +57,7 @@ export async function makeWorld(canvas, g) {
     fx = document.querySelector('#fx')
   const base = ground.getContext('2d'),
     c = fx.getContext('2d')
+  const shadeMap = observationMap(g)
   const drawWeather = weather(g, c)
   const workers = activity(g, project)
   const occupied = new Uint8Array(512 * 512)
@@ -312,7 +314,7 @@ export async function makeWorld(canvas, g) {
     if (survey) {
       for (let p = 0; p < g.noise.length; p++) {
         const n = g.noise[p]
-        if (!n) continue
+        if (!n || (g.s[R.fog] && g.vision[p] < 2)) continue
         c.globalAlpha = Math.min(0.62, 0.11 + n / 225)
         cell((p % 59) - 29, Math.floor(p / 59) - 29, 1, n >= 70 ? '#fb452c' : '#ffc453')
       }
@@ -362,11 +364,14 @@ export async function makeWorld(canvas, g) {
       return
     }
     if (k >= 40) {
-      if (!ok) return
+      if (!ok) {
+        if (Math.max(Math.abs(x), Math.abs(z)) <= 29) cell(x, z, 1, '#d0353061', '#ff7961')
+        return
+      }
       if (k === 40) combat.salvo(x, z)
       else if (k === 41) {
-        ellipse(c, ...project(x, z), 4 * scale, '#ff3c202e')
-        ellipse(c, ...project(x, z), 4 * scale, '#ff7951', true)
+        ellipse(c, ...project(x, z), g.fireRadius * scale, '#ff3c202e')
+        ellipse(c, ...project(x, z), g.fireRadius * scale, '#ff7951', true)
       } else combat.target(k - 42, x, z)
       return
     }
@@ -376,6 +381,13 @@ export async function makeWorld(canvas, g) {
       id >= 0 ? project(g.bf[id * 7 + 1], g.bf[id * 7 + 2]) : project(x + (n - 1) / 2, z + (n - 1) / 2)
     const level = id >= 0 ? g.b[id * 7 + 5] : 1
     const range = g.call(46, kind, level) / 100 || (kind === 24 ? 6.2 + level * 0.6 : kind === 38 ? 13 : 0)
+    if (g.s[R.fog] && (k > 0 || id >= 0)) {
+      const sight = g.sight(kind, level)
+      c.save()
+      c.setLineDash([6, 7])
+      ellipse(c, a, b, sight * scale, '#71ddccbb', true)
+      c.restore()
+    }
     if (range || id >= 0) {
       const r = range || g.spec[kind][6] * 0.76
       ellipse(c, a, b, r * scale, '#ffdc8915')
@@ -426,7 +438,7 @@ export async function makeWorld(canvas, g) {
     }
     for (let p = 0; p < g.supplies.length; p++) {
       const loot = g.supplies[p]
-      if (!loot) continue
+      if (!loot || (s[R.fog] && !g.vision[p])) continue
       const x = (p % 59) - 29,
         z = Math.floor(p / 59) - 29,
         [a, b] = project(x, z)
@@ -597,6 +609,7 @@ export async function makeWorld(canvas, g) {
       const a = width / 2 + ((x - z) * half - u) * scale,
         y = height / 2 + (dep - v) * scale * pitch
       if (a < -scale || a > width + scale || y < -scale || y > height + scale * 2) continue
+      if (s[R.fog] && g.vision[tile(ef[j], ef[j + 1])] !== 2) continue
       if (packed) {
         const slot = (Math.floor((x + 32) * 7) << 9) + Math.floor((z + 32) * 7)
         if (occupied[slot]) continue
@@ -645,6 +658,15 @@ export async function makeWorld(canvas, g) {
         c.fillRect(a + (face === 18 ? -0.08 : face === 19 ? 0.12 : 0) * size - 1, y - size * 0.78, 2, 1.35)
       }
     }
+    if (s[R.fog]) {
+      const [cx, cy] = project(0, 0)
+      const dx = scale * half,
+        dy = dx * pitch
+      c.save()
+      c.transform(dx, dy, -dx, dy, cx, cy)
+      shadeMap(c)
+      c.restore()
+    }
     drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, prefs.gentle)
     gpu.end(daylight, g.s[R.region], combat.heat, scale, u)
     drawWeather(t, daylight, width, height)
@@ -661,6 +683,7 @@ export async function makeWorld(canvas, g) {
   reset()
   return {
     pictures,
+    shadeMap,
     portrait,
     sprite,
     renew() {

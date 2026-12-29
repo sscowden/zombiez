@@ -228,3 +228,61 @@ test('a shell hits its landing site, never an enemy that moved clear', async () 
   assert.equal(g.e[2], 25)
   assert.equal(g.e[9], 25 - g.weapon(23).damage)
 })
+
+test('the six support previews count the union of impact areas, without spending resources', async () => {
+  const g = await scenario()
+  place(g, 16, 6, 1)
+  place(g, 34, 6, 0)
+  const shapes = [
+    {
+      pattern: [
+        [0, 0],
+        [-g.mortar.step, 0],
+        [-2 * g.mortar.step, 0],
+      ],
+      radius: g.mortar.radius,
+    },
+    { pattern: [[0, 0]], radius: g.fireRadius },
+    ...g.support,
+  ]
+  for (let x = -7; x <= 7; x++)
+    for (let z = -7; z <= 7; z++) {
+      const j = walker(g, x + 10, z)
+      g.e[j + 6] = +(x >= 0)
+    }
+  const before = serialize(g)
+  for (const [id, { pattern, radius }] of shapes.entries()) {
+    let total = 0,
+      asleep = 0
+    for (let dx = -7; dx <= 7; dx++)
+      for (let dz = -7; dz <= 7; dz++) {
+        if (!pattern.some(([x, z]) => Math.hypot(x - dx, z - dz) <= radius)) continue
+        total++
+        if (dx < 0) asleep++
+      }
+    assert.deepEqual(g.aim(id, 10, 0), { total, asleep }, 'support ' + id)
+    assert.equal(g.call(72 + id, 10, 0), 0)
+    assert.equal(serialize(g), before)
+  }
+  assert.deepEqual(g.aim(2, 13, 0), { error: 32 })
+  assert.equal(g.call(50, 13, 0), 32)
+  const hits = g.aim(1, 10, 0).total
+  assert.equal(g.call(8, 10, 0), 0)
+  assert.equal(g.s[12], hits)
+  assert.deepEqual(g.aim(1, 10, 0), { error: 9 })
+})
+test('support preview does not reveal infected in fog, even when a shell can hit them', async () => {
+  const g = await scenario()
+  g.s[R.fog] = 1
+  walker(g, 10, 0)
+  walker(g, 11, 0)
+  walker(g, 12, 0)
+  g.vision[tile(10, 0)] = 2
+  g.vision[tile(11, 0)] = 1
+  g.vision[tile(12, 0)] = 0
+  assert.deepEqual(g.aim(1, 10, 0), { total: 1, asleep: 1 })
+  assert.deepEqual(g.aim(1, 11, 0), { total: 1, asleep: 1 })
+  assert.deepEqual(g.aim(1, 12, 0), { error: 41 })
+  assert.equal(g.call(8, 11, 0), 0)
+  assert.equal(g.s[16], 0)
+})

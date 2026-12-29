@@ -63,6 +63,7 @@ priv fn task_order(mut g:Game, command:i32, x:i32, z:i32) -> i32 {
     }
     if x < -29 || z < -29 || x > 29 || z > 29 { return 11 }
     let p = tile(x,z)
+    if g.s[FOG] != 0 && g.vision[p] < 2 { return 40 }
     if g.terrain[p] != 2 && g.terrain[p] != 3 { return 33 }
     if g.s[9] <= 0 { return 34 }
     let slot = if g.s[JOBS] <= 0 { JOBS } else { JOBS+2 }

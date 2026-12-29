@@ -1,0 +1,70 @@
+namespace lastlight;
+
+// Unexplored, charted, or observed. Distant terrain remains legible after a
+// patrol returns, but only a live observer can reveal infected at that tile.
+priv const FOG:u64 = 125
+priv const CHARTED:u64 = 126
+
+priv fn observe(mut g:Game, x:f32, z:f32, radius:f32) {
+    let r = radius.to_i32()+1
+    let cx = std.f32.round(x).to_i32()
+    let cz = std.f32.round(z).to_i32()
+    let xmin = std.num.max(0,cx+29-r).to_u64()
+    let xmax = std.num.min(59,cx+30+r).to_u64()
+    let zmin = std.num.max(0,cz+29-r).to_u64()
+    let zmax = std.num.min(59,cz+30+r).to_u64()
+    for j in zmin..zmax {
+        let dz = j.to_f32()-29.0-z
+        let room = radius*radius-dz*dz
+        if room < 0.0 { continue }
+        for i in xmin..xmax {
+            let dx = i.to_f32()-29.0-x
+            if dx*dx <= room { g.vision[j*59+i] = 2 }
+        }
+    }
+}
+
+// Daylight, a powered relay and watch posts make expansion safer. All
+// shooters see at least as far as their weapons, including upgraded optics.
+priv fn sight(g:Game, k:i32, level:i32) -> f32 {
+    let day = g.s[9] > 0
+    if k == 34 { return if day { 11.0 } else { 9.0 } }
+    if k == 38 && g.s[GRID] >= 0 { return 14.0 }
+    if k == 24 && g.s[GRID] >= 0 { return 11.0+level.to_f32() }
+    if k == 6 { return 7.0+level.to_f32() }
+    if k == 0 { return 9.0 }
+    if barrier(k) { return 1.5 }
+    let base:f32 = if troop(k.to_u64()) { if day { 7.0 } else { 5.5 } }
+        else if day { 5.0 } else { 3.5 }
+    std.f32.max(base,gun_range(g,k,level).to_f32()/100.0+1.0)
+}
+
+priv fn survey(mut g:Game) {
+    if g.s[FOG] == 0 { return }
+    for p in 0..3481 {
+        if g.vision[p] > 0 { g.vision[p] = 1 }
+    }
+    for i in 0..g.s[17].to_u64() {
+        let b = g.buildings[i]
+        if b.hp > 0 {
+            let radius = sight(g,b.kind,b.level)
+            observe(mut g,b.x,b.z,radius)
+        }
+    }
+    for i in 0..g.s[18].to_u64() {
+        let u = g.guards[i]
+        let radius = sight(g,g.roster[i].kind,1)
+        observe(mut g,u.x,u.z,radius)
+    }
+    if g.rescue[0] > 0 {
+        let p = g.rescue[0]-1
+        observe(mut g,(p%59-29).to_f32(),(p/59-29).to_f32(),2.5)
+    }
+    let mapped:i32 = 0
+    for p in 0..3481 { if g.vision[p] > 0 { mapped += 1 } }
+    g.s[CHARTED] = mapped
+}
+
+priv fn unmapped(g:Game, x:i32, z:i32) -> bool {
+    g.s[FOG] != 0 && g.vision[tile(x,z)] == 0
+}

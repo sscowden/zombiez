@@ -1,0 +1,66 @@
+namespace lastlight;
+
+priv const BURST_CM:i32 = 400
+
+// Share validity checks between aiming, keyboard orders and live deployment.
+// In fog of war only the designated point has to be charted.
+priv fn clearance(g:Game, order:u64, x:i32, z:i32) -> i32 {
+    if x < -29 || x > 29 || z < -29 || z > 29 || g.s[13] != 0 { return 11 }
+    if unmapped(g,x,z) { return 41 }
+    if order == 0 { return if g.s[23] > 0 { 12 } else { 0 } }
+    if order == 1 { return if g.s[14] > 0 { 9 } else { 0 } }
+    let code = available(g,order-2)
+    if code != 0 || order != 2 { return code }
+    for j in 0..g.s[18].to_u64() {
+        let u = g.guards[j]
+        if d2(x.to_f32()-u.x,z.to_f32()-u.z) <= 36.0 { return 0 }
+    }
+    32
+}
+
+priv fn walking_shell(step:u64, distance:f32) -> f32 {
+    let along = step.to_f32()*STEP_CM.to_f32()/100.0
+    1.0-std.f32.min(1.0,along/std.f32.max(0.001,distance))
+}
+
+// Count each visible body once even where bursts overlap. This is a current
+// snapshot. Movement, death, and fire damage during flight can change the outcome.
+// Each 15-bit count fits the maximum population (24,576). Negative = order error.
+priv fn blast_count(g:Game, order:u64, x:i32, z:i32) -> i32 {
+    let code = clearance(g,order,x,z)
+    if code != 0 { return -code }
+    let radius = if order == 0 { RADIUS_CM } else if order == 1 { BURST_CM } else { SUPPORT[order-2][4] }
+    let r = radius.to_f32()/100.0
+    let radius2 = r*r
+    let steps:u64 = if order == 0 { 3 } else if order == 3 || order == 4 { SUPPORT[order-2][7].to_u64() } else { 1 }
+    let a = x.to_f32()
+    let b = z.to_f32()
+    let tx:[f32;9] = [a;9]
+    let tz:[f32;9] = [b;9]
+    let reach:f32 = 0.0
+    for j in 0..steps {
+        if order == 0 {
+            let f = walking_shell(j,std.f32.sqrt(d2(a,b)))
+            tx[j] *= f
+            tz[j] *= f
+        } else if steps > 1 {
+            tx[j] += offset(order-2,j,0).to_f32()/100.0
+            tz[j] += offset(order-2,j,1).to_f32()/100.0
+        }
+        reach = std.f32.max(reach,d2(tx[j]-a,tz[j]-b))
+    }
+    let extent = std.f32.sqrt(reach)+r+0.001
+    let packed:i32 = 0
+    for i in 0..g.s[16].to_u64() {
+        let e = g.enemies[i]
+        if d2(e.x-a,e.z-b)>extent*extent { continue }
+        if g.s[FOG] != 0 && g.vision[pos(e.x,e.z)] != 2 { continue }
+        for j in 0..steps {
+            if d2(e.x-tx[j],e.z-tz[j]) <= radius2 {
+                packed += if e.awake == 0 { 32769 } else { 1 }
+                break
+            }
+        }
+    }
+    packed
+}

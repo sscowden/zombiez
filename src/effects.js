@@ -190,6 +190,22 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     c.lineTo(tx, ty)
     c.stroke()
   }
+  function orderMarker(x, y, number, shade) {
+    c.save()
+    c.beginPath()
+    c.arc(x, y, 8.5, 0, 2 * Math.PI)
+    c.fillStyle = '#171b1ddf'
+    c.fill()
+    c.lineWidth = 1.25
+    c.strokeStyle = shade
+    c.stroke()
+    c.font = '700 13px "Barlow Condensed"'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillStyle = shade
+    c.fillText(String(number), x, y + 0.5)
+    c.restore()
+  }
   function salvo(x, z, elapsed) {
     const preview = elapsed === undefined
     const distance = Math.max(0.001, Math.hypot(x, z))
@@ -205,6 +221,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       c.setLineDash([6, 5])
       ellipse(c, dx, dy, r, preview ? '#ffd583dc' : '#ffb65988', true)
       c.restore()
+      if (preview && (i === 0 || distance >= i * step) && scale >= 22) orderMarker(dx, dy, i + 1, '#ffcd7d')
       if (p <= 0) continue
       ellipse(c, dx, dy, r * (1 - p), '#ffb545bf', true)
       const arc = Math.min(5.4, 2.15 + distance * 0.22) * scale
@@ -348,6 +365,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       c.setLineDash([6, 4])
       ellipse(c, a, b, r, shade + (preview ? 'd7' : '87'), true)
       c.setLineDash([])
+      if (preview && (id === 1 || id === 2) && scale >= 19) orderMarker(a, b, i + 1, shade)
       if (preview || left > 12) continue
       ellipse(c, a, b, (r * left) / 12, shade + 'a5', true)
       const f = left / 12

@@ -417,6 +417,8 @@ export const errors = [
   'Choose the edge of a clearing',
   'No route for these troops · Clear a path first',
   'Too little space for the formation',
+  'Out of sight · Send a scout or build a watchtower',
+  'Uncharted target · Scout this area first',
 ]
 export function reason(g, code, k) {
   const spec = g.spec[k]
@@ -440,5 +442,5 @@ export const climates = [
 export const campaigns = [
   'Seven nights with ammunition drops at dawn. A shorter first stand.',
   'Ten nights. Build a supply chain and face a final assault from every side.',
-  'No rescue. Hold against repeated sieges and set a personal record.',
+  'No final wave. Hold against repeated sieges for as long as you can.',
 ]

@@ -84,6 +84,7 @@ priv fn refresh(mut g: Game) {
         for j in 0..3 { if g.queue[i*4+j] > 0 { g.s[PENDING] += 1 } }
     }
     forecast(mut g)
+    survey(mut g)
 }
 
 // Income is applied once per five simulated seconds. Refineries stop drawing

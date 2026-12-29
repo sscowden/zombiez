@@ -38,10 +38,10 @@ I reviewed the [public trailer](https://deadswell.com/media/trailer.mp4), the fi
 | Choose how to build out a colony | 31 placeable structures and defenses, an existing command post, three levels for most buildings, a workforce, electricity, manufacturing and trade |
 | Choose complementary weapons | Eight mobile roles, stationary guns, arc and flame weapons, traps, a tracking light, armor, six player-directed support tools and per-gun targeting priorities |
 | Prioritize production and research | 24 projects across three queues. Sites, power, steel, ammunition and fuel constrain the available choices |
-| Risk discovery while exploring | Dormant infected, loud impacts, quiet movement orders, repeatable patrol routes, supplies with double recovery by scouts, and timed rescue missions |
+| Risk discovery while exploring | Optional fog of war with remembered scouting, dormant infected, noise, quiet orders, patrols, supply caches and timed survivor escorts |
 | Recognize danger inside the perimeter | Fallen residences spread infection. An infirmary limits the outbreak and treats troops |
 | Prepare for a changing landscape | Four original, seeded environments with crossings, heating, visibility, extraction and salvage differences |
-| Read a chaotic night battle | Directional searchlights, captioned radio warnings, weapon-specific tracers and sound cues, previewed support patterns, blast marks and lighting |
+| Read a chaotic night battle | Directional searchlights, captioned radio warnings, weapon-specific tracers and sound cues, numbered support patterns with a live count of visible targets, blast marks and lighting |
 | Continue between sessions | Local autosave, manual save and portable JSON. Three run types and three difficulty settings |
 
 The public materials establish visible feature categories. They do not disclose the complete commercial catalog, internal combat formulas, model pipeline, source code, rendering API, hardware or game performance. This review did not inspect the private build. Lastlight has independent art, layouts, unit roles, map generation, difficulty curves and scoring. Its fixed isometric camera uses illustrated sprites. Its browser release does not include a desktop wrapper.

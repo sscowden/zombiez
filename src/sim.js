@@ -53,6 +53,8 @@ export const stat = Object.freeze({
   roused: 122,
   geography: 123,
   airborne: 124,
+  fog: 125,
+  charted: 126,
 })
 export const troop = (k) => k === 7 || (k >= 30 && k <= 36)
 export const barrier = (k) => k === 5 || (k >= 17 && k <= 20)
@@ -80,6 +82,7 @@ export const layout = {
   patrol: 3 * 256,
   rounds: 7 * 1280,
   rescue: 4,
+  vision: 3481,
 }
 
 export async function createGame(bytes, seed = 42, options = {}) {
@@ -125,6 +128,13 @@ export async function createGame(bytes, seed = 42, options = {}) {
       flight: read(7),
     }
   }
+  game.fireRadius = call(78) / 100
+  game.aim = (index, x, z) => {
+    const packed = call(66 + index, x, z)
+    if (packed < 0) return { error: -packed }
+    return { total: packed & 32767, asleep: packed >>> 15 }
+  }
+  game.sight = (kind, level = 1) => call(65, kind, level) / 100
   game.contact = call(64, 0)
   game.extract = call(64, 1)
   game.flights = { 5: game.weapon(23).flight, 11: game.weapon(33).flight }
@@ -139,7 +149,7 @@ export async function createGame(bytes, seed = 42, options = {}) {
     const pattern = Array.from({ length: count }, (_, j) => [call(56, id, j) / 100, call(57, id, j) / 100])
     return { reload, tech, fuel, ammo, radius: radius / 100, delay, interval, pattern, slot: 64 + id * 3 }
   })
-  game.reset = (seed, { region = 0, difficulty = 1, mode = 0 } = {}) => {
+  game.reset = (seed, { region = 0, difficulty = 1, mode = 0, fog = false } = {}) => {
     for (const [n, limit] of [
       [region, 4],
       [difficulty, 3],
@@ -150,7 +160,7 @@ export async function createGame(bytes, seed = 42, options = {}) {
     }
     game.seed = seed
     game.raw.fill(0)
-    call(0, seed, mode * 100 + region * 10 + difficulty)
+    call(0, seed, (fog ? 1000 : 0) + mode * 100 + region * 10 + difficulty)
     game.s[stat.geography] = 1
     layGround(game, seed, region)
     const rand = random(seed + 7091),

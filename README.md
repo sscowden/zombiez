@@ -16,7 +16,9 @@ Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops,
 4. Select a gun and choose **Nearest**, **Toughest**, **Crowds**, **Runners**, **Awake only** or **Hold fire**. Crowds aims at the densest tile in range. Awake only skips sleepers. Splash damage and noise can still alert them.
 5. Take a scout to gold diamonds for supplies. Scouts double the haul. Use Hold fire to skirt sleeping infected. Noise from industry, clearing and gunfire builds up on the terrain and fades in quiet areas. Red tiles on the noise overlay wake sleepers. A breached residence can turn people into infected inside the perimeter.
 6. On even days before the finale, check for a green distress call. Press **F** to locate it. Send a squad and hold for four uninterrupted seconds, then use **Guide home** before dusk. If the escort dies, another unit can recover the pair. Each rescue adds two residents who can work and two gold per cycle. Calling the horde ends the rescue window.
-7. Aim artillery ahead of moving groups. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Automated siege mortars and rockets lead targets, then hit their predicted landing sites after 0.5 and 0.3 seconds. Advanced strikes require research and stock. The last night comes from all directions.
+7. Aim artillery ahead of moving groups. The circles show impact order. Counts show the infected currently visible in the combined area, counting overlaps once. A sleeper tally warns when a blast could start a fight. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Automated siege mortars and rockets lead targets, then hit their predicted landing sites after 0.5 and 0.3 seconds. Advanced strikes require research and stock. The last night comes from all directions.
+
+**Fog of war** is an optional rule in New colony. Observers reveal nearby infected. Explored land and known caches stay charted after they leave. Build and clear within sight, and aim support anywhere charted. A dashed green ring shows sight and gold shows weapon reach. On the radar, select the percentage to recruit a scout and review exploration. Scouts see eleven tiles by day and nine at night. Powered relays and floodlights expand sight.
 
 Blackpine channels movement over a creek crossing. In Frostline the ice is passable, and heating draws power at dusk. In Cinder Basin sunlight and fuel are plentiful, timber is scarce and dust limits gun range. Old Quarter has more than twice as many salvage sites. Inspect the field report under the day clock to see current conditions and priorities.
 
@@ -55,7 +57,7 @@ Automatic graphics mode lowers render resolution on slower devices during large 
 
 ## Move a colony to another computer
 
-Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, active escorts, targeting priorities, research queues and projectiles in flight. The local slot autosaves at dawn and when a running game goes into the background. Each origin or file path may get separate storage. Starting a new colony replaces that local slot. Export first to keep a backup.
+Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, active escorts, targeting priorities, research queues and projectiles in flight. A fog-enabled game also preserves your charted territory. The local slot autosaves at dawn and when a running game goes into the background. Each origin or file path may get separate storage. Starting a new colony replaces that local slot. Export first to keep a backup.
 
 ## Development
 
@@ -73,7 +75,7 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
 | `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |
 
-For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
+For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. To run a scripted campaign under fog of war use `npm run trial -- '{"fog":true}'`. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
 
 ## Project map
 
