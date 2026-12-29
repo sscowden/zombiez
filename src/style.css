@@ -1840,7 +1840,7 @@ section.options {
   cursor: pointer;
 }
 #context #priority:focus-visible,
-#context [data-patrol][aria-pressed='true'] {
+#context :is([data-patrol], [data-advance])[aria-pressed='true'] {
   outline: 1px solid var(--gold);
   color: var(--gold);
 }

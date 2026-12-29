@@ -156,8 +156,9 @@ function validate(g, data) {
   }
   positions(data.patrol, 3, [0, 1])
   for (let i = 0; i < s[18]; i++) {
-    const on = data.patrol[i * 3 + 2]
-    requireValue(on === 0 || (on === 1 && roster[i * 5 + 3] > 0))
+    const mode = data.patrol[i * 3 + 2]
+    requireValue(mode >= 0 && mode <= 3 && (!mode || roster[i * 5 + 3] > 0))
+    if (mode >= 2) requireValue(!roster[i * 5 + 4])
   }
   const bf = positions(b, 7, [1, 2])
   positions(data.u, 6, [0, 1, 4, 5])

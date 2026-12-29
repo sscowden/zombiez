@@ -1,14 +1,19 @@
 namespace lastlight;
 
 // Reverse Dijkstra. Pack cost and tile into a max heap, negating the cost.
-// A weak fence can be a cheaper route than a long detour to an opening.
-priv fn route(mut g: Game) {
+// A weak fence can cost the horde less than a long detour. Troops can
+// pass through gates at full speed, or climb structures at 54% speed.
+priv fn directions(mut g: Game, middle:u64, friendly:bool) {
     let queue = std.BinaryHeap.new<i32>()
     let costs: [i32; 3481] = [999999; 3481]
-    let middle = tile(0,0)
     costs[middle] = 0
     queue.push(middle.to_i32())
-    for j in 0..3481 { g.flow[j] = middle.to_i32() }
+    if friendly {
+        for j in 0..3481 { g.walk[j] = -1 }
+        g.walk[middle] = middle.to_i32()
+    } else {
+        for j in 0..3481 { g.flow[j] = middle.to_i32() }
+    }
     while !queue.is_empty() {
         let .Some(key) = queue.pop() else { break }
         let i = (key & 4095).to_u64()
@@ -26,17 +31,24 @@ priv fn route(mut g: Game) {
             if !ground(g,j) || costs[j] <= d+10 { continue }
             if a*b != 0 && (!ground(g,tile(nx,z)) || !ground(g,tile(x,nz))) { continue }
             let owner = g.owner[j]
-            let fee: i32 = if owner > 0 && !trap(g.buildings[owner.to_u64()].kind) {
+            let step:i32 = if a*b == 0 { 10 } else { 14 }
+            let fee: i32 = if friendly {
+                if climbing(g,owner) { (step*46+27)/54 } else { 0 }
+            } else if owner > 0 && !trap(g.buildings[owner.to_u64()].kind) {
                 24 + g.buildings[owner.to_u64()].level*6
             } else { 0 }
-            let nd = d + fee + (if a*b == 0 { 10 } else { 14 })
+            let nd = d + fee + step
             if nd < costs[j] {
                 costs[j] = nd
-                g.flow[j] = i.to_i32()
+                if friendly { g.walk[j] = i.to_i32() } else { g.flow[j] = i.to_i32() }
                 queue.push(j.to_i32()-nd*4096)
             }
         }
     }
+}
+
+priv fn route(mut g:Game) {
+    directions(mut g,tile(0,0),false)
     g.s[20] = 0
 }
 
@@ -169,7 +181,7 @@ priv fn tick(mut g: Game) {
     let cells: [i32;3481] = [-1;3481]
     let ally_next: [i32;256] = [-1;256]
     for i in 0..g.s[18].to_u64() {
-        move_member(mut g,i)
+        if !engaged(mut g,i,head,links,crowd) { move_member(mut g,i) }
         recover(mut g,i)
         let u = g.guards[i]
         let m = g.roster[i]

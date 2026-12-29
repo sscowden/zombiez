@@ -118,3 +118,63 @@ test('old saves use baseline orders and invalid control states cannot change a c
     assert.equal(serialize(g), before)
   }
 })
+
+test('Advance opens fire, holds through reloads, and resumes to the original destination after saving', async () => {
+  const g = await base()
+  // One ranger outside tower range. A sleeping infected needs two shots.
+  g.s[18] = 1
+  g.uf[0] = g.uf[4] = 12
+  g.uf[1] = g.uf[5] = -2
+  assert.equal(g.call(79, 23, -2), 10)
+  g.call(40, 0)
+  g.call(44, 1)
+  assert.equal(g.call(14, 1750, -200), 0)
+  g.e[2] = 2
+  assert.equal(g.call(79, 23, -2), 0)
+  assert.equal(g.roster[4], 0)
+  for (let t = 0; t < 45 && g.patrol[2] !== 3; t++) g.call(15, 1)
+  assert.equal(g.patrol[2], 3)
+  const x = g.uf[0]
+  assert.ok(x > 13 && x < 14)
+  assert.equal(g.e[2], 1)
+  const copy = await base()
+  restore(copy, serialize(g))
+  for (const game of [g, copy]) {
+    game.call(15, 5)
+    assert.equal(game.uf[0], x)
+    assert.equal(game.patrol[2], 3)
+    game.call(15, 155)
+    assert.equal(game.s[16], 0)
+    assert.ok(Math.abs(game.uf[0] - 23) < 0.06)
+    assert.equal(game.patrol[2], 0)
+    assert.equal(game.roster[3], 0)
+  }
+})
+test('Hold fire converts an advance into a quiet move. Stop cancels the route', async () => {
+  const g = await base()
+  g.call(40, 1)
+  g.call(79, 11, 0)
+  assert.equal(g.patrol[5], 2)
+  assert.equal(g.call(79, 30, 1), 1)
+  assert.equal(g.patrol[5], 2)
+  const goal = g.roster[8]
+  g.call(44, 1)
+  assert.equal(g.patrol[5], 0)
+  assert.equal(g.roster[8], goal)
+  assert.equal(g.roster[9], 1)
+  g.call(79, 11, 0)
+  g.call(43)
+  assert.equal(g.roster[8], 0)
+  assert.equal(g.patrol[5], 0)
+  for (const [mode, quiet] of [
+    [2, 1],
+    [4, 0],
+    [3, 1],
+  ]) {
+    const state = JSON.parse(serialize(g))
+    state.patrol[5] = mode
+    state.roster[9] = quiet
+    state.roster[8] = goal
+    assert.throws(() => restore(g, JSON.stringify(state)))
+  }
+})

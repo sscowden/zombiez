@@ -1,38 +1,26 @@
 namespace lastlight;
 
+// Route mode shares the persisted patrol record so existing saves retain
+// their exact endpoints. Advance and engage use the guard's normal goal.
+priv const ADVANCE:i32 = 2
+priv const ENGAGE:i32 = 3
 priv const IDLE:Patrol = Patrol { x:0.0,z:0.0,active:0 }
 
 // Stored orders belong to individual people, not to the current selection.
-// The per-order breadth-first search is copied into short, private paths.
+// The shared field of directions is copied into short, private paths.
 // Paths are transient and rebuilt from the saved destination on load.
 priv fn ground(g: Game, p: u64) -> bool {
     g.terrain[p] == 0 || g.terrain[p] == 4
 }
 
+priv fn climbing(g:Game, owner:i32) -> bool {
+    if owner < 0 { return false }
+    let k = g.buildings[owner.to_u64()].kind
+    k != 17 && !trap(k)
+}
+
 priv fn squad_route(mut g: Game, destination: u64) {
-    let queue: [i32; 3481] = [0; 3481]
-    for i in 0..3481 { g.walk[i] = -1 }
-    g.walk[destination] = destination.to_i32()
-    queue[0] = destination.to_i32()
-    let read: u64 = 0
-    let end: u64 = 1
-    while read < end {
-        let index = queue[read]
-        read += 1
-        let x = index%59
-        let z = index/59
-        for j in 0..9 {
-            let a = x + (j%3).to_i32()-1
-            let b = z + (j/3).to_i32()-1
-            if a < 0 || b < 0 || a >= 59 || b >= 59 { continue }
-            let p = (b*59+a).to_u64()
-            if g.walk[p] >= 0 || !ground(g,p) { continue }
-            if !ground(g,(b*59+x).to_u64()) || !ground(g,(z*59+a).to_u64()) { continue }
-            g.walk[p] = index
-            queue[end] = p.to_i32()
-            end += 1
-        }
-    }
+    directions(mut g,destination,true)
 }
 
 priv fn plan_path(mut g: Game, i: u64) {
@@ -75,7 +63,7 @@ priv fn rally(mut g: Game, x: i32, z: i32) -> i32 {
     }
     // Reserve four positions per tile, expanding out from the objective.
     // Every chosen cell is reachable. Members on the same tile share one
-    // breadth-first search and get a separate final position.
+    // field of directions and get a separate final position.
     let positions: [i32;64] = [0;64]
     let need = ((count+3)/4).to_u64()
     let found: u64 = 0
@@ -133,6 +121,35 @@ priv fn patrol_order(mut g: Game, x: i32, z: i32) -> i32 {
     0
 }
 
+priv fn advance_order(mut g:Game, x:i32, z:i32) -> i32 {
+    if g.s[CHOSEN] <= 0 { return 10 }
+    let result = rally(mut g,x,z)
+    if result != 0 { return result }
+    for i in 0..g.s[18].to_u64() {
+        if g.roster[i].selected == 1 {
+            g.patrol[i].active = ADVANCE
+            g.roster[i].quiet = 0
+        }
+    }
+    0
+}
+
+// Moving and patrolling guards fire on the move. A guard ordered to advance
+// holds its firing position even between volleys, then resumes its own path.
+// The scan stops at the first live target in the current effective range.
+priv fn engaged(mut g:Game, i:u64, head:[i32], links:[i32], crowd:[i32]) -> bool {
+    if g.patrol[i].active < ADVANCE { return false }
+    let u = g.guards[i]
+    let k = g.roster[i].kind
+    let r = gun_range(g,k,1).to_f32()/100.0
+    if gun_offline(g,gun_for(k)) == 0 && pick_target(g,head,links,u.x,u.z,r,6,crowd) >= 0 {
+        g.patrol[i].active = ENGAGE
+        return true
+    }
+    g.patrol[i].active = ADVANCE
+    false
+}
+
 priv fn command_squad(mut g: Game, cmd: i32, id: i32, modifier: i32) -> i32 {
     if cmd == 40 && (id >= g.s[18] || id < -2) { return 10 }
     if (cmd == 41 || cmd == 42) && (id < 1 || id > 4) { return 10 }
@@ -156,8 +173,10 @@ priv fn command_squad(mut g: Game, cmd: i32, id: i32, modifier: i32) -> i32 {
             g.patrol[i] = IDLE
             g.guards[i].tx = g.guards[i].x
             g.guards[i].tz = g.guards[i].z
-        } else if cmd == 44 && u.selected == 1 { u.quiet = if id == 1 { 1 } else { 0 } }
-        else if cmd == 45 { u.selected = if u.kind == id { 1 } else { 0 } }
+        } else if cmd == 44 && u.selected == 1 {
+            u.quiet = if id == 1 { 1 } else { 0 }
+            if u.quiet == 1 && g.patrol[i].active >= ADVANCE { g.patrol[i] = IDLE }
+        } else if cmd == 45 { u.selected = if u.kind == id { 1 } else { 0 } }
         g.roster[i] = u
     }
     0
@@ -193,16 +212,12 @@ priv fn move_member(mut g: Game, i: u64) {
                 g.guards[i].tz = reverse.z
                 g.roster[i].goal = pos(reverse.x,reverse.z).to_i32()+1
                 plan_path(mut g,i)
-            } else { g.roster[i].goal = 0 }
+            } else { g.roster[i].goal = 0; g.patrol[i] = IDLE }
         }
         return
     }
     let speed: f32 = if m.kind == 34 { 0.135 } else if m.kind == 31 || m.kind == 33 { 0.072 } else { 0.09 }
-    let owner = g.owner[p]
-    if owner >= 0 {
-        let k = g.buildings[owner.to_u64()].kind
-        if k != 17 && !trap(k) { speed *= 0.54 }
-    }
+    if climbing(g,g.owner[p]) { speed *= 0.54 }
     let f = std.f32.min(1.0,speed/d)
     let a = u.x+(tx-u.x)*f
     let b = u.z+(tz-u.z)*f

@@ -515,7 +515,8 @@ export async function makeWorld(canvas, g) {
       const step = g.paths[path + g.paths[path]] - 1
       const tx = step >= 0 && step + 1 !== goal ? (step % 59) - 29 : uf[j + 4]
       const tz = step >= 0 && step + 1 !== goal ? Math.floor(step / 59) - 29 : uf[j + 5]
-      const walking = goal && Math.hypot(tx - x, tz - z) > 0.045
+      const duty = g.patrol[i * 3 + 2]
+      const walking = duty !== 3 && goal && Math.hypot(tx - x, tz - z) > 0.045
       const fire = combat.aim.get(tile(x, z))
       const elapsed = fire ? tick - fire.time : 100
       const dx = fire ? fire.tx - x : walking ? tx - x : x
@@ -540,7 +541,7 @@ export async function makeWorld(canvas, g) {
         (chosen ? 1.67 : 1.39) + (1 - daylight) * 0.32 + recoil * 0.13,
       )
       if ((chosen || marked) && goal) {
-        if (g.patrol[i * 3 + 2]) {
+        if (duty === 1) {
           const [ax, ay] = project(g.patrolf[i * 3], g.patrolf[i * 3 + 1])
           ellipse(c, ax, ay, Math.max(5, scale * 0.21), '#ffd080', true)
           c.fillStyle = '#ffd080'
@@ -548,10 +549,10 @@ export async function makeWorld(canvas, g) {
         }
         // Preview actual waypoints so a route across a bridge is clear.
         c.save()
-        c.strokeStyle = chosen ? '#97f7e4b0' : '#97f7e46e'
+        c.strokeStyle = duty >= 2 ? '#ffb666cb' : chosen ? '#97f7e4b0' : '#97f7e46e'
         c.lineWidth = 1.45
         c.setLineDash([4, 6])
-        c.lineDashOffset = -tick * 1.4
+        c.lineDashOffset = duty === 3 ? 0 : -tick * 1.4
         c.beginPath()
         c.moveTo(a, y)
         for (let n = g.paths[path]; n < 127; n++) {
@@ -562,7 +563,13 @@ export async function makeWorld(canvas, g) {
         c.lineTo(...project(uf[j + 4], uf[j + 5]))
         c.stroke()
         c.restore()
-        ellipse(c, ...project(uf[j + 4], uf[j + 5]), Math.max(3, scale * 0.13), '#abf6e5b0', true)
+        ellipse(
+          c,
+          ...project(uf[j + 4], uf[j + 5]),
+          Math.max(3, scale * 0.13),
+          duty >= 2 ? '#ffb666ef' : '#abf6e5b0',
+          true,
+        )
       }
       if (a < -scale || a > width + scale || y < -scale || y > height + scale * 2) continue
       const radius = (kind === 36 ? 0.69 : 0.315) * scale
@@ -590,7 +597,7 @@ export async function makeWorld(canvas, g) {
       c.lineWidth = 2.5
       c.strokeStyle = '#091b22da'
       c.stroke()
-      c.fillStyle = mute ? '#ffbd64' : chosen ? '#dcfff5' : '#75e5d9'
+      c.fillStyle = duty === 3 ? '#ff774e' : mute ? '#ffbd64' : chosen ? '#dcfff5' : '#75e5d9'
       c.fill()
       if (chosen && team) {
         c.font = 'bold 12px Barlow'

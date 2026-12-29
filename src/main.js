@@ -415,14 +415,29 @@ function refreshContext() {
         kind = g.roster[i * 5]
       }
     const details = kind >= 0 ? `<button data-open="catalog" title="Catalog [K]">${names[kind]}</button>` : ''
-    let patrolling = 0
-    for (let i = 0; i < g.s[18]; i++) if (g.roster[i * 5 + 2]) patrolling += g.patrol[i * 3 + 2]
-    const status = routePending
-      ? 'Choose patrol endpoint'
-      : patrolling
-        ? patrolling + ' on patrol'
-        : 'Click ground to move'
-    html = `<div class="condition"><strong>${g.s[R.chosen]} selected</strong><span>${status}</span></div>${details}<button data-patrol aria-pressed="${routePending}" title="Set a patrol route [P]">${routePending ? 'Cancel' : 'Patrol'}</button><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
+    let patrolling = 0,
+      advancing = 0,
+      engaging = 0
+    for (let i = 0; i < g.s[18]; i++)
+      if (g.roster[i * 5 + 2]) {
+        const mode = g.patrol[i * 3 + 2]
+        if (mode === 1) patrolling++
+        else if (mode === 2) advancing++
+        else if (mode === 3) engaging++
+      }
+    const status =
+      routePending === 79
+        ? 'Advance and fire · Pick a destination'
+        : routePending
+          ? 'Choose patrol endpoint'
+          : engaging
+            ? engaging + ' engaging'
+            : advancing
+              ? advancing + ' advancing'
+              : patrolling
+                ? patrolling + ' on patrol'
+                : 'Click ground to move'
+    html = `<div class="condition"><strong>${g.s[R.chosen]} selected</strong><span>${status}</span></div>${details}<button data-advance aria-pressed="${routePending === 79}" title="Attack move [Shift + A] · Opens fire and stops in range">${routePending === 79 ? 'Cancel' : 'Advance'}</button><button data-patrol aria-pressed="${routePending === 63}" title="Set a patrol route [P]">${routePending === 63 ? 'Cancel' : 'Patrol'}</button><button data-order="43">Stop</button><button data-order="44" data-quiet="${quiet ? 0 : 1}">${quiet ? 'Fire at will' : 'Hold fire'}</button>`
   }
   context.hidden = !html
   if (html) html += '<button data-close aria-label="Deselect">✕</button>'
@@ -515,7 +530,7 @@ function selectAt(px, py, shift = false, right = false) {
     g.call(40, unit, +shift)
     choose(0, -1, true)
   } else if (squad) {
-    if (action(routePending ? 63 : 17, x, z)) {
+    if (action(routePending || 17, x, z)) {
       world.mark(x, z)
       if (routePending) {
         routePending = false
@@ -711,8 +726,9 @@ context.onclick = (e) => {
   if (!btn) return
   tip.hidden = true
   if (btn.hasAttribute('data-close')) choose()
-  else if (btn.hasAttribute('data-patrol')) {
-    routePending = !routePending
+  else if (btn.matches('[data-patrol], [data-advance]')) {
+    const command = btn.hasAttribute('data-patrol') ? 63 : 79
+    routePending = routePending === command ? false : command
     refreshContext()
   } else if (btn.dataset.order) {
     if (btn.dataset.order === '43') routePending = false
@@ -1040,6 +1056,10 @@ window.onkeydown = (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (k === ' ' || k === 'f3') e.preventDefault()
   if (e.repeat) return
+  if (k === 'a' && e.shiftKey && squad) {
+    e.preventDefault()
+    return context.querySelector('[data-advance]')?.click()
+  }
   keys.add(k)
   if (k === 'escape') {
     if (routePending) {

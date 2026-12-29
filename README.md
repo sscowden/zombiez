@@ -51,6 +51,7 @@ Scenario autosaving is off. **Esc → Back to campaign** restores the colony you
 | Click a structure | Upgrade, repair, salvage or open the associated panel |
 | Click a unit, Shift-drag, R | Select a soldier, a group or all troops |
 | Click the ground with troops selected | Move in formation. Right-click to move and keep the group selected |
+| Shift + A, then click | Advance. Troops switch to fire at will and stop in range until the area is clear. Hold fire switches them back to a quiet move. |
 | P, then click the ground | Patrol between current positions and a second point. Stop or issue a move order to end the patrol |
 | Ctrl + 1–4, Alt + 1–4 | Assign and recall squads |
 | F | Locate an active distress signal or escort |
@@ -71,7 +72,7 @@ Automatic graphics mode lowers render resolution on slower devices during large 
 
 ## Move a colony to another computer
 
-Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, active escorts, targeting priorities, research queues and projectiles in flight. A fog-enabled game also preserves your charted territory. The local quicksave updates at dawn and when a running game goes into the background. Starting a new colony replaces the quicksave.
+Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, advance orders, active escorts, targeting priorities, research queues and projectiles in flight. A fog-enabled game also preserves your charted territory. The local quicksave updates at dawn and when a running game goes into the background. Starting a new colony replaces the quicksave.
 
 Choose **Esc → Saved colonies** to keep three separate manual saves. The **Latest dawn** checkpoint records the start of the newest day after a campaign night. You can reload it from the results screen after a defeat. Each save has a separate Export button. Stored colonies can be local to an origin or file path, and clearing browser data may remove them. If local storage is disabled, export a JSON file before leaving.
 

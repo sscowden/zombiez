@@ -44,3 +44,29 @@ test('a disconnected movement order leaves all previous paths intact', async () 
   assert.deepEqual(g.paths, recorded)
   assert.deepEqual(g.u, folks)
 })
+
+test('squads take a straight line on open land and prefer a gate one tile off course', async () => {
+  const g = await createGame(bytes)
+  g.terrain.fill(0)
+  g.s[16] = 0
+  g.s[18] = 1
+  g.uf[0] = 12
+  g.uf[1] = -2
+  g.call(40, 0)
+  const path = () => Array.from(g.paths.slice(1, 12), (cell) => cell - 1)
+  assert.equal(g.call(17, 23, -2), 0)
+  assert.deepEqual(
+    path(),
+    Array.from({ length: 11 }, (_, i) => tile(13 + i, -2)),
+  )
+  // Place a 5-tile wall on otherwise empty land. Tile -1 is the gate.
+  const first = g.s[17]
+  for (let i = 0; i < 5; i++) {
+    g.owner[tile(17, i - 4)] = first + i
+    g.b[(first + i) * 7] = i === 3 ? 17 : 5
+  }
+  g.s[17] += 5
+  assert.equal(g.call(17, 23, -2), 0)
+  assert.ok(path().includes(tile(17, -1)))
+  assert.ok(!path().includes(tile(17, -2)))
+})

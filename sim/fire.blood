@@ -101,6 +101,7 @@ priv fn pick_target(g: Game, head: [i32], links: [i32], x:f32, z:f32, radius:f32
                 let e = g.enemies[j.to_u64()]
                 let d = d2(x-e.x,z-e.z)
                 if e.hp > 0 && d < radius*radius && (mode != 4 || e.awake == 1) {
+                    if mode == 6 { return j } // Advance needs presence, not target ranking.
                     let rank = if mode == 1 { e.hp }
                         else if mode == 2 { crowd[row*59+col] }
                         else if mode == 3 && e.phase/1000 == 2 { 1i32 } else { 0i32 }

@@ -249,6 +249,7 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     else if command >= 66 && command <= 71 { return blast_count(g,(command-66).to_u64(),x,z) }
     else if command >= 72 && command <= 77 { return clearance(g,(command-72).to_u64(),x,z) }
     else if command == 78 { return BURST_CM }
+    else if command == 79 { return advance_order(mut g,x,z) }
     else if command >= 50 && command <= 53 { return call_in(mut g,(command-50).to_u64(),x,z) }
     else if command == 54 { return SUPPORT[x.to_u64()][z.to_u64()] }
     else if command == 55 { return available(g,x.to_u64()) }
