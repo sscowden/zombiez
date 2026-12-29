@@ -62,6 +62,8 @@ export function raster(canvas, images) {
         used >= capacity
       )
         return
+      // Shadows sit on the ground above scorch marks and below every upright object.
+      if (k === shadow) depth = -44
       const bin = Math.max(0, Math.min(head.length - 1, Math.floor((depth + 49) * 80)))
       next[used] = head[bin]
       head[bin] = used

@@ -3,7 +3,17 @@ import { activity } from './activity.js'
 import { prefs } from './preferences.js'
 import { sunlight } from './shadows.js'
 import { types as baseTypes, widths, heights as baseHeights, offsets } from './catalog.js'
-import { atlases, shadow, crops, rebuilt, stride, aspects, supplyArt, settlements } from './art.js'
+import {
+  atlases,
+  shadow,
+  crops,
+  rebuilt,
+  stride,
+  infectedStride,
+  aspects,
+  supplyArt,
+  settlements,
+} from './art.js'
 import { uv, tile, barrier, stat as R } from './sim.js'
 import { gradient, paintTerrain } from './terrain.js'
 import { battlefield } from './effects.js'
@@ -608,23 +618,27 @@ export async function makeWorld(canvas, g) {
                   : 0.64 + (phase % 7) * 0.018)
       const dx = ef[j + 4],
         dz = ef[j + 5]
-      const moving = active && !variant && dx * dx + dz * dz > 0.00004
+      const moving = active && dx * dx + dz * dz > 0.00004
+      const gait = moving ? infectedStride(variant, dx, dz, tick, phase) : 0
       const face = moving
-        ? stride(99, dx, dz, tick * (0.284 + (phase % 3) * 0.014) + phase)
+        ? Math.abs(gait)
         : variant
           ? 63 + (variant - 1) * 3 + (dep > 0 ? 1 : Math.abs(x - z) < 2 ? 2 : 0)
           : (dep < 0 ? 18 : 21) + (Math.abs(x - z) < 2 ? 2 : x > z ? 0 : 1)
       if (s[16] < 6000) gpu.draw(shadow, a + size * 0.1, y, size * 0.9, size * 0.39, dep - 0.1)
-      const side = moving ? (face < 102 && dx < dz ? -1 : 1) : variant && x > z ? -1 : 1
-      const bob = (moving ? 0.018 : active ? 0.041 : 0.012) * Math.sin(tick * (active ? 0.45 : 0.1) + phase)
+      const side = (moving ? gait < 0 : variant && x > z) ? -1 : 1
+      // The front ranks lean in on the same 16-tick beat as their hit in Blood.
+      const attack = !moving && active ? Math.max(0, 1 - Math.abs(((tick + phase + 8) % 16) - 8) / 3) : 0
+      const bob = (moving ? 0.017 : active ? 0.027 : 0.012) * Math.sin(tick * (active ? 0.45 : 0.1) + phase)
+      const advance = attack * size * (variant === 1 ? 0.16 : 0.12)
       gpu.draw(
         face,
-        a,
-        y - size * ((moving ? 0.485 : 0.43) + bob),
+        a + (x < z ? advance : -advance),
+        y - size * ((moving ? 0.478 : 0.43) + bob) + (dep < 0 ? 0.45 : -0.45) * advance,
         size * (moving ? aspects[face] : variant ? 0.96 : 0.81) * side,
         size,
         dep + 0.03,
-        1.07 + (phase % 13) * 0.033 + (combat.light[tile(x, z)] || 0),
+        1.01 + (phase % 13) * 0.036 + (variant ? 0.12 : 0) + (combat.light[tile(x, z)] || 0),
       )
       if (s[16] < 1700 && dep < 0 && !variant && !moving) {
         c.fillStyle = '#ff4d30cf'

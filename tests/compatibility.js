@@ -41,6 +41,13 @@ for (const webgl of process.env.GL_ONLY ? [true] : [false, true]) {
     await key('F3')
     await page.waitForFunction(() => document.querySelector('#performance')?.textContent.includes('WASM'))
     assert.match(await get('#performance'), webgl ? /WebGL 2/ : /Canvas 2D/)
+    const glOK = async () =>
+      assert.equal(
+        await page.evaluate(() => document.querySelector('#game').getContext('webgl2').getError()),
+        0,
+        'WebGL texture uploads and draws must be valid',
+      )
+    if (webgl) await glOK()
     if (!webgl) {
       await shot('fallback')
       assert.ok(
@@ -114,6 +121,7 @@ for (const webgl of process.env.GL_ONLY ? [true] : [false, true]) {
         const pause = await get('#timer')
         await page.waitForTimeout(310)
         assert.equal(await get('#timer'), pause)
+        await glOK()
         await shot('restored')
         await click('#start')
         await page.waitForFunction((t) => document.querySelector('#timer').textContent !== t, pause)

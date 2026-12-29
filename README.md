@@ -22,7 +22,7 @@ Blackpine channels movement over a creek crossing. In Frostline the ice is passa
 
 An intact perimeter keeps arriving waves and new sleepers outside. Enclose the expected approach and attackers will find the map edge on the announced side. Infection from a fallen home can still start an outbreak inside.
 
-Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night.
+Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night. Each of the four infected types has a different gait. Watch for runners in orange, armored brutes and green-backed acid carriers in the advancing crowd.
 
 The seed changes the shape of the forest, ruins, water and rock formations. During daylight, hire up to two work parties to remove trees and rubble. Each party reserves three workers and costs 35 gold. The crews recover timber and stone from a 3×3 patch in eight game seconds. Select a crew under the day clock to recall it and recover the payment.
 
@@ -79,6 +79,6 @@ For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS`
 
 - `sim/` holds the Blood game state, economy, project queues, combat, routing, squad commands and support abilities.
 - `src/sim.js` provides the shared typed-array views, seeded terrain and starting placements. Its layout and the Blood Game struct must agree. A command or batch of simulation ticks uses one WASM call.
-- `src/renderer.js` batches indexed WebGL 2 sprites. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/activity.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
+- `src/renderer.js` batches indexed WebGL 2 sprites. The renderer groups four small sprite sheets per texture layer and averages premultiplied edges at a distance. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/activity.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
 - `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files.
 - [Research and scope](RESEARCH.md) and [art prompts](ART.md) document the references and original assets.

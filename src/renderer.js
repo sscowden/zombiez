@@ -1,5 +1,5 @@
 import { raster } from './raster.js'
-import { crops, shadow } from './art.js'
+import { textureLayout, shadow } from './art.js'
 // One indexed quad per visible object. Batching the vertices into one draw also
 // avoids software WebGL drivers expanding an instanced call into thousands of draws.
 export function renderer(canvas, images) {
@@ -21,6 +21,7 @@ export function renderer(canvas, images) {
  uniform vec2 screen;
  uniform vec2 view;
  uniform highp sampler2D glow;
+ uniform float layer[${images.length + 1}];
  uniform vec4 crop[${shadow}];
  out vec3 coord;
  out float tint;
@@ -31,8 +32,10 @@ export function renderer(canvas, images) {
    vec2 p=rect.xy+(uv-0.5)*abs(rect.zw);
    if(rect.z<0.)uv.x=1.-uv.x;
    vec4 bounds=crop[min(int(data.x),${shadow - 1})];
-   coord=vec3(data.x>=${shadow}.0 ? uv : bounds.xy+uv*bounds.zw,floor(data.x/9.));
-   gl_Position=vec4((p/screen*2.-1.)*vec2(1.,-1.),-data.y*.012,1.);
+   coord=vec3(data.x>=${shadow}.0 ? uv : bounds.xy+uv*bounds.zw,layer[int(data.x)/9]);
+   // An invisible corner of a contact shadow must never cut through an actor.
+   float depth=data.x>=${shadow}.0 ? .528 : -data.y*.012;
+   gl_Position=vec4((p/screen*2.-1.)*vec2(1.,-1.),depth,1.);
    // Sample the terrain at the base of this edge of the sprite. Large
    // buildings catch more light on the side facing the detonation.
    float east = (p.x-screen.x*.5)*view.x+view.y;
@@ -61,6 +64,7 @@ export function renderer(canvas, images) {
    }
    vec4 c=texture(sheets,coord);
    if(c.a<.18)discard;
+   c.rgb/=c.a;
    float lit=smoothstep(.56,.93,c.r)*smoothstep(.06,.27,c.r-c.b);
    vec3 light=mix(vec3(.46,.57,.74),sunlight,day);
    vec3 col=c.rgb*mix(light,vec3(1.28,1.13,.96),lit);
@@ -71,18 +75,57 @@ export function renderer(canvas, images) {
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  gl.uniform4fv(
-    gl.getUniformLocation(program, 'crop[0]'),
-    new Float32Array(crops.flat().map((x) => x / 1254)),
-  )
+  const { pages, layers, bounds } = textureLayout()
+  gl.uniform4fv(gl.getUniformLocation(program, 'crop[0]'), bounds)
+  gl.uniform1fv(gl.getUniformLocation(program, 'layer[0]'), layers)
   const tex = gl.createTexture(),
     type = gl.TEXTURE_2D_ARRAY
   gl.bindTexture(type, tex)
   const { width, height } = images[0]
-  gl.texImage3D(type, 0, gl.RGBA, width, height, images.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
-  images.forEach((img, i) =>
-    gl.texSubImage3D(type, 0, 0, 0, i, width, height, 1, gl.RGBA, gl.UNSIGNED_BYTE, img),
+  gl.texStorage3D(
+    type,
+    1 + Math.floor(Math.log2(Math.max(width, height))),
+    gl.RGBA8,
+    width,
+    height,
+    pages.length,
   )
+  const buffer = document.createElement('canvas')
+  buffer.width = width
+  buffer.height = height
+  const ctx = buffer.getContext('2d')
+  // Average premultiplied edges in mipmaps to avoid dark outlines at a distance.
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+  pages.forEach((ids, i) => {
+    const packed = ids.length > 1
+    if (packed) {
+      ctx.clearRect(0, 0, width, height)
+      ids.forEach((id, n) =>
+        ctx.drawImage(
+          images[id],
+          ((n % 2) * width) / 2,
+          (Math.floor(n / 2) * height) / 2,
+          width / 2,
+          height / 2,
+        ),
+      )
+    }
+    gl.texSubImage3D(
+      type,
+      0,
+      0,
+      0,
+      i,
+      width,
+      height,
+      1,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      packed ? buffer : images[ids[0]],
+    )
+  })
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+  buffer.width = buffer.height = 0
   gl.generateMipmap(type)
   gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(type, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)

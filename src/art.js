@@ -17,6 +17,9 @@ export const atlases = [
   'ordnance',
   'settlements',
   'detail',
+  'brute',
+  'runner',
+  'carrier',
 ]
 export const shadow = atlases.length * 9
 // Local building shapes and coordinates of each radio beacon, relative
@@ -28,6 +31,36 @@ export const settlements = [
   { cell: 132, heights: [5.04, 2.45, 2.83], beacon: [0.052, -0.35] },
 ]
 const custom = {
+  // brute
+  144: [21, 11, 358, 379],
+  145: [461, 13, 332, 364],
+  146: [857, 18, 377, 367],
+  147: [36, 418, 360, 402],
+  148: [454, 420, 347, 397],
+  149: [863, 417, 358, 397],
+  150: [53, 836, 328, 416],
+  151: [470, 834, 332, 415],
+  152: [867, 834, 358, 415],
+  // runner
+  153: [29, 19, 372, 381],
+  154: [499, 19, 292, 380],
+  155: [837, 20, 388, 363],
+  156: [57, 417, 353, 389],
+  157: [492, 428, 270, 397],
+  158: [865, 416, 350, 405],
+  159: [44, 832, 339, 414],
+  160: [474, 835, 290, 407],
+  161: [883, 831, 321, 416],
+  // carrier
+  162: [59, 6, 279, 401],
+  163: [523, 7, 232, 394],
+  164: [897, 8, 305, 389],
+  165: [47, 424, 326, 389],
+  166: [479, 421, 308, 406],
+  167: [907, 421, 312, 397],
+  168: [69, 836, 300, 415],
+  169: [488, 835, 278, 412],
+  170: [892, 832, 317, 421],
   135: [76, 10, 334, 404],
   136: [525, 7, 209, 405],
   137: [931, 8, 228, 408],
@@ -155,7 +188,7 @@ export const towerSockets = [
   [0.827, 1.93, 0.438, 2.51],
 ]
 
-// Walkers and rangers each have a profile, front and back sequence.
+// Moving units have a profile, front and back sequence.
 const cycle = [0, 1, 2, 1]
 export function stride(first, dx, dz, beat) {
   const across = dx - dz,
@@ -167,3 +200,62 @@ export const aspects = crops.map(([, , w, h]) => w / h)
 
 export const supportArt = [117, 118, 119, 120, 121, 122]
 export const supplyArt = [0, 123, 124, 125, 51]
+
+// A signed frame selects a pose and horizontal facing in one lookup.
+// Brutes and carriers raise the same heel twice in their back sequence,
+// so mirror the third pose. The iron harness stays centered over the hips.
+const gait = [99, 144, 153, 162]
+const tempo = [0.295, 0.241, 0.52, 0.318]
+export function infectedStride(variant, dx, dz, tick, phase) {
+  const first = gait[variant]
+  const frame = stride(first, dx, dz, tick * (tempo[variant] + (phase % 5) * 0.009) + phase)
+  const pose = frame - first
+  if (pose < 3) return dx < dz ? -frame : frame
+  if ((variant === 1 && pose === 5) || (pose === 8 && variant !== 0)) return -frame
+  return frame
+}
+
+// GPU storage only. Four sheets of small actors can share a layer while the
+// town, terrain and building silhouettes keep all their original detail.
+// The DOM portraits, effects canvas and fallback use the full sources.
+const compact = new Set([
+  'infected',
+  'squad',
+  'nightbreed',
+  'embers',
+  'shamble',
+  'patrol',
+  'ordnance',
+  'detail',
+  'brute',
+  'runner',
+  'carrier',
+])
+export function textureLayout() {
+  const pages = [],
+    layers = new Float32Array(atlases.length + 1),
+    bounds = new Float32Array(shadow * 4)
+  let small = -1
+  atlases.forEach((name, i) => {
+    const grouped = compact.has(name)
+    if (grouped && (small < 0 || pages[small].length === 4)) small = pages.push([]) - 1
+    const layer = grouped ? small : pages.push([]) - 1
+    const pos = pages[layer].push(i) - 1
+    layers[i] = layer
+    const scale = grouped ? 0.5 : 1
+    const x = (pos % 2) * scale,
+      y = Math.floor(pos / 2) * scale
+    for (let j = i * 9; j < i * 9 + 9; j++) {
+      const [px, py, w, h] = crops[j]
+      const factor = scale / 1254
+      bounds.set([x + px * factor, y + py * factor, w * factor, h * factor], j * 4)
+    }
+  })
+  // A last unpaired sheet occupies a layer by itself.
+  if (small >= 0 && pages[small].length === 1) {
+    const offset = pages[small][0] * 36
+    for (let i = offset; i < offset + 36; i++) bounds[i] *= 2
+  }
+  layers[atlases.length] = atlases.length // procedural shadow
+  return { pages, layers, bounds }
+}
