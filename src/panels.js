@@ -1,3 +1,4 @@
+import { supplies } from './supplies.js'
 import { repairs } from './rebuild.js'
 import { scenarios } from './scenarios.js'
 import { surveyed } from './visibility.js'
@@ -16,6 +17,7 @@ export const labels = {
   market: 'Exchange',
   armory: 'Armory',
   intel: 'Field report',
+  supplies: 'Supplies & power',
   guide: 'Field manual',
   catalog: 'Field catalog',
   menu: 'Lastlight',
@@ -146,14 +148,14 @@ function armory(g, world) {
 
 const guide = `<div class="guide">
 <article><h3>First daylight</h3><p>Keep the command post alive. Close the gaps with walls or gates. Reinforce the side marked on the minimap and set a second line of guns behind it. Use Space to plan while paused.</p>
-<h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The + values show potential output per five seconds.</p>
+<h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The resource bar shows net output per five seconds. Click it to inspect supplies and power after dark.</p>
 <h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three. By day, J repairs standing buildings and rebuilds lost sites. Amber crosses mark the plans.</p></article>
 <article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. In a mixed squad click a portrait to select that role or Shift-click to remove it. L centers the squad. Use Advance (Shift + A) then click to fire at will, stopping to fight before resuming the route. Press P then mark a patrol endpoint. The squad returns to its starting positions and repeats until you move or stop it. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them. U maps fixed gun coverage. Select Locate to jump to a gap.</p>
 <h3>Fog of war</h3><p>Enable it in New colony. Explore with scouts, watchtowers or powered relays. Dashed green rings show sight. Gold rings show weapon reach.</p>
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select any gun to set targeting. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
-${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
 <p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
 
 function situations() {
@@ -195,7 +197,7 @@ function intel(g) {
  <p>${s[R.residents]} residents · ${s[18]} troops · ${s[R.caches]} caches recovered · ${s[R.cleared]} tiles cleared · ${s[R.roused]} awakened by noise · ${s[R.research]} projects complete</p></article>
  <article><small>Rescue network</small><h3>${2 * g.rescue[3]} people escorted home</h3>
  <p>${g.rescue[0] ? 'Locate today’s call with F. Select troops, send them to the signal, and hold for four seconds. Noise can attract infected. Guide the escort within four tiles of the command post before dusk.' : 'On even days before the finale, watch for a green signal outside the perimeter. The survivors bring their own supplies. Each pair adds two workers and two gold per cycle.'}</p></article>
- <article><small>Power balance</small><h3>${s[R.power]} spare · ${s[R.gridSize]} generated</h3><p>Solar shuts off at dusk. A deficit suspends research, foundries, pumps, ammo mills, arc spires and floods. Diesel plants consume up to one fuel per level each cycle.</p></article>`
+ <article><small>Power balance</small><h3>${s[R.power]} spare · ${s[R.gridSize]} generated</h3><p>Solar shuts off at dusk. A deficit suspends research, foundries, pumps, ammo mills, arc spires and floods. Diesel plants consume up to one fuel per level each cycle.</p>${button('supplies', 'Review supplies & power')}</article>`
 }
 export function panel(mode, g, world, stress, mission, canReturn) {
   const s = g.s,
@@ -216,6 +218,7 @@ export function panel(mode, g, world, stress, mission, canReturn) {
   else if (mode === 'options') content = optionsPanel()
   else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
+  else if (mode === 'supplies') content = supplies(g)
   else if (mode === 'repairs') content = repairs(g)
   else if (mode === 'confirm')
     content =

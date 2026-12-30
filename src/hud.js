@@ -209,7 +209,7 @@ export function initHUD(g, world) {
  <div id="vignette"></div><div id="marquee" hidden></div>
  <header class="panel">
    <button id="title" data-open="setup" title="Choose a map or start a new run"><img src="${document.querySelector('link[rel=icon]').href}" alt=""><span>LASTLIGHT</span></button>
-   <div id="stock">${resourceIds.map((i) => `<div tabindex="0" class="resource" data-id="${i}">${art[i]}<div><b></b><small>${resources[i]}</small></div></div>`).join('')}</div>
+   <div id="stock">${resourceIds.map((i) => `<button class="resource" data-open="supplies" data-id="${i}">${art[i]}<div><b></b><small>${resources[i]}</small></div></button>`).join('')}</div>
    <div id="time"><button id="pause" title="Pause or resume [Space]"></button>${[1, 2, 3].map((n) => `<button data-speed="${n}">${n}×</button>`).join('')}</div>
    <nav><button id="guide" data-open="guide" title="Field manual [H]">${icon('book-open')}</button><button id="sound" title="Mute sound" aria-label="Sound" aria-pressed="true">${icon('volume-2')}</button><button id="menu" data-open="menu" title="Game menu [Esc]">${icon('settings')}</button></nav>
  </header>
@@ -223,6 +223,7 @@ export function initHUD(g, world) {
    <small id="escort-note"></small>
    <button id="assign"></button>
   </div>
+  <button id="blackout" data-open="supplies" hidden></button>
   <button id="losses" hidden title="Repair or rebuild [J]">${icon('wrench')}<span></span><small>J</small></button>
   <div id="crews"></div><div id="noise-status" hidden></div>
   <div id="cover-panel" hidden><strong id="cover-status"></strong>

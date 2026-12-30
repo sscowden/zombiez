@@ -1,3 +1,4 @@
+import { delta, nightWarning } from './supplies.js'
 import { site } from './rebuild.js'
 import { members, squadPanel, portraitHealth } from './squad.js'
 import { mountArchive, checkpoint, download } from './archive.js'
@@ -103,7 +104,7 @@ function resourceHelp(id) {
   const s = g.s
   if (id < 3)
     return (
-      'Potential gain of ' +
+      'Production before storage limits · ' +
       s[id + 5] +
       ' every five seconds.' +
       (id === 2 ? ' Each foundry level consumes one stone per cycle.' : '')
@@ -205,18 +206,21 @@ function update() {
   const s = g.s,
     day = s[9] > 0
   ambience(g, world.view, paused || modal)
+  const ledger = g.industry()
+  const warning = nightWarning(g, ledger)
+  $('#blackout').hidden = !warning
+  if (warning) $('#blackout').textContent = warning
   for (const el of res) {
-    const i = +el.dataset.id
-    const rate = {
-      0: s[5],
-      1: s[6],
-      2: s[7],
-      26: s[R.steelRate],
-      27: s[R.fuelRate] - s[R.fuelDraw],
-      28: s[R.recipe] === 0 ? s[R.ammoRate] : 0,
-    }[i]
-    const value = s[i] + (rate ? `<i>${rate > 0 ? '+' : ''}${rate}</i>` : '')
-    if (el.querySelector('b').innerHTML !== value) el.querySelector('b').innerHTML = value
+    const i = +el.dataset.id,
+      rate = ledger[i]
+    const value = s[i] + (rate ? `<i${rate < 0 ? ' class="drain"' : ''}>${delta(rate)}</i>` : '')
+    if (el.querySelector('b').innerHTML !== value) {
+      el.querySelector('b').innerHTML = value
+      el.setAttribute(
+        'aria-label',
+        resources[i] + ' ' + s[i] + (rate ? ' · ' + delta(rate) + ' per cycle' : '') + ' · Open supplies',
+      )
+    }
     el.classList.toggle('short', s[i] < 0 || (i === R.ammo && s[i] === 0))
   }
   if ($('#phase').dataset.day !== String(day)) {
@@ -680,10 +684,23 @@ for (const el of res)
     el,
     () => {
       const id = +el.dataset.id
-      const storage = [1, 2, R.steel, R.ammo, R.fuel].includes(id)
-        ? ' ' + g.s[id] + ' of ' + g.call(35, id) + ' stored.'
+      const flow = g.industry()
+      const storage = [1, 2, R.steel, R.ammo, R.fuel, R.shells].includes(id)
+        ? ' ' + g.s[id] + ' of ' + g.capacity(id) + ' stored.'
         : ''
-      return info(resources[id], resourceHelp(id) + storage)
+      const projection =
+        id === R.power
+          ? 'Night balance · ' + delta(flow[41])
+          : id === 3 || id === 4
+            ? ''
+            : 'Net per cycle · ' + delta(flow[id])
+      return info(
+        resources[id],
+        resourceHelp(id) +
+          storage +
+          (projection ? '<div>' + projection + '</div>' : '') +
+          '<div>Click for supplies & power</div>',
+      )
     },
     true,
   )
@@ -1130,7 +1147,7 @@ window.onkeydown = (e) => {
   if (k === 'p' && squad) context.querySelector('[data-patrol]')?.click()
   for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
   if (k === 'o' && !stress) show('scenarios')
-  const screen = { k: 'catalog', h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
+  const screen = { y: 'supplies', k: 'catalog', h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
   if (screen) show(screen)
   if (k === 'b') $('#clearland').click()
   if (k === 'f' && g.rescue[0]) $('#locate').click()

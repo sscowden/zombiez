@@ -113,7 +113,8 @@ priv const SELL: [i32;5] = [10,14,25,33,7]
 priv const LOT: [i32;5] = [20,15,10,10,40]
 
 priv fn capacity(g: Game, id: u64) -> i32 {
-    if id == AMMO { g.s[CAPACITY]*2 }
+    if id == SHELLS { 20 }
+    else if id == AMMO { g.s[CAPACITY]*2 }
     else if id == FUEL { g.s[CAPACITY]/3 }
     else if id == STEEL { g.s[CAPACITY]/2 }
     else { g.s[CAPACITY] }
@@ -204,7 +205,7 @@ priv fn armory(mut g: Game, command: i32) -> i32 {
         g.s[AMMO] += 60
     } else if command == 2 {
         if g.s[STEEL] < 4 { return 13 }
-        if g.s[SHELLS] >= 20 { return 22 }
+        if g.s[SHELLS] >= capacity(g,SHELLS) { return 22 }
         g.s[STEEL] -= 4
         g.s[SHELLS] += 1
     } else { return 1 }

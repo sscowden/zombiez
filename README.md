@@ -18,6 +18,8 @@ Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops,
 6. On even days before the finale, check for a green distress call. Press **F** to locate it. Send a squad and hold for four uninterrupted seconds, then use **Guide home** before dusk. If the escort dies, another unit can recover the pair. Each rescue adds two residents who can work and two gold per cycle. Calling the horde ends the rescue window.
 7. Aim artillery ahead of moving groups. The circles show impact order. Counts show the infected currently visible in the combined area, counting overlaps once. A sleeper tally warns when a blast could start a fight. A mortar salvo lands after 1.0, 1.4 and 1.8 game seconds, moving inward toward the command post. Automated siege mortars and rockets lead targets, then hit their predicted landing sites after 0.5 and 0.3 seconds. Advanced strikes require research and stock. The last night comes from all directions.
 
+The resource bar shows **net changes per five seconds** for the current colony. Open **Supplies & power** with **Y** to see what your industry makes and consumes. For example, newly mined stone can become steel in the same cycle and then feed the mills. Firing, orders and trades can change the next balance. The grid forecast compares the current reserve with nightfall and a night without diesel. A warning appears when the grid is at risk.
+
 **Fog of war** is an optional rule in New colony. Observers reveal nearby infected. Explored land and known caches stay charted after they leave. Build and clear within sight, and aim support anywhere charted. A dashed green ring shows sight and gold shows weapon reach. On the radar, select the percentage to recruit a scout and review exploration. Scouts see eleven tiles by day and nine at night. Powered relays and floodlights expand sight.
 
 Blackpine channels movement over a creek crossing. In Frostline the ice is passable, and heating draws power at dusk. In Cinder Basin sunlight and fuel are plentiful, timber is scarce and dust limits gun range. Old Quarter has more than twice as many salvage sites. Inspect the field report under the day clock to see current conditions and priorities.
@@ -67,6 +69,7 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | U | Map fixed gun coverage. Locate jumps to the next gap. Gold means one weapon and teal means overlapping fire. |
 | B, N | Clear land or toggle the noise overlay |
 | T, I, M | Research, armory and trade |
+| Y, click any resource | Inspect net production, storage and the power reserve after dark |
 | O | Play a scenario |
 | K | Search the catalog or inspect the current selection |
 | E, Q, G | Mortar, Firestrike and grenade |

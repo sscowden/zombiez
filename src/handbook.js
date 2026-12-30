@@ -1,3 +1,4 @@
+import { delta, reserve } from './supplies.js'
 import { stat as R, troop } from './sim.js'
 import {
   entries,
@@ -179,11 +180,14 @@ function support(g, k) {
 function resourcesPanel(g, k) {
   const marketIndex = [1, 2, R.steel, R.fuel, R.ammo].indexOf(k)
   const info = [['Available', g.s[k]]]
+  const flows = g.industry()
+  if (k === R.power) info.push(...reserve(flows))
+  else if (k !== 3 && k !== 4) info.push(['Net / 5 s', delta(flows[k])])
   if (marketIndex >= 0) {
     const [buy, sell, lot] = g.market[marketIndex]
-    info.push(['Storage', g.call(35, k)], ['Trade lot', lot], ['Buy / sell', buy + ' / ' + sell])
+    info.push(['Storage', g.capacity(k)], ['Trade lot', lot], ['Buy / sell', buy + ' / ' + sell])
   }
-  if (k === R.shells) info.push(['Limit', 20])
+  if (k === R.shells) info.push(['Limit', g.capacity(k)])
   const source = stores[k][1]
   return (
     stats(info) +
@@ -195,7 +199,7 @@ function resourcesPanel(g, k) {
       ? control('data-option="market"', 'Open exchange')
       : k === R.shells
         ? control('data-option="armory"', 'Open armory')
-        : control('data-option="intel"', 'Open field report'))
+        : control('data-option="supplies"', 'Review supplies & power'))
   )
 }
 function body(g, e, level) {

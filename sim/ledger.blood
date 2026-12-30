@@ -1,0 +1,67 @@
+namespace lastlight;
+
+// One industry cycle at current conditions, in the same order as the
+// physical supply chain. This view is scratch memory, not a queued order.
+// Resource IDs index net changes. The tail holds the grid scenarios and
+// input costs which let the interface explain why stocks are changing.
+priv fn heat_need(g:Game, night:bool) -> i32 {
+    if g.s[REGION] == 1 && (night || g.s[9] < 400) { g.s[RESIDENTS]/4 } else { 0 }
+}
+
+priv fn heater_load(g:Game, thermal:i32) -> i32 {
+    std.num.max(0,thermal-g.s[SITES+29]*18)
+}
+
+priv fn power_supply(g:Game, night:bool, generators:i32) -> i32 {
+    let solar = if night { 0 } else if g.s[REGION] == 2 { 14 } else { 9 }
+    14+12*g.s[SITES+8]+40*generators+solar*g.s[SITES+37]
+}
+
+priv fn space_left(g:Game, id:u64) -> i32 {
+    std.num.max(0,capacity(g,id)-g.s[id])
+}
+
+priv fn account(mut g:Game) {
+    let change:[i32;48] = [0;48]
+    change[0] = g.s[5]
+    change[1] = std.num.min(space_left(g,1),g.s[6])
+    change[2] = std.num.min(space_left(g,2),g.s[7])
+
+    // Refining follows mining, and freshly refined steel is available
+    // immediately to the mills. Respect partial batches at the storage cap.
+    let space = space_left(g,STEEL)
+    let stone = std.num.min(g.s[2]+change[2],std.num.min(g.s[SMELT]/4,(space+3)/4))
+    change[44] = stone
+    change[2] -= stone
+    change[STEEL] = std.num.min(space,stone*4)
+
+    let draw = std.num.min(g.s[FUEL_DRAW],g.s[FUEL])
+    change[46] = draw
+    let tank = std.num.max(0,capacity(g,FUEL)-g.s[FUEL]+draw)
+    change[FUEL] = std.num.min(tank,g.s[PUMP])-draw
+
+    let mills = g.s[PRESS]/45
+    let stock = g.s[STEEL]+change[STEEL]
+    if g.s[MUNITIONS] == 0 {
+        let room = space_left(g,AMMO)
+        let batches = std.num.min(mills,std.num.min(stock/2,(room+44)/45))
+        change[45] = batches*2
+        change[AMMO] = std.num.min(room,batches*45)
+    } else if g.s[MUNITIONS] == 1 {
+        let batches = std.num.min(mills,std.num.min(stock/4,space_left(g,SHELLS)))
+        change[45] = batches*4
+        change[SHELLS] = batches
+    }
+    change[STEEL] -= change[45]
+
+    // Keep installed demand and current fuel fixed. The dry-grid case
+    // shows the result if the last diesel plant goes offline.
+    let demand = g.s[GENERATION]-g.s[HEAT]-g.s[GRID]
+    let night_heat = heater_load(g,heat_need(g,true))
+    let night_watts = power_supply(g,true,draw)
+    change[41] = night_watts-night_heat-demand
+    change[42] = power_supply(g,true,0)-night_heat-demand
+    change[43] = night_heat
+    change[47] = g.s[GENERATION]-night_watts
+    g.balance = change
+}

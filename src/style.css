@@ -127,7 +127,8 @@ header.panel {
   display: flex;
   align-items: center;
   gap: 5px;
-  cursor: help;
+  cursor: pointer;
+  text-align: left;
   line-height: 1;
 }
 .resource small {
@@ -2544,5 +2545,166 @@ section.repairs {
   }
   .repairs .offer {
     gap: 5px;
+  }
+}
+
+#blackout {
+  width: 100%;
+  font: 600 15px 'Barlow Condensed';
+  padding: 4px;
+  margin-top: 6px;
+  color: #ffb589;
+  border: 1px solid #9d5538;
+  border-radius: 3px;
+  background: #512b20;
+}
+#blackout:hover {
+  background: #702f1d;
+}
+section.supplies {
+  width: min(700px, 96vw);
+}
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 18px;
+}
+.ledger th,
+.ledger td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #9fa58e30;
+}
+.ledger th {
+  text-align: right;
+}
+.ledger th:first-child {
+  text-align: left;
+}
+.ledger tbody th {
+  font-weight: 600;
+}
+.ledger thead th {
+  color: #a8b3b2;
+  text-transform: uppercase;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+.ledger .resicon {
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.ledger .limit {
+  color: #afb4ac;
+}
+.ledger .at-limit {
+  color: var(--gold);
+}
+.ledger tbody tr:nth-child(odd) {
+  background: #02080d42;
+}
+.ledger .credit {
+  color: #c0d3c6;
+}
+.ledger .expense {
+  color: #d9c4b5;
+}
+.supplies .gain {
+  color: #a9d082;
+}
+.supplies .drain,
+.resource b i.drain {
+  color: #ff8968;
+}
+.supplies .steady {
+  color: #94a1a3;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 10px;
+}
+.report-grid article {
+  padding: 12px;
+  border: 1px solid #495455;
+  background: #121a1e;
+  border-radius: 3px;
+}
+.report-grid h3 {
+  margin: 0 0 8px;
+  font: 600 19px 'Barlow Condensed';
+  color: #f6f0dc;
+}
+.report-grid p,
+.supplies .ledger-note {
+  margin: 9px 0 10px;
+  font-size: 14px;
+}
+.report-grid p {
+  margin-bottom: 0;
+}
+.readings {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+.readings small {
+  color: #b9c7c9;
+  font-size: 13px;
+}
+.readings strong {
+  display: block;
+  font-size: 23px;
+  font-weight: 700;
+}
+.supply-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.supply-links button {
+  flex: 1 0 auto;
+}
+@media (max-width: 650px) {
+  section.supplies {
+    padding: 12px;
+  }
+  .ledger th,
+  .ledger td {
+    padding: 5px 3px;
+    font-size: 15px;
+  }
+  .ledger thead th {
+    font-size: 12px;
+  }
+  .ledger .resicon {
+    margin-right: 5px;
+    width: 19px;
+    height: 20px;
+  }
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+  .readings strong {
+    font-size: 18px;
+  }
+  .report-grid article {
+    padding: 9px;
+  }
+  .report-grid p,
+  .supplies .ledger-note {
+    font-size: 13px;
+  }
+  .supply-links {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 375px) {
+  .ledger .resicon {
+    display: none;
   }
 }
