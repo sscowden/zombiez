@@ -4,7 +4,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p public/art
-for master in artwork/*.png; do
+if test "$#" -eq 0; then set -- artwork/*.png; fi
+for master in "$@"; do
   name=$(basename "$master" .png)
   out="public/art/$name.webp"
   if test ! -f "$out" || test "$master" -nt "$out"; then

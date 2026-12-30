@@ -113,6 +113,10 @@ A new original game sprite sheet. Transparent PNG. SQUARE, exactly 3 columns by 
 
 Square transparent PNG original sprite sheet for a realistic isometric colony defense strategy game. Exactly nine full body cutouts in an equally spaced 3 by 3 grid of squares. All depict the same single stout adult infantry specialist in very thick dark blue-grey armored padded bomb disposal suit with an oversized ballistic helmet, opaque reflective visor with gold band, two bright safety orange shoulder pads, black gloves, steel boots and a short chunky belt-fed heavy gun aimed horizontally held with two hands and ammunition pack on back. Realistic 3D prerendered miniature, tactical weathered stylized materials, cold moonlight, warm rim light, crisp clear readable silhouettes. Orthographic isometric view, camera looking down at 32 degrees. TOP row 3 walking frames from side, all facing right, left foot forward then feet together then right foot forward. MIDDLE row 3 walking frames facing straight toward camera, left foot forward then feet together then right foot forward. BOTTOM row 3 walking frames showing back walking straight away from camera. Equal figure scale and lighting, individual sprites entirely within each cell with 10 percent transparent margin. No words no marks no text no gridlines no floors, no cast shadow, no backgrounds.
 
+## Fortifications
+
+The [illustrated wall sheet](artwork/fortifications.png) is rendered from the game's Blender models by [wall_art.py](modeling/wall_art.py). It includes standard and reinforced barricades, plate walls, wire, ordinary gates and both steel gate levels. The construction drawer keeps the original item portraits. See the [modeling guide](modeling/README.md) to regenerate the sheet and its [WebP copy](public/art/fortifications.webp).
+
 ## Salvage materials
 
 The [material atlas](modeling/salvage.png) was made with built-in image generation. It supplies surface color for the original Blender meshes. The geometry, seams, grain direction, baked occlusion, window glow and lamp placement come from the [modeling scripts](modeling/README.md).

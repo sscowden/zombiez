@@ -29,8 +29,13 @@ export const atlases = [
   'staghound',
   'ironworks',
   'bulwark',
+  'fortifications',
 ]
-export const shadow = atlases.length * 9
+// The last sheet packs 7 families x 7 views. Keep all existing frame IDs
+// stable and pay for just one texture layer for the entire wall kit.
+export const wallBase = (atlases.length - 1) * 9
+export const shadow = wallBase + 49
+export const atlasFor = (cell) => Math.min(Math.floor(cell / 9), atlases.length - 1)
 // Local building shapes and coordinates of each radio beacon, relative
 // to the cropped center. The plots and combat ranges stay identical.
 export const settlements = [
@@ -262,10 +267,14 @@ const custom = {
   250: [500, 842, 235, 385],
   251: [920, 841, 234, 392],
 }
-export const crops = Array.from(
-  { length: shadow },
-  (_, k) => custom[k] || [(k % 3) * 418 + 4, Math.floor((k % 9) / 3) * 418 + 4, 410, 410],
-)
+export const crops = Array.from({ length: shadow }, (_, k) => {
+  if (k >= wallBase) {
+    const i = k - wallBase
+    const start = (coord) => Math.round((coord * 1254) / 7) + 2
+    return [start(i % 7), start(Math.floor(i / 7)), 175, 175]
+  }
+  return custom[k] || [(k % 3) * 418 + 4, Math.floor((k % 9) / 3) * 418 + 4, 410, 410]
+})
 
 // Alternate silhouettes for rebuilt structures. Width stays aligned with
 // the site's footprint. Towers have separate sockets for the lamp and gun.
@@ -357,7 +366,8 @@ export function textureLayout() {
     const scale = grouped ? 0.5 : 1
     const x = (pos % 2) * scale,
       y = Math.floor(pos / 2) * scale
-    for (let j = i * 9; j < i * 9 + 9; j++) {
+    const end = i === atlases.length - 1 ? shadow : i * 9 + 9
+    for (let j = i * 9; j < end; j++) {
       const [px, py, w, h] = crops[j]
       const factor = scale / 1254
       bounds.set([x + px * factor, y + py * factor, w * factor, h * factor], j * 4)

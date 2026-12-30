@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
+import { checkWalls } from './wall-controls.js'
 
 const url = process.env.PORTABLE
   ? pathToFileURL(resolve(process.env.PORTABLE)).href
@@ -105,6 +106,8 @@ try {
   await press('Escape')
   assert.match(await page.locator('#context').innerText(), /Watchtower/)
   await press('0')
+  await load()
+  await checkWalls(page, shot, 'hybrid')
   await options()
   await click('[data-quality=full]')
   await shot('graphics')
@@ -121,6 +124,7 @@ try {
   assert.ok(await orbit.isHidden())
   assert.doesNotMatch(await page.locator('#performance').innerText(), /Hybrid/)
   await shot('classic')
+  await checkWalls(page, shot, 'illustrated')
   await options()
   assert.ok(!(await page.isChecked('#hybrid')))
   await click('[data-defaults]')

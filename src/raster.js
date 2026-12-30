@@ -1,4 +1,4 @@
-import { crops, shadow } from './art.js'
+import { atlasFor, crops, shadow } from './art.js'
 
 // Same projected draw list as WebGL. A fixed set of depth buckets gives
 // painter's order without allocating or sorting an object per infected.
@@ -33,7 +33,7 @@ export function raster(canvas, images) {
     } else {
       p.imageSmoothingQuality = 'high'
       if (flip) p.setTransform(-1, 0, 0, 1, n, 0)
-      p.drawImage(images[Math.floor(k / 9)], ...crops[k], 0, 0, n, n)
+      p.drawImage(images[atlasFor(k)], ...crops[k], 0, 0, n, n)
       if (dim) {
         // Preserve the warm highlights of lamps and windows through dusk.
         const im = p.getImageData(0, 0, n, n),

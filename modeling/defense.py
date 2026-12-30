@@ -114,36 +114,57 @@ def watch(level=1):
     finish()
 
 
-def wall(k=5, level=1):
-    start("b" + str(k) + ("t2" if level > 1 else ""))
+# Quarter turns about Blender Z line up with the four bits in src/walls.js.
+# The first arm points east (+X), the second north (+Y, or -Z in the game).
+JOINTS = {"": 0, "Bend": 2, "Tee": 3, "Cross": 4}
+
+
+def wall(k=5, level=1, joint=""):
+    start("b" + str(k) + ("t2" if level > 1 else "") + joint)
     plated = k == 18 or level > 1
     thickness = 0.238 if plated else 0.151
     height = 0.746 if plated else 0.637
     metal = STONE if level > 1 else IRON if plated else TIN
-    box(0, 0, height * 0.5, 0.998, thickness, height, metal)
+    if joint:
+        # An arm stops inside the central post. No overlapping full-length
+        # panels, exposed cut faces or sandbags projecting across a turn.
+        for i in range(JOINTS[joint]):
+            with at(rz=i * pi / 2):
+                box(0.298, 0, height / 2, 0.406, thickness, height, metal)
+                box(0.3, 0, 0.073, 0.408, 0.34, 0.137, CHAR)
+                box(0.3, 0, height, 0.402, thickness + 0.044, 0.045, STEEL if plated else ASH)
+                wall_support(0.416, height, thickness, plated)
+                if plated:
+                    hazard(0.259, -0.129, 0.208, 0.166, 0.095)
+                    box(0.26, 0.132, height * 0.551, 0.189, 0.042, height * 0.607, tint(metal, 0.94))
+                else:
+                    for side in BOTH:
+                        for j in [0.199, 0.318]:
+                            box(j, side * 0.078, 0.388, 0.114, 0.013, 0.451, tint(TIN, uniform(0.84, 1.09)))
+                        sandbag(0.32, side * 0.145, 0.118, 0.304, 0.141, 0.112)
+                    cable((0.103, 0, 0.738), (0.47, 0, 0.723), 0.035, 0.014, STEEL, 4)
+                    for j in [0.208, 0.354]:
+                        bar((j - 0.028, 0.028, 0.637), (j + 0.029, -0.032, 0.716), 0.009, STEEL)
+        post = thickness + 0.093
+        box(0, 0, 0.087, 0.385, 0.385, 0.174, CHAR, True)
+        box(0, 0, height / 2, post, post, height + 0.065, metal if plated else ASH, True)
+        for z in (0.212, height - 0.021):
+            box(0, 0, z, post + 0.02, post + 0.02, 0.053, DARK)
+        box(0, 0, height + 0.057, post + 0.024, post + 0.024, 0.055, STEEL, True)
+        for sx in BOTH:
+            for sy in BOTH:
+                cyl(sx * post * 0.337, sy * post * 0.337, height + 0.088, 0.015, 0.015, DARK, 6)
+        finish()
+        return
+    box(0, 0, height * 0.5, 1.002, thickness, height, metal)
     box(0, 0, 0.073, 1.008, 0.34, 0.137, CHAR)
-    box(0, 0, height, 0.999, thickness + 0.044, 0.045, STEEL if plated else ASH)
+    box(0, 0, height, 1.002, thickness + 0.044, 0.045, STEEL if plated else ASH)
     for s in BOTH:
         x = s * 0.416
-        box(
-            x,
-            0,
-            height * 0.566,
-            0.092,
-            thickness + 0.086,
-            height + (0.087 if plated else 0.055),
-            CHAR if plated else ASH,
-        )
-        for side in BOTH:
-            with at(rz=0 if side == 1 else pi):
-                y = -thickness * 0.5
-                box(x, y - 0.048, 0.39, 0.047, 0.028, 0.621, STEEL)
-                for i in range(3):
-                    bolt(x, y - 0.063, 0.185 + i * 0.217)
-                if plated:
-                    bar((x, -0.19, 0.071), (x, -0.106, 0.482), 0.171, STONE, 0.125)
-                else:
-                    sandbag(x * 0.54, -0.143, 0.119, 0.404, 0.145, 0.11)
+        wall_support(x, height, thickness, plated)
+        if not plated:
+            for side in BOTH:
+                sandbag(x * 0.54, side * 0.143, 0.119, 0.404, 0.145, 0.11)
     if plated:
         hazard(0, -0.129, 0.208, 0.376, 0.095)
         for s in BOTH:
@@ -161,6 +182,26 @@ def wall(k=5, level=1):
     finish()
 
 
+def wall_support(x, height, thickness, plated):
+    box(
+        x,
+        0,
+        height * 0.566,
+        0.092,
+        thickness + 0.086,
+        height + (0.087 if plated else 0.055),
+        CHAR if plated else ASH,
+    )
+    for side in BOTH:
+        with at(x, 0, rz=0 if side == 1 else pi):
+            y = -thickness * 0.5
+            box(0, y - 0.048, 0.39, 0.047, 0.028, 0.621, STEEL)
+            for i in range(3):
+                bolt(0, y - 0.063, 0.185 + i * 0.217)
+            if plated:
+                bar((0, -0.19, 0.071), (0, -0.106, 0.482), 0.171, STONE, 0.125)
+
+
 def rifle():
     start("rifle")
     box(0, 0, 0, 0.103, 0.316, 0.094, IRON)
@@ -172,10 +213,33 @@ def rifle():
     finish()
 
 
-def gate(k=17, level=1):
+def gate_frame(bend):
+    # Bring the two posts to adjacent edges, with the door between them.
+    return at(0.21, 0.21, rz=-pi / 4, scale_x=0.726) if bend else at()
+
+
+def gate(k=17, level=1, joint=""):
     steel = k == 40
-    start("b" + str(k) + ("t2" if level > 1 else ""))
+    start("b" + str(k) + ("t2" if level > 1 else "") + joint)
     h = 0.879 if steel else 0.752
+    bend = joint == "Bend"
+    with gate_frame(bend) as frame:
+        gate_posts(h, steel, level)
+    # A spur ties into a fixed pillar, clear of the sliding shutter.
+    for side in range(max(0, JOINTS[joint] - 2)):
+        with at(rz=side * pi):
+            bar((0, 0.5, 0.34), (-0.405, 0.063, 0.34), 0.135, IRON, 0.68)
+            bar((0, 0.5, 0.69), (-0.405, 0.063, 0.69), 0.175, STEEL, 0.043)
+            box(0, 0.444, 0.349, 0.203, 0.119, 0.72, CHAR)
+    lamps = []
+    for side in BOTH:
+        x, y, up = frame @ V((0.409 * side, -0.219, h - 0.2))
+        lamps.extend([x, up, -y])
+    meta(lamps=lamps, gate=h - 0.109, door=("blast" if steel else "shutter") + ("Bend" if bend else ""))
+    finish()
+
+
+def gate_posts(h, steel, level):
     box(0, 0, 0.019, 1, 0.325, 0.034, CHAR)
     for s in BOTH:
         x = 0.409 * s
@@ -192,12 +256,16 @@ def gate(k=17, level=1):
         if level > 1:
             cyl(x, 0, h + 0.059, 0.016, 0.145, DARK, 6)
             box(x, 0, h + 0.189, 0.133, 0.094, 0.097, AMBER)
-    meta(lamps=[0.409, h - 0.2, 0.219, -0.409, h - 0.2, 0.219], gate=h - 0.109)
+
+
+def shutter(steel=False, bend=False):
+    start(("blast" if steel else "shutter") + ("Bend" if bend else ""))
+    with gate_frame(bend):
+        shutter_panel(steel)
     finish()
 
 
-def shutter(steel=False):
-    start("shutter" if not steel else "blast")
+def shutter_panel(steel):
     h = 0.77 if steel else 0.643
     box(0, 0, h / 2, 0.704, 0.117, h, IRON)
     for j in range(6):
@@ -220,23 +288,28 @@ def shutter(steel=False):
             else:
                 bar((-0.274, -0.081, 0.054), (0.267, -0.081, h - 0.051), 0.033, STEEL, 0.051)
                 hazard(0, -0.095, 0.179, 0.467, 0.097)
-    finish()
 
 
-def entanglement():
-    start("b19")
-    for s in BOTH:
-        for i in BOTH:
-            bar((s * 0.41, -0.143 * i, 0.027), (s * 0.392, 0.16 * i, 0.403), 0.036, ASH)
-        box(s * 0.405, 0, 0.186, 0.058, 0.081, 0.074, IRON)
-    for i in range(52):
-        a = i * tau / 8
-        b = (i + 1) * tau / 8
-        p = V((i / 52 - 0.5, 0.173 * sin(a), 0.214 + 0.194 * cos(a)))
-        q = V(((i + 1) / 52 - 0.5, 0.173 * sin(b), 0.214 + 0.194 * cos(b)))
-        bar(p, q, 0.012, STEEL)
-        if i % 2 == 0:
-            bar(p - X * 0.033 - Z * 0.036, p + X * 0.033 + Z * 0.036, 0.011, IRON)
+def entanglement(joint=""):
+    start("b19" + joint)
+    arms = range(JOINTS[joint]) if joint else (0, 2)
+    for arm in arms:
+        with at(rz=arm * pi / 2):
+            for side in BOTH:
+                bar((0.41, -0.143 * side, 0.027), (0.392, 0.16 * side, 0.403), 0.036, ASH)
+            box(0.405, 0, 0.186, 0.058, 0.081, 0.074, IRON)
+            # Three full turns per half tile. The coils meet at a common height.
+            p = V((0, 0, 0.408))
+            for i in range(1, 25):
+                a = i * tau / 8
+                q = V((i / 48, 0.173 * sin(a), 0.214 + 0.194 * cos(a)))
+                bar(p, q, 0.014, STEEL)
+                if i % 2:
+                    bar(p - X * 0.033 - Z * 0.036, p + X * 0.033 + Z * 0.036, 0.011, IRON)
+                p = q
+    if joint:
+        box(0, 0, 0.212, 0.074, 0.074, 0.432, ASH)
+        box(0, 0, 0.408, 0.093, 0.093, 0.039, STEEL)
     finish()
 
 

@@ -8,6 +8,7 @@ import { firefox, webkit } from 'playwright-core'
 import { entries } from '../src/records.js'
 import { checkSelection } from './selection.js'
 import { checkEdgeScroll } from './edge-scroll.js'
+import { checkWalls } from './wall-controls.js'
 const url = process.env.PORTABLE
   ? pathToFileURL(resolve(process.env.PORTABLE)).href
   : new URL('../Lastlight.html', import.meta.url).href
@@ -29,7 +30,7 @@ async function run(engine) {
     const capture = async (label) => {
       if (!process.env.SHOTS) return
       mkdirSync(process.env.SHOTS, { recursive: true })
-      if (label !== 'selection') await page.mouse.move(40, 32)
+      if (label !== 'selection' && !label.startsWith('join-')) await page.mouse.move(40, 32)
       await page.screenshot({ path: join(process.env.SHOTS, name + '-' + label + '.png') })
     }
     try {
@@ -45,6 +46,7 @@ async function run(engine) {
       await key('u')
       assert.match(await txt('#next-gap'), /8 exposed/i)
       await key('u')
+      await checkWalls(page, capture, name)
       await key('k')
       assert.equal(await page.locator('#library [data-entry]').count(), entries.length)
       await page.locator('#find-item').fill('mortar')

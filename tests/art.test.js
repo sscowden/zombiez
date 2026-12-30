@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   atlases,
+  atlasFor,
   upgradeArt,
   textureLayout,
   crops,
@@ -26,7 +27,9 @@ test('each frame is inside its own sheet and the WebGL layout addresses the same
     const q = page.indexOf(id)
     assert.ok(q >= 0 && q < 4)
     const ratio = page.length === 1 ? 1 : 2
-    for (let k = id * 9; k < id * 9 + 9; k++) {
+    const end = id === atlases.length - 1 ? shadow : id * 9 + 9
+    for (let k = id * 9; k < end; k++) {
+      assert.equal(atlasFor(k), id, 'cell ' + k)
       const [x, y, w, h] = crops[k]
       assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1254 && y + h <= 1254, 'cell ' + k)
       const box = Array.from(bounds.slice(k * 4, k * 4 + 4), (v) => Math.round(v * 1254 * ratio))

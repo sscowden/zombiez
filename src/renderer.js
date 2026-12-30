@@ -37,7 +37,7 @@ export function renderer(canvas, images, gl = webGL(canvas)) {
    vec2 p=rect.xy+(uv-0.5)*abs(rect.zw);
    if(rect.z<0.)uv.x=1.-uv.x;
    vec4 bounds=texelFetch(crop,ivec2(min(int(data.x),${shadow - 1}),0),0);
-   int sheet=int(data.x)/9;
+   int sheet=data.x>=${shadow}.0 ? ${images.length} : min(int(data.x)/9,${images.length - 1});
    coord=vec3(data.x>=${shadow}.0 ? uv : bounds.xy+uv*bounds.zw,layer[sheet/4][sheet%4]);
    // An invisible corner of a contact shadow must never cut through an actor.
    float depth=data.x>=${shadow}.0 ? .528 : -data.y*.012;
@@ -64,7 +64,7 @@ export function renderer(canvas, images, gl = webGL(canvas)) {
  in float opacity;
  out vec4 result;
  void main(){
-   if(coord.z>=${shadow / 9}.0){
+   if(coord.z>=${images.length}.0){
      vec2 p=coord.xy*2.-1.;
      result=vec4(.005,.009,.014,.49*max(0.,1.-dot(p,p)));
      return;

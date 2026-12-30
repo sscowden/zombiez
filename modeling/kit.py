@@ -64,7 +64,7 @@ _transform = Matrix.Identity(4)
 
 
 @contextmanager
-def at(x=0, y=0, z=0, rz=0, ry=0, rx=0, scale=1):
+def at(x=0, y=0, z=0, rz=0, ry=0, rx=0, scale=1, scale_x=1):
     """Compose local placement, yaw, pitch and size of a subassembly."""
     global _transform
     old = _transform
@@ -74,10 +74,10 @@ def at(x=0, y=0, z=0, rz=0, ry=0, rx=0, scale=1):
         @ Matrix.Rotation(rz, 4, "Z")
         @ Matrix.Rotation(ry, 4, "Y")
         @ Matrix.Rotation(rx, 4, "X")
-        @ Matrix.Diagonal((scale, scale, scale, 1))
+        @ Matrix.Diagonal((scale * scale_x, scale, scale, 1))
     )
     try:
-        yield
+        yield _transform
     finally:
         _transform = old
 

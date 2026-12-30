@@ -4,16 +4,18 @@ import { library } from './hybrid/library.js'
 import { landscape } from './hybrid/landscape.js'
 import { motorPool } from './hybrid/vehicle.js'
 import { colony } from './hybrid/colony.js'
+import { plannedJoin, towerBarrier, wallShape } from './walls.js'
 import { plotSites } from './rebuild.js'
 import { gunMap } from './coverage.js'
 import { observationMap } from './visibility.js'
 import { drawRescue } from './rescue.js'
 import { activity } from './activity.js'
 import { prefs } from './preferences.js'
-import { sunlight } from './shadows.js'
+import { sunlight, wallShadow } from './shadows.js'
 import { SUPPORT, CLEAR, types as baseTypes, widths, heights as baseHeights, offsets } from './catalog.js'
 import {
   atlases,
+  atlasFor,
   shadow,
   crops,
   upgradeArt,
@@ -72,9 +74,28 @@ export async function makeWorld(canvas, g) {
   }
   loadScene()
   function sprite(c, k, x, y, w, h) {
-    c.drawImage(images[Math.floor(k / 9)], ...crops[k], x - w / 2, y - h / 2, w, h)
+    c.drawImage(images[atlasFor(k)], ...crops[k], x - w / 2, y - h / 2, w, h)
   }
   const cast = sunlight(sprite)
+  // Only sample a wall silhouette on a click. Its transparent corners
+  // must not intercept a neighboring tile, especially on diagonal runs.
+  const masks = new Map()
+  function hitSprite({ art, a, y, w, h }, px, py) {
+    const dx = (px - a) / w,
+      dy = (py - y) / h
+    if (!art.mesh) return Math.abs(dx) < 0.4 && Math.abs(dy) < 0.42
+    if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) return false
+    const n = 96
+    if (!masks.has(art.cell)) {
+      const mask = document.createElement('canvas')
+      mask.width = mask.height = n
+      const ctx = mask.getContext('2d')
+      sprite(ctx, art.cell, n / 2, n / 2, n, n)
+      masks.set(art.cell, ctx.getImageData(0, 0, n, n).data)
+    }
+    const pixel = Math.floor((0.5 + dx * art.side) * n) + n * Math.floor((0.5 + dy) * n)
+    return masks.get(art.cell)[pixel * 4 + 3] >= 46
+  }
   const portraits = new Map()
   function portrait(k) {
     if (portraits.has(k)) return portraits.get(k)
@@ -122,6 +143,7 @@ export async function makeWorld(canvas, g) {
     map,
     land,
     hovered,
+    plan,
     hits = [],
     aim
   const groundPoint = (a, b) => [a * right + b * forward, b * right - a * forward]
@@ -193,6 +215,7 @@ export async function makeWorld(canvas, g) {
     buildings.reset()
     motors.reset()
     vehicleDirections.fill(-1)
+    plan = null
     aim = null
     daylight = Math.min(1, g.s[9] / 270)
     resize()
@@ -205,13 +228,6 @@ export async function makeWorld(canvas, g) {
   }
   project.depth = depth
   project.east = east
-  function orientation(x, z) {
-    for (const dx of [-1, 1]) {
-      const id = g.owner[tile(x + dx, z)]
-      if (id >= 0 && (barrier(g.b[id * 7]) || [6, 21, 22, 28].includes(g.b[id * 7]))) return 24
-    }
-    return 25
-  }
   function ellipse(ctx, x, y, r, color, stroke = false) {
     ctx.beginPath()
     ctx.ellipse(x, y, r, r * pitch, 0, 0, 2 * pi)
@@ -224,11 +240,18 @@ export async function makeWorld(canvas, g) {
       ctx.fill()
     }
   }
-  function mirrored(k, upgrade, x, z) {
-    return (k === 6 && x < z) ||
-      (((k === 5 && upgrade) || [17, 18, 19, 40].includes(k)) && orientation(x, z) === 25)
-      ? -1
-      : 1
+  function appearance(k, x, z, tier = 1) {
+    const shape = wallShape(g, k, x, z, tier, plan)
+    if (shape) return shape
+    const upgrade = upgradeArt(k, tier)
+    return {
+      cell: upgrade?.[0] ?? types[k],
+      width: widths[k],
+      height: upgrade?.[1] ?? heights[k],
+      offset: offsets[k],
+      side: k === 6 && x < z ? -1 : 1,
+      footing: k === 6 ? towerBarrier(g, x, z, tier, plan) : undefined,
+    }
   }
   function redraw() {
     dirty = false
@@ -248,6 +271,7 @@ export async function makeWorld(canvas, g) {
       if (a + 4 * scale < 0 || a - 4 * scale > width || b + 3 * scale < 0 || b - 3 * scale > height) continue
       cast(base, cell, a, b, w * scale, h * scale, off, daylight, sunAngle, frost)
     }
+    const wallShade = new Path2D()
     for (let i = 0; i < g.s[17] * 7; i += 7) {
       if (g.b[i + 3] <= 0) continue
       const k = g.b[i],
@@ -255,21 +279,22 @@ export async function makeWorld(canvas, g) {
         wz = g.bf[i + 2],
         [x, y] = project(wx, wz)
       if (x + scale * 6 < 0 || x - scale * 6 > width || y + scale * 4 < 0 || y - scale * 4 > height) continue
-      const upgrade = upgradeArt(k, g.b[i + 5])
-      const cell = upgrade?.[0] ?? (k === 5 ? orientation(wx, wz) : types[k])
-      const sign = mirrored(k, upgrade, wx, wz)
-      cast(
-        base,
-        cell,
-        x,
-        y,
-        widths[k] * scale * sign,
-        (upgrade?.[1] ?? heights[k]) * scale,
-        offsets[k],
-        daylight,
-        sunAngle,
-        frost,
-      )
+      const art = appearance(k, wx, wz, g.b[i + 5])
+      if (art.footing) wallShadow(wallShade, art.footing, wx, wz, project, scale, sunAngle)
+      if (art.top) wallShadow(wallShade, art, wx, wz, project, scale, sunAngle)
+      else
+        cast(
+          base,
+          art.cell,
+          x,
+          y,
+          art.width * scale * art.side,
+          art.height * scale,
+          art.offset,
+          daylight,
+          sunAngle,
+          frost,
+        )
       base.save()
       base.translate(x, y)
       base.scale(1, pitch)
@@ -283,6 +308,12 @@ export async function makeWorld(canvas, g) {
       }
       base.restore()
     }
+    base.save()
+    base.globalAlpha = daylight * (frost ? 0.28 : 0.36)
+    base.filter = 'blur(' + Math.min(3, scale * dpr * 0.027) + 'px)'
+    base.fillStyle = '#101e2e'
+    base.fill(wallShade)
+    base.restore()
     base.fillStyle = '#08152a'
     base.globalAlpha = (1 - daylight) * 0.65
     base.fillRect(0, 0, width, height)
@@ -312,7 +343,7 @@ export async function makeWorld(canvas, g) {
     c.globalCompositeOperation = 'source-over'
   }
   const combat = battlefield(g, c, project, ellipse, flash, pitch, sprite)
-  const buildings = colony(g, c, project, combat, orientation)
+  const buildings = colony(g, c, project, combat)
   const motors = motorPool(project, combat)
   function buildingFX(k, x, y, w, h, t, i, selected, model) {
     if (!model) {
@@ -441,7 +472,7 @@ export async function makeWorld(canvas, g) {
       c.fillRect(a - 27, b - 2, 54 * (1 - g.s[slot + 1] / 160), 4)
     }
   }
-  function highlight() {
+  function highlight(ghost) {
     if (!hovered || (!hovered.k && hovered.id < 0)) return
     const { k, x, z, ok, id } = hovered
     if (k === CLEAR) {
@@ -503,11 +534,18 @@ export async function makeWorld(canvas, g) {
       c.fill()
       c.strokeStyle = ok ? '#b4ff8d' : '#ff745f'
       c.stroke()
-      if (buildings.site(models, k, 1)) return
-      const h = heights[k] * scale
-      c.globalAlpha = 0.76
-      sprite(c, k === 5 ? orientation(x, z) : types[k], a, b - h * offsets[k], widths[k] * scale, h)
-      c.globalAlpha = 1
+      if (!ghost) return
+      function part(art) {
+        const h = art.height * scale
+        c.save()
+        c.globalAlpha = 0.76
+        c.translate(a, b - h * art.offset)
+        c.scale(art.side, 1)
+        sprite(c, art.cell, 0, 0, art.width * scale, h)
+        c.restore()
+      }
+      if (ghost.footing) part(ghost.footing)
+      part(ghost)
     }
   }
   function render(dt, selectionPreview, building, t, alpha = 0) {
@@ -543,10 +581,18 @@ export async function makeWorld(canvas, g) {
       time: prefs.gentle ? 0 : t,
       full: prefs.quality === 'full',
     }
+    // Dragging immediately commits the tile under the pointer. Keep its
+    // actual join visible instead of drawing another barrier over it.
+    const barrierOccupied =
+      camera.grid &&
+      barrier(hovered.k) &&
+      Math.max(Math.abs(hovered.x), Math.abs(hovered.z)) <= 29 &&
+      g.owner[tile(hovered.x, hovered.z)] >= 0
+    const ghost = camera.grid && !barrierOccupied && appearance(hovered.k, hovered.x, hovered.z)
     if (models) {
       models.begin(camera)
       land.collect(models, scale, saving, daylight, sunAngle)
-      if (camera.grid) camera.preview = buildings.preview(models, hovered)
+      if (ghost) camera.preview = buildings.preview(models, hovered, ghost)
     }
     for (const row of map.decor) {
       if (models && land.modeled(row)) continue
@@ -623,23 +669,44 @@ export async function makeWorld(canvas, g) {
         z = bf[i + 2],
         [a, foot] = project(x, z)
       const tier = b[i + 5],
-        upgrade = upgradeArt(k, tier)
-      const w = widths[k] * scale,
-        h = (upgrade?.[1] ?? heights[k]) * scale,
-        y = foot - h * offsets[k]
-      const side = mirrored(k, upgrade, x, z)
+        art = appearance(k, x, z, tier)
+      const w = art.width * scale,
+        h = art.height * scale,
+        y = foot - h * art.offset
       if (models ? !models.visible(x, z, 4.8) : a + w < 0 || a - w > width || y + h < 0 || y - h > height)
         continue
       const dep = depth(x, z)
-      const cell = upgrade?.[0] ?? (k === 5 ? orientation(x, z) : types[k])
-      const model = buildings.site(models, k, tier)
-      if (model) buildings.draw(models, model, i, x, z, t, tick, scale, daylight, workers.traffic[i / 7])
-      else gpu.draw(cell, a, y, w * side, h, dep, (k === 5 ? 0.89 : 1.04) + 0.038 * (tier - 1))
-      hits.push(
-        model
-          ? { id: i / 7, model, x, z, facing: buildings.facingFor(k, x, z) }
-          : { id: i / 7, a, y, w, h, dep },
-      )
+      const model = buildings.site(models, k, tier, art)
+      const baseWall = art.footing
+      if (model) {
+        if (baseWall) {
+          models.add(baseWall.mesh, x, 0, z, baseWall.yaw)
+          hits.push({ id: i / 7, model: models.meshes.get(baseWall.mesh), x, z, facing: baseWall.yaw })
+        }
+        const facing = buildings.facingFor(k, x, z, art)
+        const door = buildings.draw(
+          models,
+          model,
+          facing,
+          i,
+          x,
+          z,
+          t,
+          tick,
+          scale,
+          daylight,
+          workers.traffic[i / 7],
+        )
+        hits.push({ id: i / 7, model, x, z, facing })
+        if (door) hits.push({ id: i / 7, x, z, facing, ...door })
+      } else {
+        if (baseWall) {
+          const size = baseWall.height * scale
+          gpu.draw(baseWall.cell, a, foot - size * baseWall.offset, size * baseWall.side, size, dep - 0.02)
+        }
+        gpu.draw(art.cell, a, y, w * art.side, h, dep, 1.04 + 0.038 * (tier - 1))
+        hits.push({ id: i / 7, a, y, w, h, dep, art })
+      }
       buildingFX(k, a, y, w, h, t, i, building === i / 7, model)
       if (!cinema && g.priority[i / 7] === 5) {
         const m = y - h * 0.46
@@ -871,7 +938,7 @@ export async function makeWorld(canvas, g) {
     coverage.draw(c)
     plotSites(g, c, project, cell, scale)
     surveyWork(t)
-    highlight()
+    highlight(!camera.preview && ghost)
     if (marked) {
       const f = (aim.until - performance.now()) / 1300
       c.globalAlpha = clamp(3 * f, 0, 1)
@@ -927,8 +994,11 @@ export async function makeWorld(canvas, g) {
     reset,
     move,
     hover(k, x, z, ok, id) {
+      const prior = plan
       if (k !== hovered?.k) dirty = true
       hovered = { k, x, z, ok, id }
+      plan = plannedJoin(g, hovered)
+      if (prior?.x !== plan?.x || prior?.z !== plan?.z) dirty = true
     },
     cinematic(value) {
       cinema = value
@@ -972,9 +1042,7 @@ export async function makeWorld(canvas, g) {
     },
     hit(x, y) {
       if (models) return pick(hits, project, ...point(x, y))
-      const found = hits
-        .filter((h) => Math.abs(h.a - x) < h.w * 0.4 && Math.abs(h.y - y) < h.h * 0.42)
-        .sort((a, b) => b.dep - a.dep)
+      const found = hits.filter((h) => hitSprite(h, x, y)).sort((a, b) => b.dep - a.dep)
       return found[0]?.id ?? -1
     },
   }

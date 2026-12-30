@@ -2,7 +2,7 @@
 
 An original single-player zombie colony survival RTS. Defend an isolated radio post, grow a town, and survive a siege on all four fronts. The simulation runs at 20 Hz in Blood compiled to standalone WebAssembly. The included WASM has no host imports.
 
-**[Play Lastlight in your browser](https://lastlight.scott-7e7.workers.dev/)** or **[download Lastlight.html](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open it locally. The 33.6 MB standalone file includes the simulation, models, illustrations, sound, fonts and scenarios. It works offline.
+**[Play Lastlight in your browser](https://lastlight.scott-7e7.workers.dev/)** or **[download Lastlight.html](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open it locally. The 34.6 MB standalone file includes the simulation, models, illustrations, sound, fonts and scenarios. It works offline.
 
 With WebGL 2, you can orbit a colony of weathered 3D buildings, moving defenses and armored cars. The people, infected and trees keep their original illustrated look. Hold **Alt** and drag to turn or tilt the view. Try **F4** for a clear look at the searchlights after dark.
 
@@ -43,6 +43,8 @@ Blackpine channels movement over a creek crossing. In Frostline the ice is passa
 On **Dire**, expect 24,000 attackers on the last night of Long watch. In scripted runs on seed 42, setting watchtowers and siege mortars to **Crowds** helped Cinder Basin and Old Quarter survive the fourth night. In Frostline, try **Crowds** on watchtowers and **Toughest** on the siege mortars to intercept brutes on the ice. Newly placed guns start on Nearest. Reapplying a group order includes the new sites.
 
 An intact perimeter keeps arriving waves and new sleepers outside. Enclose the expected approach and attackers will find the map edge on the announced side. Infection from a fallen home can still start an outbreak inside.
+
+**Building a wall** works the same in [Hybrid 3D](docs/hybrid/walls.webp) and [Illustrated](docs/hybrid/walls-illustrated.webp). Drag along the grid and turn wherever you want a corner. Walls and gates join across shared edges. Hover over an empty tile to preview a bend or junction before you spend anything. Leave one tile open for a gate so your troops can return. Razor wire forms a separate line, and mines can sit beside either defense. After a breach, the surviving pieces adjust automatically.
 
 Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night. Each of the eight infantry roles and four infected types has a directional gait. The Staghound has eight driving directions, headlights and a turret flash. Watch for runners in orange, armored brutes and green-backed acid carriers in the advancing crowd.
 
@@ -164,7 +166,7 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
 | `npm run scenarios` | Capture the five scenario starting positions from scripted campaigns |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
-| `npm run models` | Rebuild the model library with Blender and gltfpack. The [modeling guide](modeling/README.md) describes the optional toolchain. |
+| `npm run models` | Rebuild the models and illustrated wall sheet with Blender, gltfpack and FFmpeg. See the [modeling guide](modeling/README.md). |
 | `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |
 
 For the optional engine checks, install compatible Playwright builds with `npx playwright-core install firefox webkit` and ensure their system libraries are available. For the main browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. To run a scripted campaign under fog of war use `npm run trial -- '{"fog":true}'`. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.

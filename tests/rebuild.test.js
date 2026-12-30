@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { restore, serialize } from '../src/saves.js'
 import { createGame, order, stat as R, tile } from '../src/sim.js'
+import { wallShape } from '../src/walls.js'
 const bytes = readFileSync(new URL('../public/lastlight.wasm', import.meta.url))
 async function game() {
   const g = await createGame(bytes, 42, { mode: 1 })
@@ -144,6 +145,28 @@ test('repairing a line is all-or-nothing across different walls, gates and level
   assert.equal(g.owner[tile(6, 0)], -1)
   assert.equal(g.b[g.owner[tile(6, 1)] * 7 + 5], 3)
   assert.equal(g.b[g.owner[tile(6, 2)] * 7 + 5], 2)
+})
+test('wall joins follow live WASM ownership through salvage, breach, reload and rebuilding', async () => {
+  const g = await game()
+  const center = build(g, 5, 6, 1, 2)
+  const here = () => wallShape(g, 5, 6, 1, g.b[center * 7 + 5])
+  build(g, 17, 7, 1)
+  build(g, 18, 6, 2)
+  const corner = here()
+  assert.equal(corner.mesh, 'b5t2Bend')
+  assert.equal(corner.mask, 9)
+  const branch = build(g, 5, 6, 0)
+  assert.equal(here().mesh, 'b5t2Tee')
+  assert.equal(g.call(11, branch), 0)
+  assert.equal(here(), corner)
+  const lost = breach(g, 7, 1)
+  assert.equal(here().mask, 10)
+  const save = serialize(g)
+  g.reset(13)
+  restore(g, save)
+  assert.equal(here().mask, 10)
+  assert.equal(g.call(82, lost, 1), 0)
+  assert.equal(here(), corner)
 })
 test('save import accepts older saves and rejects invented, overlapping or malformed plans', async () => {
   const g = await game()

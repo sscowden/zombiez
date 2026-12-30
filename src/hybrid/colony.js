@@ -8,10 +8,11 @@ const clamp = (n) => Math.min(1, Math.max(0, n))
 
 // Socket coordinates are exported with each mesh in tile units. A turret,
 // its muzzle, the tracer and the physical pool of light use the same bearing.
-export function colony(g, c, project, combat, orientation) {
+export function colony(g, c, project, combat) {
   const gates = new Map()
-  function site(models, k, tier) {
+  function site(models, k, tier, shape) {
     if (!models) return
+    if (shape?.mesh) return models.meshes.get(shape.mesh)
     const id = 'b' + k
     const { meshes } = models
     if (tier > 1) {
@@ -21,19 +22,19 @@ export function colony(g, c, project, combat, orientation) {
     if (k <= 2 && g.s[R.region]) return meshes.get(id + 'r' + g.s[R.region]) ?? meshes.get(id)
     return meshes.get(id)
   }
-  function facingFor(k, x, z) {
-    if ([5, 17, 18, 19, 40].includes(k)) return orientation(x, z) === 25 ? HALF : 0
+  function facingFor(k, x, z, shape) {
+    if (shape?.mesh) return shape.yaw
     if (k === 6 || k === 42) return Math.round(Math.atan2(-z, x) / HALF) * HALF
     return 0
   }
-  function preview(scene, hovered) {
+  function preview(scene, hovered, shape) {
     const { k, ok } = hovered
-    const mesh = site(scene, k, 1)
+    const mesh = site(scene, k, 1, shape)
     if (!mesh) return false
     const n = g.spec[k][6] || 1,
       x = hovered.x + (n - 1) / 2,
       z = hovered.z + (n - 1) / 2
-    const yaw = facingFor(k, x, z),
+    const yaw = facingFor(k, x, z, shape),
       m = mesh.meta
     const place = (part, [a, h, b] = [0, 0, 0], pitch = 0) => {
       if (part)
@@ -48,10 +49,11 @@ export function colony(g, c, project, combat, orientation) {
           ok,
         )
     }
+    if (shape.footing) scene.preview(shape.footing.mesh, x, 0, z, shape.footing.yaw, 1, 0, ok)
     place(mesh.name)
     if (m.lens) place('searchlamp', m.lens)
     if (m.gun) place(m.turret ?? 'rifle', m.gun, k === 23 ? 1.01 : 0)
-    if (m.gate) place(k === 17 ? 'shutter' : 'blast')
+    if (m.gate) place(m.door, [0, 0.026, 0])
     if (m.rotor) place('blades', m.rotor)
     if (m.radar) place('scanner', m.radar)
     if (m.pivot) place('rocker', m.pivot)
@@ -62,13 +64,12 @@ export function colony(g, c, project, combat, orientation) {
           scene.preview('tyre', x + 0.373 * s, 0.183, z + b, s < 0 ? Math.PI : 0, 1, 0, ok)
     return true
   }
-  function draw(scene, mesh, i, x, z, t, tick, scale, day, traffic = 0) {
+  function draw(scene, mesh, facing, i, x, z, t, tick, scale, day, traffic = 0) {
     const { b, s, uf } = g
     const k = b[i],
       tier = b[i + 5]
     const { lights, add } = scene,
       m = mesh.meta
-    const facing = facingFor(k, x, z)
     const ca = Math.cos(facing),
       sa = Math.sin(facing)
     const world = ([a, h, b], offset = 0) => [x + ca * a + sa * b, h + offset, z - sa * a + ca * b]
@@ -179,7 +180,9 @@ export function colony(g, c, project, combat, orientation) {
         ? previous.value + (open - previous.value) * clamp((tick - previous.tick) * 0.45)
         : open
       gates.set(i, { value: fraction, tick })
-      add(k === 17 ? 'shutter' : 'blast', x, 0.026, z, facing, 1, 0, 1 - 0.96 * fraction, 1, 1, true)
+      const height = 1 - 0.96 * fraction
+      add(m.door, x, 0.026, z, facing, 1, 0, height, 1, 1, true)
+      return { model: scene.meshes.get(m.door), rise: 0.026, height }
     }
     if (m.lens && (k !== 24 || powered === 1)) {
       const [lx, ly, lz] = world(m.lens)

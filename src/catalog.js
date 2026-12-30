@@ -43,7 +43,14 @@ export const catalog = [
     0.27,
     'Provides 6 stone per cycle per level. Foundries use stone to refine steel.',
   ],
-  ['Wall', 24, 1.1, 1.24, 0.25, 'Drag to draw barricades. Leave gaps for gates so your troops can pass.'],
+  [
+    'Wall',
+    24,
+    1.1,
+    1.24,
+    0.25,
+    'Drag to build. Corners and junctions form automatically. Leave a tile for a gate.',
+  ],
   [
     'Watchtower',
     5,

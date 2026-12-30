@@ -2,6 +2,7 @@
 // a simulated driver reset. Exercise the portable build in both cases.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { checkWalls } from './wall-controls.js'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -51,6 +52,7 @@ for (const webgl of process.env.GL_ONLY ? [true] : [false, true]) {
     if (webgl) await glOK()
     if (!webgl) {
       await checkEdgeScroll(page)
+      await checkWalls(page, shot, 'canvas')
       await shot('fallback')
       assert.ok(
         await page.evaluate(() => {

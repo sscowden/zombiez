@@ -1,3 +1,22 @@
+// Fill these strips in a single pass, so adjacent walls share a continuous
+// silhouette without doubling the opacity at corners and crossings.
+export function wallShadow(path, art, x, z, project, scale, dusk) {
+  const h = art.top * scale * project.vertical
+  const dx = h * dusk * 0.73
+  const dy = h * (0.22 + 0.12 * Math.abs(dusk))
+  for (const [[ax, az], [bx, bz]] of art.segments) {
+    let a = project(x + ax, z + az)
+    let b = project(x + bx, z + bz)
+    // Keep all polygons wound alike, even where two shadows overlap.
+    if ((b[0] - a[0]) * dy < (b[1] - a[1]) * dx) [a, b] = [b, a]
+    path.moveTo(...a)
+    path.lineTo(...b)
+    path.lineTo(b[0] + dx, b[1] + dy)
+    path.lineTo(a[0] + dx, a[1] + dy)
+    path.closePath()
+  }
+}
+
 // Project a low-resolution alpha silhouette onto the ground along the
 // sun vector. Cache one softened silhouette per sprite, even for a forest.
 export function sunlight(sprite) {

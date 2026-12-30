@@ -25,13 +25,16 @@ mill()
 defense.rifle()
 for tier in (1, 2):
     defense.watch(tier)
-    defense.wall(5, tier)
-    defense.gate(40, tier)
-defense.gate()
-defense.wall(18)
-defense.shutter()
-defense.shutter(True)
-defense.entanglement()
+for joint in defense.JOINTS:
+    for tier in (1, 2):
+        defense.wall(5, tier, joint)
+        defense.gate(40, tier, joint)
+    defense.gate(17, 1, joint)
+    defense.wall(18, 1, joint)
+    defense.entanglement(joint)
+for steel in (False, True):
+    defense.shutter(steel)
+    defense.shutter(steel, bend=True)
 defense.mines()
 defense.guns()
 for k in (22, 23, 28, 41):

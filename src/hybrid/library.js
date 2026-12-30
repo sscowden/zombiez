@@ -1,6 +1,7 @@
 import { names } from '../catalog.js'
 import { troop } from '../sim.js'
 import { upgradeArt } from '../art.js'
+import { wallFamilies } from '../walls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer/decoder'
 
@@ -19,6 +20,14 @@ export function validate(models) {
     if (k < 3) for (const region of [1, 2, 3]) requireMesh(id + 'r' + region)
     for (const tier of [2, 3])
       if (upgradeArt(k, tier) && upgradeArt(k, tier) !== upgradeArt(k, tier - 1)) requireMesh(id + 't' + tier)
+  }
+  for (const base of wallFamilies) {
+    for (const joint of ['', 'Bend', 'Tee', 'Cross']) {
+      const name = base + joint
+      requireMesh(name)
+      const { gate, door } = models.get(name).meta
+      if (gate) requireMesh(door)
+    }
   }
   for (const key of [
     'shell',
@@ -95,7 +104,8 @@ async function load() {
       indices: geometry.index.array,
       meta: obj.userData,
       height: max.y,
-      width: Math.hypot(max.x - min.x, max.z - min.z),
+      // A corner or its gate can sit off-center within the tile.
+      radius: Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z)),
     })
   })
   if (!texture) throw Error('Missing outpost materials')
