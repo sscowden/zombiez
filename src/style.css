@@ -1701,10 +1701,10 @@ section.armory {
     padding: 5px;
   }
 }
-#tabs :is(#clearland, #noise) {
+#tabs :is(#clearland, #noise, #cover) {
   flex: 0.44;
 }
-#tabs :is(#clearland, #noise) svg {
+#tabs :is(#clearland, #noise, #cover) svg {
   width: 17px;
   height: 17px;
 }
@@ -1738,10 +1738,10 @@ section.armory {
   #tabs button {
     font-size: 11px;
   }
-  #tabs :is(#clearland, #noise) {
+  #tabs :is(#clearland, #noise, #cover) {
     flex: 0.59;
   }
-  #tabs :is(#clearland, #noise) svg {
+  #tabs :is(#clearland, #noise, #cover) svg {
     width: 14px;
     height: 14px;
   }
@@ -2368,5 +2368,55 @@ section.archive {
   }
   #context .condition[data-find] {
     padding: 2px 3px;
+  }
+}
+
+#cover-panel {
+  border-top: 1px solid #394b49;
+  margin-top: 7px;
+  padding-top: 7px;
+  display: grid;
+  gap: 6px;
+}
+#cover-status {
+  font-size: 15px;
+  color: #d9eee9;
+}
+.cover-key {
+  display: flex;
+  gap: 5px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.cover-key span {
+  color: #ffca78;
+}
+.cover-key span:nth-child(2) {
+  color: #76ebd9;
+}
+.cover-key span:nth-child(3) {
+  color: #ff8b72;
+}
+#next-gap {
+  border: 1px solid #99614f70;
+  background: #37241fe6;
+  border-radius: 3px;
+  padding: 5px;
+  color: #ffaf85;
+  font-size: 14px;
+}
+#next-gap:disabled {
+  background: #14342e99;
+  border-color: #56837970;
+  color: #9bdec4;
+  cursor: default;
+}
+@media (max-width: 700px) {
+  .cover-key span,
+  #next-gap {
+    font-size: 12px;
+  }
+  #cover-panel {
+    gap: 3px;
   }
 }

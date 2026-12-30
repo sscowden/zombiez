@@ -57,6 +57,7 @@ Scenario autosaving is off. **Esc → Back to campaign** restores the colony you
 | L, click the selection count | Center the view on the selected troops |
 | Ctrl + 1–4, Alt + 1–4 | Assign and recall squads |
 | F | Locate an active distress signal or escort |
+| U | Map fixed gun coverage. Locate jumps to the next gap. Gold means one weapon and teal means overlapping fire. |
 | B, N | Clear land or toggle the noise overlay |
 | T, I, M | Research, armory and trade |
 | O | Play a scenario |

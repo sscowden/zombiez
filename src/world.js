@@ -1,3 +1,4 @@
+import { gunMap } from './coverage.js'
 import { observationMap } from './visibility.js'
 import { drawRescue } from './rescue.js'
 import { activity } from './activity.js'
@@ -60,6 +61,7 @@ export async function makeWorld(canvas, g) {
   const base = ground.getContext('2d'),
     c = fx.getContext('2d')
   const shadeMap = observationMap(g)
+  const coverage = gunMap(g, project)
   const drawWeather = weather(g, c)
   const workers = activity(g, project)
   const occupied = new Uint8Array(512 * 512)
@@ -701,6 +703,7 @@ export async function makeWorld(canvas, g) {
     gpu.end(daylight, g.s[R.region], combat.heat, scale, u)
     drawWeather(t, daylight, width, height)
     combat.draw(dt, alpha)
+    coverage.draw(c)
     surveyWork(t)
     highlight()
     if (marked) {
@@ -714,6 +717,7 @@ export async function makeWorld(canvas, g) {
   return {
     pictures,
     shadeMap,
+    coverage,
     portrait,
     sprite,
     renew() {

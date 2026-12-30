@@ -224,6 +224,10 @@ export function initHUD(g, world) {
    <button id="assign"></button>
   </div>
   <div id="crews"></div><div id="noise-status" hidden></div>
+  <div id="cover-panel" hidden><strong id="cover-status"></strong>
+   <div class="cover-key"><span>1 gun</span><span>Overlap</span><span>Gap ×</span></div>
+   <button id="next-gap" title="Locate the next uncovered approach"></button>
+  </div>
  </div>
  <div id="operations">
   <div id="links" class="panel">
@@ -241,7 +245,7 @@ export function initHUD(g, world) {
  <div id="dock">
   <div id="context" hidden class="panel"></div>
   <div class="panel" id="drawer">
-   <div id="tabs">${tabs.map(([name], i) => `<button data-tab="${i}">${name}</button>`).join('')}<button id="clearland" title="Clear trees and rubble [B]" aria-label="Clear land" aria-pressed="false">${icon('pickaxe')}</button><button id="noise" title="Show noise [N]" aria-label="Noise overlay" aria-pressed="false">${icon('audio-lines')}</button><button id="fold" title="Collapse construction">${icon('chevron-down')}</button></div>
+   <div id="tabs">${tabs.map(([name], i) => `<button data-tab="${i}">${name}</button>`).join('')}<button id="clearland" title="Clear trees and rubble [B]" aria-label="Clear land" aria-pressed="false">${icon('pickaxe')}</button><button id="cover" title="Gun coverage [U]" aria-label="Gun coverage" aria-pressed="false">${icon('shield')}</button><button id="noise" title="Show noise [N]" aria-label="Noise overlay" aria-pressed="false">${icon('audio-lines')}</button><button id="fold" title="Collapse construction">${icon('chevron-down')}</button></div>
    <div id="build"></div>
   </div>
  </div>

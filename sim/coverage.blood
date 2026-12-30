@@ -1,0 +1,38 @@
+namespace lastlight;
+
+// Read-only planning layer. Cache each count at tile centers, with the same
+// effective range, offline test and strict radius used in automated fire.
+// Negative means an exposed walkable approach within two tiles of a site.
+// Only mark land actually within sight. No threat or path data is returned.
+priv fn coverage(mut g:Game) -> i32 {
+    for p in 0..3481 { g.cover[p] = 0 }
+    let active:i32 = 0
+    for i in 0..g.s[17].to_u64() {
+        let b = g.buildings[i]
+        if b.hp <= 0 || trap(b.kind) { continue }
+        let id = gun_for(b.kind)
+        let live = id != 15 && g.priority[i] != 5 && gun_offline(g,id) == 0
+        if live { active += 1 }
+        let r = if live { gun_range(g,b.kind,b.level).to_f32()/100.0 } else { 0.0 }
+        let margin = (SPECS[b.kind.to_u64()][6]-1).to_f32()*0.5
+        let radius = std.num.max(r.to_i32()+1,4)
+        let x = std.f32.round(b.x).to_i32()+29
+        let z = std.f32.round(b.z).to_i32()+29
+        for row in std.num.max(0,z-radius).to_u64()..=std.num.min(58,z+radius).to_u64() {
+            let dz = row.to_f32()-29.0-b.z
+            for col in std.num.max(0,x-radius).to_u64()..=std.num.min(58,x+radius).to_u64() {
+                let p = row*59+col
+                if !ground(g,p) || (g.s[FOG] != 0 && g.vision[p] != 2) { continue }
+                let dx = col.to_f32()-29.0-b.x
+                if d2(dx,dz) < r*r {
+                    g.cover[p] = std.num.max(g.cover[p],0)+1
+                } else if g.cover[p] == 0 && g.owner[p] < 0 {
+                    let ax = std.f32.max(0.0,std.f32.max(dx,-dx)-margin)
+                    let az = std.f32.max(0.0,std.f32.max(dz,-dz)-margin)
+                    if d2(ax,az) <= 4.0 { g.cover[p] = -1 }
+                }
+            }
+        }
+    }
+    active
+}

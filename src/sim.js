@@ -83,6 +83,7 @@ export const layout = {
   rounds: 7 * 1280,
   rescue: 4,
   vision: 3481,
+  cover: 3481,
 }
 
 export async function createGame(bytes, seed = 42, options = {}) {

@@ -51,7 +51,8 @@ let cursor = null,
   costMs = 0,
   frames = 0,
   sampleStart = last
-let noiseOverlay = false
+let noiseOverlay = false,
+  coverOverlay = false
 let tab = 0,
   buttons = []
 const alerts = new Map()
@@ -270,6 +271,20 @@ function update() {
   $('#noise').setAttribute('aria-pressed', String(noiseOverlay))
   $('#noise-status').hidden = !noiseOverlay
   if (noiseOverlay) $('#noise-status').textContent = `Noise ${s[R.volume]} · 70 wakes sleepers`
+  $('#cover').classList.toggle('active', coverOverlay)
+  $('#cover').setAttribute('aria-pressed', String(coverOverlay))
+  $('#cover-panel').hidden = !coverOverlay
+  if (coverOverlay) {
+    const map = world.coverage
+    map.refresh(true)
+    const point = cursor ? world.point(...cursor).map(Math.round) : null
+    $('#cover-status').textContent = map.status(point)
+    const n = map.gaps
+    $('#next-gap').disabled = n === 0
+    $('#next-gap').textContent = n
+      ? n + ' exposed tile' + (n === 1 ? '' : 's') + ' · Locate →'
+      : 'No visible gaps'
+  }
   const crews = $('#crews')
   for (let j = 0; j < 2; j++) {
     const slot = R.jobs + 2 * j,
@@ -676,9 +691,32 @@ for (const btn of document.querySelectorAll('[data-tab]'))
 $('#clearland').onclick = () => selectTool(46)
 $('#noise').onclick = () => {
   noiseOverlay = !noiseOverlay
+  coverOverlay = false
+  world.coverage.refresh(false)
   world.survey(noiseOverlay)
   update()
 }
+$('#cover').onclick = () => {
+  coverOverlay = !coverOverlay
+  noiseOverlay = false
+  world.survey(false)
+  if (!coverOverlay) world.coverage.refresh(false)
+  update()
+}
+$('#next-gap').onclick = () => {
+  const spot = world.coverage.nextGap()
+  if (!spot) return
+  const [x, z] = spot
+  world.focus((x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2)
+  world.mark(x, z)
+  highlight()
+}
+bindTip($('#cover'), () =>
+  info(
+    'Gun coverage · U',
+    'Gold tiles have one fixed gun in range. Teal means overlapping fire. A red × marks unguarded tiles within two tiles of your buildings. Offline and silent guns are excluded.',
+  ),
+)
 bindTip($('#clearland'), () =>
   info(
     'Clear land · B',
@@ -1058,6 +1096,7 @@ window.onkeydown = (e) => {
   if (k === 'b') $('#clearland').click()
   if (k === 'f' && g.rescue[0]) $('#locate').click()
   if (k === 'n') $('#noise').click()
+  if (k === 'u') $('#cover').click()
   if (k === 'home') world.focus()
   if (k === 'f3') $('#performance').hidden = !$('#performance').hidden
 }
