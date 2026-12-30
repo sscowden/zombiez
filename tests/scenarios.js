@@ -87,7 +87,7 @@ try {
   await page.waitForFunction(
     () => {
       const left = Number(document.querySelector('#timer').textContent.replaceAll(',', ''))
-      return left < 16700 && left > 5000
+      return left < 17800 && left > 5000
     },
     null,
     { timeout: 35000 },
@@ -95,13 +95,17 @@ try {
   await key('Space')
   await page.locator('#start').waitFor()
   await shot('four-fronts')
+  assert.equal(await page.locator('#actions button:disabled').count(), 6)
+  await key('Space')
   const step = ((900 / 18.8) * 0.77) / 1.24
+  // Launch both aircraft while the exposed flight deck is still standing.
+  // No additional tactical pause between support orders.
   for (const [hotkey, x, z] of [
-    ['e', -9, 9],
-    ['q', -11, -11],
-    ['c', 8, -8],
     ['x', -9, 9],
     ['v', 6, 6],
+    ['q', -11, -11],
+    ['c', 8, -8],
+    ['e', -9, 9],
   ]) {
     const px = 720 + (x - z) * Math.SQRT1_2 * step,
       py = 450 + ((x + z) * Math.SQRT1_2 + 0.37) * step * 0.604

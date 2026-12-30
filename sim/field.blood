@@ -81,7 +81,7 @@ priv fn task_order(mut g:Game, command:i32, x:i32, z:i32) -> i32 {
         let i = x+(a%3).to_i32()-1
         let j = z+(a/3).to_i32()-1
         if i < -29 || i > 29 || j < -29 || j > 29 { continue }
-        if ground(g,tile(i,j)) && (i == x || j == z) { break true }
+        if walkable(g,tile(i,j)) && (i == x || j == z) { break true }
     } else { false }
     if !open { return 37 }
     if g.s[4] < LABOR { return 8 }

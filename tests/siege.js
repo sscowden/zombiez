@@ -88,6 +88,7 @@ try {
     await top.evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
     'resource bar fits on a full stockpile',
   )
+  await key('Space')
   for (const [keyName, point] of [
     ['c', [1090, 451]],
     ['x', [760, 303]],
@@ -101,7 +102,6 @@ try {
     await page.mouse.click(...point)
   }
   assert.equal(await page.locator('#actions button:disabled').count(), 4)
-  await key('Space')
   await page.waitForTimeout(760)
   await shot('flyover')
   await page.waitForTimeout(850)

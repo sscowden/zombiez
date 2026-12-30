@@ -173,7 +173,7 @@ export async function makeWorld(canvas, g) {
     base.setTransform(dpr, 0, 0, dpr, 0, 0)
     dirty = true
   }
-  function reset() {
+  function reset(keepCamera = false) {
     const local = settlements[g.s[R.region]]
     for (let k = 0; k < 3; k++) {
       types[k] = local.cell + k
@@ -182,17 +182,19 @@ export async function makeWorld(canvas, g) {
     }
     map = paintTerrain(g, images.at(-2), images.at(-1))
     land = scene ? landscape(g, map, cast) : null
-    rotate(-turn, elevation - pitch)
-    u = 0
-    v = -0.37
-    zoom = 1
+    if (!keepCamera) {
+      rotate(-turn, elevation - pitch)
+      u = 0
+      v = -0.37
+      zoom = 1
+    }
     workers.rebuild()
     combat.reset()
     buildings.reset()
     motors.reset()
     vehicleDirections.fill(-1)
     aim = null
-    daylight = 1
+    daylight = Math.min(1, g.s[9] / 270)
     resize()
   }
   function point(x, y) {
@@ -612,6 +614,7 @@ export async function makeWorld(canvas, g) {
       c.restore()
     }
     const tick = s[15] + alpha
+    workers.draw(gpu, scale, tick)
     hits = []
     for (let i = 0; i < s[17] * 7; i += 7) {
       if (b[i + 3] <= 0) continue
@@ -630,7 +633,7 @@ export async function makeWorld(canvas, g) {
       const dep = depth(x, z)
       const cell = upgrade?.[0] ?? (k === 5 ? orientation(x, z) : types[k])
       const model = buildings.site(models, k, tier)
-      if (model) buildings.draw(models, model, i, x, z, t, tick, scale, daylight)
+      if (model) buildings.draw(models, model, i, x, z, t, tick, scale, daylight, workers.traffic[i / 7])
       else gpu.draw(cell, a, y, w * side, h, dep, (k === 5 ? 0.89 : 1.04) + 0.038 * (tier - 1))
       hits.push(
         model
@@ -647,7 +650,6 @@ export async function makeWorld(canvas, g) {
         c.fillRect(a + 1, m - 4, 3, 8)
       }
     }
-    workers.draw(gpu, scale, tick)
     const marked = aim && aim.until > performance.now()
     for (let i = 0; i < s[18]; i++) {
       const j = i * 6,

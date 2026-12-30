@@ -43,7 +43,7 @@ export const catalog = [
     0.27,
     'Provides 6 stone per cycle per level. Foundries use stone to refine steel.',
   ],
-  ['Wall', 24, 1.1, 1.24, 0.25, 'Drag to draw cheap barricades. Troops climb over them slowly.'],
+  ['Wall', 24, 1.1, 1.24, 0.25, 'Drag to draw barricades. Leave gaps for gates so your troops can pass.'],
   [
     'Watchtower',
     5,
@@ -118,7 +118,7 @@ export const catalog = [
     1.15,
     1.26,
     0.25,
-    'Steel reinforcement resists impacts and absorbs two damage from each hit. Drag to build.',
+    'Blocks troops and infected. Absorbs two damage from each hit. Use gates for passage.',
   ],
   [
     'Razor wire',
@@ -458,10 +458,12 @@ export const errors = [
   'Both work parties are busy',
   'Another crew is clearing this area',
   'Choose the edge of a clearing',
-  'No route for these troops · Clear a path first',
+  'No route for these troops · Leave a gap or build a gate',
   'Too little space for the formation',
   'Out of sight · Send a scout or build a watchtower',
   'Uncharted target · Scout this area first',
+  'Troops in the way · Move them before building',
+  'Resume the game to fire support',
 ]
 export function reason(g, code, k) {
   const spec = g.spec[k]

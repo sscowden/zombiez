@@ -173,7 +173,11 @@ function support(g, k) {
         ? control('', `Recharging · ${remaining}s`, true)
         : code
           ? control('data-option="armory"', errors[code] + ' · Armory')
-          : control(`data-arm="${k}"`, `Aim support · ${p.key}`),
+          : control(
+              `data-arm="${k}"`,
+              g.s[R.paused] ? 'Resume to fire support' : `Aim support · ${p.key}`,
+              !!g.s[R.paused],
+            ),
     )
   )
 }

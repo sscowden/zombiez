@@ -30,6 +30,30 @@ try {
   }
   await page.goto(new URL('../Lastlight.html', import.meta.url).href)
   await page.locator('#start').waitFor({ timeout: 19000 })
+  // Use actual map clicks to close the starting perimeter while paused.
+  // One ranger starts inside and five outside, so the group cannot rally.
+  const ground = (x, z) => [
+    720 + ((x - z) * Math.SQRT1_2 * 900) / 18.8,
+    450 + ((x + z) * Math.SQRT1_2 + 0.37) * (900 / 18.8) * 0.604,
+  ]
+  await key('5')
+  await page.mouse.click(...ground(4, -2))
+  assert.match(await get('#notice'), /Troops in the way/i)
+  for (const [x, z] of [
+    [0, 5],
+    [0, -5],
+    [5, 0],
+    [5, 1],
+    [-5, 0],
+  ])
+    await page.mouse.click(...ground(x, z))
+  assert.equal(parseInt(await get('.resource:first-child b')), 335)
+  await key('r')
+  await page.mouse.click(...ground(3, 0), { button: 'right' })
+  assert.match(await get('#notice'), /No route.*gate/i)
+  await shot('sealed-perimeter')
+  await key('Escape')
+
   const buttons = new Set()
   for (const [i, [name, items]] of tabs.entries()) {
     await click('[data-tab="' + i + '"]')

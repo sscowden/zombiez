@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "portable": "npm run wasm && node scripts/portable.js",
     "test:engines": "npm run portable && node tests/engines.js",
-    "test:browser": "npm run portable && node tests/browser.js && node tests/command.js && node tests/catalog.js && node tests/siege.js && node tests/compatibility.js && node tests/hybrid.js && node tests/touch.js && node tests/rescue.js && node tests/scouting.js && node tests/scenarios.js && node tests/archive.js && node tests/specialists.js && node tests/planning.js",
+    "test:browser": "npm run portable && node tests/browser.js && node tests/debug.js && node tests/command.js && node tests/catalog.js && node tests/siege.js && node tests/compatibility.js && node tests/hybrid.js && node tests/touch.js && node tests/rescue.js && node tests/scouting.js && node tests/scenarios.js && node tests/archive.js && node tests/specialists.js && node tests/planning.js",
     "art": "sh scripts/art.sh",
     "models": "sh modeling/rebuild.sh",
     "trial": "node scripts/trial.js",

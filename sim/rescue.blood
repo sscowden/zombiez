@@ -56,7 +56,14 @@ priv fn escort(mut g:Game) {
     for i in 0..g.s[18].to_u64() {
         let u = g.guards[i]
         let d = d2(u.x-x,u.z-z)
-        if d <= best { best = d; leader = i.to_i32()+1 }
+        if d > best { continue }
+        // A person close to the edge of a tile can be within 1.8 tiles
+        // of a beacon on the far side of a wall. Require an open step.
+        let here = pos(u.x,u.z)
+        if std.i32.abs((here%59).to_i32()-p%59) > 1 || std.i32.abs((here/59).to_i32()-p/59) > 1 { continue }
+        if !step_open(g,here,p.to_u64(),true) { continue }
+        best = d
+        leader = i.to_i32()+1
     }
     if leader == 0 { g.rescue[2] = 0; return }
     if g.rescue[2]%20 == 0 { disturb(mut g,x,z,6) }

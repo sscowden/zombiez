@@ -1,5 +1,9 @@
 namespace lastlight;
 
+// Tactical pause is a live input lock. It is cleared by reset and excluded
+// from portable saves. Planning and construction remain available.
+priv const PAUSED:u64 = 139
+
 @repr(C)
 @derive(Copy)
 pub struct Building { kind: i32, x: f32, z: f32, hp: i32, max_hp: i32, level: i32, cd: i32 }
@@ -64,6 +68,7 @@ priv fn put(mut g: Game, k: u64, x: i32, z: i32) {
         g.patrol[g.s[18].to_u64()] = IDLE
         g.roster[g.s[18].to_u64()] = Member { kind:k.to_i32(), team:0, selected:0, goal:0, quiet:0 }
         g.guards[g.s[18].to_u64()] = Guard { x:a, z:b, hp:s[5], cd:0, tx:a, tz:b }
+        stand_clear(mut g,g.s[18].to_u64())
         g.s[18] += 1
         return
     }
@@ -80,6 +85,7 @@ priv fn put(mut g: Game, k: u64, x: i32, z: i32) {
     g.buildings[id.to_u64()] = Building { kind:k.to_i32(), x:a, z:b, hp:s[5], max_hp:s[5], level:1, cd:0 }
     if id == g.s[17] { g.s[17] += 1 }
     g.s[20] = 1
+    g.s[22] = 0
 }
 
 priv fn valid(g: Game, k: u64, x: i32, z: i32) -> i32 {
@@ -92,6 +98,14 @@ priv fn valid(g: Game, k: u64, x: i32, z: i32) -> i32 {
             let j = tile(x+a.to_i32(),z+b.to_i32())
             if g.s[FOG] != 0 && g.vision[j] < 2 { return 40 }
             if g.owner[j] >= 0 || g.terrain[j] != 0 || g.supplies[j] > 0 || (g.rescue[1] == 0 && g.rescue[0] == j.to_i32()+1) { return 1 }
+        }
+    }
+    if !troop(k) && solid(k.to_i32()) {
+        for i in 0..g.s[18].to_u64() {
+            let p = pos(g.guards[i].x,g.guards[i].z)
+            let a = (p%59).to_i32()-29-x
+            let b = (p/59).to_i32()-29-z
+            if a >= 0 && a < n && b >= 0 && b < n { return 42 }
         }
     }
     let cx = x.to_f32() + (n-1).to_f32()*0.5
@@ -111,6 +125,7 @@ priv fn valid(g: Game, k: u64, x: i32, z: i32) -> i32 {
 priv fn demolish(mut g: Game, id: i32) {
     g.buildings[id.to_u64()].hp = 0
     g.s[20] = 1
+    g.s[22] = 0
     for i in 0..3481 {
         if g.owner[i] == id { g.owner[i] = -1 }
     }
@@ -220,7 +235,11 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     } else if command == 18 {
         restore_paths(mut g)
     } else if command == 17 { return rally(mut g,x,z)
+    } else if command == 89 {
+        g.s[PAUSED] = if x == 0 { 0 } else { 1 }
+        return 0
     } else if command == 15 {
+        if g.s[PAUSED] != 0 { return 0 }
         for _ in 0..x.to_u64() { if g.s[13] != 0 { break }; tick(mut g) }
     } else if command == 16 { return SPECS[x.to_u64()][z.to_u64()]
     } else if command >= 9 && command <= 11 {

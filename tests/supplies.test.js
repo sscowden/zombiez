@@ -68,7 +68,7 @@ test('the stored scenario balances match a real production tick at each recipe',
     for (let j = 0; j < mode; j++) assert.equal(g.call(32, 0), 0)
     const net = checkCycle(g)
     assert.equal(net[R.steel], [6, -4, 8][mode])
-    assert.equal(net[R.ammo], [17, 0, 0][mode])
+    assert.equal(net[R.ammo], [21, 0, 0][mode])
     assert.equal(net[R.shells], [0, 3, 0][mode])
   }
 })

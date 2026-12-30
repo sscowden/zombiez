@@ -12,6 +12,8 @@ export const volumeLabels = {
 const defaults = {
   quality: 'auto',
   hybrid: true,
+  fps: true,
+  debug: false,
   volume: 90,
   effects: 100,
   environment: 100,
@@ -36,7 +38,7 @@ function read() {
 }
 export const prefs = read()
 export function changeSetting(id, value) {
-  if (id === 'reset') Object.assign(prefs, defaults)
+  if (id === 'reset') Object.assign(prefs, defaults, { debug: prefs.debug })
   else if (Object.hasOwn(defaults, id)) prefs[id] = value
   try {
     localStorage.setItem(key, JSON.stringify(prefs))
@@ -52,6 +54,7 @@ export function optionsPanel({ available = true } = {}) {
     )
     .join('')}</div>
   <p>Automatic adjusts resolution during heavy fighting. Full detail keeps edges smooth as you move.</p>
+  <label><input type="checkbox" id="show-fps" ${prefs.fps ? 'checked' : ''}> Show FPS on the minimap</label>
   <label><input type="checkbox" id="gentle" ${prefs.gentle ? 'checked' : ''}> Reduce flashes and moving weather</label>
   <h3>Sound</h3>
   ${Object.entries(volumeLabels)

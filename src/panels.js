@@ -3,9 +3,9 @@ import { supplies } from './supplies.js'
 import { repairs } from './rebuild.js'
 import { scenarios } from './scenarios.js'
 import { surveyed } from './visibility.js'
-import { optionsPanel } from './preferences.js'
+import { optionsPanel, prefs } from './preferences.js'
 import { supportArt } from './art.js'
-import { stat as R, regionNames, modes, difficulties } from './sim.js'
+import { stat as R, regionNames, modes, difficulties, defaultDifficulty } from './sim.js'
 import { names, tools, front, research, faculties, climates, campaigns, resources } from './catalog.js'
 import { icon, art, amount } from './hud.js'
 import { readSave } from './saves.js'
@@ -27,6 +27,7 @@ export const labels = {
   setup: 'New colony',
   scenarios: 'Scenarios',
   archive: 'Saved colonies',
+  debug: 'Wave rewind',
   confirm: 'Replace colony?',
   end: 'Debrief',
   repairs: 'Repair & rebuild',
@@ -46,7 +47,8 @@ export function objective(g) {
   if (s[4] < 0) return ['Crew shortage', 'Provide more housing', 1]
   if (!s[9])
     return ['Hold the line', front[s[10]] + ' · ' + (s[12] - s[R.beforeWave]).toLocaleString() + ' killed', 0]
-  if (s[10] === 4 && s[9] < 300) return ['Last stand', 'Cover every front. Pause to line up support fire.', 0]
+  if (s[10] === 4 && s[9] < 300)
+    return ['Last stand', 'Cover every front. Use support as the horde closes.', 0]
   if (!site(g, 9)) return ['Refine steel', 'Place a foundry to supply the mills', 9]
   if (!site(g, 10)) return ['Feed the guns', 'Build an ammo mill', 10]
   if (s[R.ammo] < 35) return ['Low ammunition', 'Check the armory and steel supply', -1]
@@ -132,7 +134,7 @@ function armory(g, world) {
  <button class="inline" data-recipe="1">${art[R.ammo]}60 rounds · 3 steel</button>
  <button class="inline" data-recipe="2">${art[R.shells]}1 grenade · 4 steel</button></article></div>
  <button class="inline manage-guns" data-option="batteries">Manage fixed guns & lights</button>
- <small>Support readiness</small>
+ <small>Support readiness${s[R.paused] ? ' · Resume to fire' : ''}</small>
  <div class="tools-list">${tools
    .map(([id, name, key, symbol, cmd, index, ticks, detail], i) => {
      const done = s[index] === 0
@@ -145,14 +147,16 @@ function armory(g, world) {
            ? 'Build flight deck'
            : blocked
              ? 'Resupply'
-             : 'Ready'
-     return `<button data-arm="${i}" class="entry"><img src="${world.portrait(supportArt[i])}" alt=""><span><strong>${name} · ${key}</strong><span>${detail}</span></span><b>${status}</b></button>`
+             : s[R.paused]
+               ? 'Paused'
+               : 'Ready'
+     return `<button data-arm="${i}" class="entry" ${s[R.paused] && ![16, 26].includes(blocked) ? 'disabled' : ''}><img src="${world.portrait(supportArt[i])}" alt=""><span><strong>${name} · ${key}</strong><span>${detail}</span></span><b>${status}</b></button>`
    })
    .join('')}</div>`
 }
 
 const guide = `<div class="guide">
-<article><h3>First daylight</h3><p>Keep the command post alive. Close the gaps with walls or gates. Reinforce the side marked on the minimap and set a second line of guns behind it. Use Space to plan while paused.</p>
+<article><h3>First daylight</h3><p>Keep the command post alive. Walls block movement. Leave a gate so troops can return. Reinforce the side marked on the minimap and set a second line of guns behind it. Use Space to plan while paused. Resume before aiming or firing support.</p>
 <h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The resource bar shows net output per five seconds. Click it to inspect supplies and power after dark.</p>
 <h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three. By day, J repairs standing buildings and rebuilds lost sites. Amber crosses mark the plans.</p></article>
 <article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. In a mixed squad click a portrait to select that role or Shift-click to remove it. L centers the squad. Use Advance (Shift + A) then click to fire at will, stopping to fight before resuming the route. Press P then mark a patrol endpoint. The squad returns to its starting positions and repeats until you move or stop it. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them. U maps fixed gun coverage. Select Locate to jump to a gap.</p>
@@ -160,8 +164,8 @@ const guide = `<div class="guide">
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select a gun to set targeting. Use Fire control in the armory or coverage map to issue an order by weapon type. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
-${[['Space', 'Pause or resume'], ['1–9', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Alt + drag', 'Turn or tilt the 3D view'], ['[ / ]', 'Rotate · comma and period tilt'], ['0', 'Reset camera angle and zoom'], ['F4', 'Hide controls · Tap map to return'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
-<p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
+${[['Space', 'Pause or resume'], ['1–9', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Alt + drag', 'Turn or tilt the 3D view'], ['[ / ]', 'Rotate · comma and period tilt'], ['0', 'Reset camera angle and zoom'], ['F3', 'Performance details'], ['F8', 'Debug mode · Wave rewind'], ['F4', 'Hide controls · Tap map to return'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+<p>Click the radar to jump. Click an alert to inspect an attack. F8 lets you set a checkpoint during play or retry the last wave after a defeat.</p></article></div>`
 
 function situations() {
   return `<p class="briefing">Take over a Keeper colony. Each scenario starts paused and leaves your autosave alone. Use Saved colonies or export a file to keep your progress.</p>
@@ -183,7 +187,7 @@ function setup(g) {
  <div class="biomes">${regionNames.map((name, i) => `<label><input type="radio" name="region" value="${i}" ${s[R.region] === i ? 'checked' : ''}><div class="landscape scene${i}"></div><strong>${name}</strong><span>${climates[i]}</span></label>`).join('')}</div>
  <div class="modes">${modes.map((name, i) => `<label><input type="radio" name="mode" value="${i}" ${s[R.mode] === i ? 'checked' : ''}><strong>${name}</strong><span>${campaigns[i]}</span></label>`).join('')}</div>
  <label class="fog-choice"><input type="checkbox" name="fog" ${s[R.fog] ? 'checked' : ''}><strong>Fog of war</strong><span>Scout to find caches. Infected disappear from view when your patrols leave.</span></label>
- <div class="settings"><label>Difficulty<select name="difficulty">${difficulties.map((n, i) => `<option value="${i}" ${s[R.difficulty] === i ? 'selected' : ''}>${n} · ${[60, 100, 120][i]}% swarm</option>`).join('')}</select></label>
+ <div class="settings"><label>Difficulty<select name="difficulty">${difficulties.map((n, i) => `<option value="${i}" ${defaultDifficulty === i ? 'selected' : ''}>${n} · ${[60, 100, 120][i]}% swarm</option>`).join('')}</select></label>
  <label>Map seed<input name="seed" type="number" value="${Math.floor(Math.random() * 100000000) + 1}" required min="0" max="999999999" step="1"></label>
  <button class="btn primary" type="submit">Deploy colony ${icon('arrow-right')}</button></div></form>`
 }
@@ -204,10 +208,50 @@ function intel(g) {
  <p>${g.rescue[0] ? 'Locate today’s call with F. Select troops, send them to the signal, and hold for four seconds. Noise can attract infected. Guide the escort within four tiles of the command post before dusk.' : 'On even days before the finale, watch for a green signal outside the perimeter. The survivors bring their own supplies. Each pair adds two workers and two gold per cycle.'}</p></article>
  <article><small>Power balance</small><h3>${s[R.power]} spare · ${s[R.gridSize]} generated</h3><p>Solar shuts off at dusk. A deficit suspends research, foundries, pumps, ammo mills, arc spires and floods. Diesel plants consume up to one fuel per level each cycle.</p>${button('supplies', 'Review supplies & power')}</article>`
 }
-export function panel(mode, g, world, stress, mission, canReturn) {
+function debugPanel(g, history, mission) {
+  const { wave, marker, canUndo } = history
+  const ended = !!g.s[13]
+  const label = wave?.daylight ? 'Replay night ' + wave.day : 'Return to loaded battle'
+  const detail = wave?.daylight
+    ? front[wave.side] + ' · ' + wave.size.toLocaleString() + ' incoming · Just before dusk'
+    : 'Night ' + wave?.day + ' · This run began mid-wave'
+  const checkpoint = marker
+    ? (marker.daylight ? 'Day ' : 'Night ') + marker.day + ' · ' + time(marker.elapsed) + ' elapsed'
+    : 'No checkpoint set'
+  const toggle = `<div class="tuning">
+      <label><input type="checkbox" id="debug-mode" ${prefs.debug ? 'checked' : ''}> Enable debug mode</label>
+      <p>The last wave stays in this tab, even after defeat. Press F8 to return here. Restoring a position pauses the game at 1× speed.</p>
+    </div>`
+  const controls = prefs.debug
+    ? `<div class="rewind">
+    <article><small>Last wave</small>
+      ${wave ? `<p>${detail}</p>${button('wave', label, true)}` : '<p>Your first wave will be ready to replay at dusk.</p>'}
+    </article>
+    <article><small>Manual checkpoint</small><p>${checkpoint}</p>
+      ${!ended ? button('mark', marker ? 'Replace checkpoint' : 'Set checkpoint here') : ''}
+      ${marker ? button('marker', 'Restore checkpoint') : ''}
+    </article>
+    ${canUndo ? button('undo', 'Undo last rewind') : ''}
+    </div>`
+    : ''
+  return (
+    toggle +
+    controls +
+    `<p>${
+      mission
+        ? 'Scenario checkpoints stay in this tab. Your campaign saves are safe.'
+        : 'With debug enabled, each dusk updates Saved colonies → Last wave.'
+    }
+    Manual checkpoints and undo are available for this run only.</p>` +
+    `<div class="pair">${button('archive', 'Saved colonies')}${button(ended ? 'end' : 'close', ended ? 'Back to results' : 'Return to colony')}</div>`
+  )
+}
+
+export function panel(mode, g, world, stress, mission, canReturn, history) {
   const s = g.s,
     end = mode === 'end',
     canLoad = !!readSave()
+  const debug = stress ? '' : button('debug', prefs.debug ? 'Wave rewind · F8' : 'Debug mode · F8')
   let title = labels[mode],
     content = ''
   if (mode === 'catalog') content = '<div id="library"></div>'
@@ -218,8 +262,9 @@ export function panel(mode, g, world, stress, mission, canReturn) {
   else if (mode === 'scenarios') content = situations()
   else if (mode === 'archive')
     content =
-      `<p>The latest dawn updates after each campaign night. Manual slots stay here when you start a new colony. Loading a save opens it as your active campaign.</p><div id="saved-slots">Opening local saves…</div>` +
+      `<p>Latest dawn updates after each campaign night. ${prefs.debug ? 'Last wave saves the moment before each campaign attack. ' : ''}Manual slots stay here when you start a new colony. Loading a save opens it as your active campaign.</p><div id="saved-slots">Opening local saves…</div>` +
       (s[13] ? button('end', 'Return to results') : button('menu', 'Back to menu'))
+  else if (mode === 'debug') content = debugPanel(g, history, mission)
   else if (mode === 'options') content = optionsPanel(world.view)
   else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
@@ -249,18 +294,18 @@ export function panel(mode, g, world, stress, mission, canReturn) {
       .map(([n, label]) => `<div><strong>${n.toLocaleString()}</strong><small>${label}</small></div>`)
       .join('')}</div>
    <p>${regionNames[s[R.region]]} · Seed ${g.seed} · ${difficulties[s[R.difficulty]]}</p>` +
-      (!stress ? button('archive', 'Saved colonies') : '') +
+      (!stress ? `<div class="pair">${debug}${button('archive', 'Saved colonies')}</div>` : '') +
       (canLoad && !stress ? button('load', 'Load last save') : '') +
       (canReturn ? button('return', 'Back to campaign') : '') +
       button('retry', mission ? 'Replay scenario' : 'Replay this map') +
       button('setup', 'Choose new run', true)
   } else
     content =
-      `<p>${regionNames[s[R.region]]} · ${modes[s[R.mode]]} · Day ${s[8]} · Seed ${g.seed}</p>` +
+      `<p>${regionNames[s[R.region]]} · ${modes[s[R.mode]]} · ${difficulties[s[R.difficulty]]} · Day ${s[8]} · Seed ${g.seed}</p>` +
       (mission ? `<p class="exercise">${mission.name} · Scenario · Autosave off</p>` : '') +
       button('close', 'Return to colony', true) +
       (canReturn ? button('return', 'Back to campaign') : '') +
-      button('options', 'Sound & display') +
+      `<div class="pair">${button('options', 'Sound & display')}${debug}</div>` +
       `<div class="pair">${button('guide', 'Field manual')}${button('catalog', 'Field catalog')}</div>` +
       button('intel', 'Field report') +
       (!stress

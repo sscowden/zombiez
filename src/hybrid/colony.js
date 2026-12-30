@@ -62,7 +62,7 @@ export function colony(g, c, project, combat, orientation) {
           scene.preview('tyre', x + 0.373 * s, 0.183, z + b, s < 0 ? Math.PI : 0, 1, 0, ok)
     return true
   }
-  function draw(scene, mesh, i, x, z, t, tick, scale, day) {
+  function draw(scene, mesh, i, x, z, t, tick, scale, day, traffic = 0) {
     const { b, s, uf } = g
     const k = b[i],
       tier = b[i + 5]
@@ -169,7 +169,7 @@ export function colony(g, c, project, combat, orientation) {
       c.restore()
     }
     if (m.gate) {
-      let open = 0
+      let open = clamp(traffic)
       for (let j = 0; j < s[18] * 6; j += 6) {
         const distance = Math.hypot(x - uf[j], z - uf[j + 1])
         open = Math.max(open, clamp((1.4 - distance) * 1.71))

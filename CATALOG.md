@@ -34,10 +34,10 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 
 | Name | HP | Size | Cost and demand | Requires | Field use |
 | --- | --- | --- | --- | --- | --- |
-| Wall | 300 | 1×1 | 3 gold, 4 timber | — | Drag to draw cheap barricades. Troops climb over them slowly. |
+| Wall | 300 | 1×1 | 3 gold, 4 timber | — | Drag to draw barricades. Leave gaps for gates so your troops can pass. |
 | Gate | 395 | 1×1 | 12 gold, 5 timber, 3 stone | — | Armored checkpoint. Your squads pass without slowing. Infected have to break through. |
 | Steel gate | 770 | 1×1 | 24 gold, 6 timber, 5 stone, 5 steel | Laminated steel | Allied units pass at full speed. Steel baffles absorb two damage from each hit, down to one. |
-| Plate wall | 850 | 1×1 | 11 gold, 4 stone, 3 steel | Laminated steel | Steel reinforcement resists impacts and absorbs two damage from each hit. Drag to build. |
+| Plate wall | 850 | 1×1 | 11 gold, 4 stone, 3 steel | Laminated steel | Blocks troops and infected. Absorbs two damage from each hit. Use gates for passage. |
 | Pillbox | 920 | 1×1 | 95 gold, 8 timber, 32 stone, 5 steel, 2 workers | Laminated steel | A fortified close-range gun emplacement. Tough enough to build into a wall. |
 | Razor wire | 115 | 1×1 | 8 gold, 3 timber | — | Slows and cuts infected as they move through. Each cut wears the wire down. |
 | Mine | 1 | 1×1 | 18 gold, 2 steel | Pressure fuses + Ammo mill | A single-use proximity charge. Deals 16 damage in a two-tile radius. Requires an ammo mill. |

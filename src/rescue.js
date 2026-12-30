@@ -1,4 +1,5 @@
-import { stat as R } from './sim.js'
+import { stat as R, tile } from './sim.js'
+import { civilianTile } from './activity.js'
 import { aspects, shadow } from './art.js'
 
 export function locationOf(g) {
@@ -68,6 +69,19 @@ export function rescueControls(g, world, { choose, action, notice }) {
   return update
 }
 
+// A full-width escort formation can overlap the sides of a gate. Pull the
+// pair in near obstacles, including the two corners of a diagonal offset.
+function accompany(g, x, z, dx, dz) {
+  for (let size = 1; size >= 0.125; size *= 0.5) {
+    const a = x + dx * size,
+      b = z + dz * size
+    if (Math.abs(a) >= 29.5 || Math.abs(b) >= 29.5) continue
+    if (civilianTile(g, tile(a, b)) && civilianTile(g, tile(x, b)) && civilianTile(g, tile(a, z)))
+      return [a, b]
+  }
+  return [x, z]
+}
+
 // The pair stays close to the same escort while moving. The progress ring,
 // smoke, home marker and radar all use the simulation's current coordinates.
 export function drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, gentle, cinema = false) {
@@ -96,8 +110,9 @@ export function drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, gent
   const right = returning ? (x < z ? 1 : -1) : 1
   for (let i = 0; i < 2; i++) {
     const cell = moving ? 138 + [0, 1, 2, 1][Math.floor(tick * 0.5 + i) & 3] : 139
-    const wx = x + (i - 0.5) * 0.5 - right * (returning ? 0.45 : 0.15)
-    const wz = z + (i - 0.5) * 0.5 + right * (returning ? 0.45 : 0.15)
+    const side = (i - 0.5) * 0.5,
+      trail = right * (returning ? 0.45 : 0.15)
+    const [wx, wz] = accompany(g, x, z, side - trail, side + trail)
     const [sx, sy] = project(wx, wz)
     const h = scale * 0.78
     const depth = project.depth(wx, wz)

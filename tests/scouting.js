@@ -34,6 +34,7 @@ try {
   await page.mouse.move(90, 50)
   await shot('unexplored')
   const mark = (i) => [Math.round(720 + (i * Math.SQRT2 * (900 / 18.8)) / 1.24 ** 2), 457]
+  await key('Space')
   await key('e')
   await page.mouse.move(...mark(14))
   await page.waitForFunction(() => document.querySelector('#target-count')?.textContent.includes('Uncharted'))

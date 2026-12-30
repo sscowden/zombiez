@@ -57,6 +57,7 @@ export const stat = Object.freeze({
   charted: 134,
   ruins: 135,
   funded: 136,
+  paused: 139,
 })
 export const troop = (k) => k === 7 || k === 44 || (k >= 30 && k <= 36)
 export const barrier = (k) => k === 5 || k === 40 || (k >= 17 && k <= 20)
@@ -64,6 +65,7 @@ export const order = (k) => 100 + k
 export const regionNames = ['Blackpine', 'Frostline', 'Cinder Basin', 'Old Quarter']
 export const modes = ['Patrol', 'Long watch', 'Endless', 'Eclipse']
 export const difficulties = ['Scout', 'Keeper', 'Dire']
+export const defaultDifficulty = 0
 export const layout = {
   s: 144,
   terrain: 3481,
@@ -160,7 +162,7 @@ export async function createGame(bytes, seed = 42, options = {}) {
     const pattern = Array.from({ length: count }, (_, j) => [call(56, id, j) / 100, call(57, id, j) / 100])
     return { reload, tech, fuel, ammo, radius: radius / 100, delay, interval, pattern, slot: 64 + id * 3 }
   })
-  game.reset = (seed, { region = 0, difficulty = 1, mode = 0, fog = false } = {}) => {
+  game.reset = (seed, { region = 0, difficulty = defaultDifficulty, mode = 0, fog = false } = {}) => {
     for (const [n, limit] of [
       [region, 4],
       [difficulty, 3],

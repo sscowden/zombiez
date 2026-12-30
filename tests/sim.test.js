@@ -60,8 +60,8 @@ test('neglect loses the colony and stops the clock', async () => {
   assert.equal(g.s[15], tick)
 })
 for (const seed of [42, 109, 911])
-  test('fortification can survive every wave on map ' + seed, async () => {
-    const g = await createGame(bytes, seed)
+  test('fortification can survive every Keeper wave on map ' + seed, async () => {
+    const g = await createGame(bytes, seed, { difficulty: 1 })
     for (let day = 1; day <= 7; day++) {
       assert.equal(g.s[8], day)
       for (const [x, z] of [

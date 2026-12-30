@@ -1727,6 +1727,27 @@ section.armory {
   padding-top: 8px;
   color: #ffc572;
 }
+#fps {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 5px 3px;
+  color: #c8dfd5;
+  background: #0b1416db;
+  font:
+    600 12px/1.15 'Barlow Condensed',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4px;
+  border-radius: 0 0 4px;
+  pointer-events: none;
+}
+@media (max-width: 940px) {
+  #fps {
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+}
 /* Keep the readout clear of the zoom column and camera tray. */
 #mini {
   --over-map: max(100% + 6px, 156px);
@@ -1764,8 +1785,29 @@ section.armory {
   }
 }
 
-section.options {
+section.options,
+section.debug {
   width: min(525px, 94vw);
+}
+.rewind article {
+  padding: 12px 16px;
+  border: 1px solid #495349;
+  border-radius: 4px;
+  background: #080e10a8;
+  margin: 10px 0;
+}
+.rewind article p {
+  margin: 5px 0;
+}
+.rewind article small {
+  color: var(--gold);
+}
+.rewind article button.btn {
+  margin: 6px 0 0;
+}
+section.debug .pair .btn,
+section.end .pair .btn {
+  font-size: 16px;
 }
 .tuning h3 {
   margin: 18px 0 10px;

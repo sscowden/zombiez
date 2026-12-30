@@ -95,3 +95,18 @@ test('a missing or corrupt rescue cannot replace a live game', async () => {
   restore(g, JSON.stringify(legacy))
   assert.deepEqual([...g.rescue], [0, 0, 0, 0])
 })
+
+test('an escort needs an open step to make contact across a wall', async () => {
+  const g = await dawn()
+  g.s[16] = 0
+  g.s[18] = 1
+  g.uf[0] = 4.4
+  g.uf[1] = -2
+  g.rescue[0] = tile(6, -2) + 1
+  g.call(15, g.contact)
+  assert.equal(g.rescue[1], 0)
+  assert.equal(g.rescue[2], 0)
+  assert.equal(g.call(17, 6, -2), 0)
+  g.call(15, 200)
+  assert.equal(g.rescue[1], 1)
+})

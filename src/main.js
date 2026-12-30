@@ -2,7 +2,8 @@ import { priorities } from './fire-control.js'
 import { delta, nightWarning } from './supplies.js'
 import { site } from './rebuild.js'
 import { members, squadPanel, portraitHealth } from './squad.js'
-import { mountArchive, checkpoint, download } from './archive.js'
+import { mountArchive, checkpoint, waveCheckpoint, download } from './archive.js'
+import { waveHistory } from './rewind.js'
 import { scenarios, openScenario } from './scenarios.js'
 import { supportProfile } from './records.js'
 import { surveyed } from './visibility.js'
@@ -64,6 +65,7 @@ let cursor = null,
   last = performance.now(),
   lastHUD = 0,
   fps = 60,
+  fpsLabel = '– FPS',
   costMs = 0,
   frames = 0,
   sampleStart = last
@@ -74,6 +76,7 @@ let tab = 0,
 const alerts = new Map()
 const query = new URLSearchParams(location.search)
 const stress = Math.max(0, Number(query.get('swarm')) || 0)
+let history = stress ? null : waveHistory(g)
 if (stress > 0) {
   g.call(13, Math.max(0, Math.min(24000, stress) - g.s[16]), 4)
   $('#performance').hidden = false
@@ -182,6 +185,7 @@ function choose(k = 0, id = -1, rally = false) {
   highlight()
 }
 function selectTool(k) {
+  if (paused && k >= SUPPORT && k < CLEAR) return notice(errors[43], true, true)
   if (tool === k) {
     choose()
     return
@@ -198,6 +202,8 @@ function selectTool(k) {
 }
 function setPause(state) {
   paused = state
+  g.call(89, +state)
+  if (paused && tool >= SUPPORT && tool < CLEAR) choose()
   if (!paused && $('#notice').dataset.untilResume === 'true') $('#notice').hidden = true
   world.tune(fps, state)
   acc = 0
@@ -281,7 +287,8 @@ function update() {
     const btn = $('#' + id),
       cd = s[slot],
       locked = i >= 2 && [16, 26].includes(g.call(55, i - 2))
-    btn.disabled = cd > 0
+    btn.disabled = paused || cd > 0
+    btn.title = paused ? errors[43] : ''
     btn.classList.toggle('blocked', locked)
     btn.classList.toggle('active', tool === i + SUPPORT)
     btn.style.setProperty('--progress', (cd / duration) * 100 + '%')
@@ -343,10 +350,13 @@ function update() {
     squad = false
     canvas.style.cursor = 'grab'
   }
+  const counter = $('#fps')
+  counter.hidden = !prefs.fps || !$('#performance').hidden
+  if (!counter.hidden && counter.textContent !== fpsLabel) counter.textContent = fpsLabel
   if (!$('#performance').hidden)
     $('#performance').textContent =
-      Math.round(fps) +
-      ' FPS · Blood WASM · ' +
+      fpsLabel +
+      ' · Blood WASM · ' +
       costMs.toFixed(2) +
       ' ms/tick · ' +
       s[16].toLocaleString() +
@@ -478,7 +488,6 @@ function action(k, x, z) {
     return false
   }
   sound(k === 8 || k === 50 ? 'blast' : k >= 100 || k <= 11 ? 'build' : 'click')
-  if ((k === 19 || (k >= 51 && k <= 53)) && paused) notice('Support queued · Resume to fire', false, true)
   world.refresh()
   update()
   return true
@@ -677,7 +686,9 @@ canvas.onpointermove = (e) => {
         while (x !== a || z !== b) {
           if (Math.abs(x - a) > Math.abs(z - b)) x += Math.sign(a - x)
           else z += Math.sign(b - z)
-          if (!g.call(-tool, x, z)) action(order(tool), x, z)
+          const blocked = g.call(-tool, x, z)
+          if (!blocked) action(order(tool), x, z)
+          else if (blocked === 42) notice('Gap in the line · Move troops to finish building')
         }
         drag.prev = [a, b]
       } else if (drag.orbit) world.rotate(dx * 0.006, dy * 0.0021)
@@ -854,7 +865,11 @@ tools.forEach(([id, name, key, , cmd, slot, duration, help], i) => {
         ' Recharges in ' +
         duration / 20 +
         's.' +
-        (code ? `<div class="short">${reason(g, code, i + SUPPORT)}</div>` : ''),
+        (paused
+          ? `<div class="short">${errors[43]}</div>`
+          : code
+            ? `<div class="short">${reason(g, code, i + SUPPORT)}</div>`
+            : ''),
     )
   })
 })
@@ -907,13 +922,17 @@ function save(dawn = false) {
     return false
   }
 }
+function backupWave() {
+  if (!prefs.debug || mission || stress) return
+  waveCheckpoint(serialize(g)).catch(() => notice('Wave backup unavailable · Replay still works in this tab'))
+}
 async function takeCommand(m) {
   if (!m || stress) return
   const opened = dialogVersion
   try {
     const json = await openScenario(m)
     if (opened !== dialogVersion) return
-    const prior = mission ? previousColony : g.s[13] ? null : serialize(g)
+    const prior = mission ? previousColony : g.s[13] ? null : { json: serialize(g), history }
     if (!restart({ json, scenario: m })) return
     previousColony = prior
     if (m.id === 'dust' || m.id === 'last-stand') world.zoomBy(0.77)
@@ -927,7 +946,7 @@ function loadLast() {
   if (!json) return notice('Local save unavailable')
   restart({ json })
 }
-function restart({ json, seed, options, scenario = null } = {}) {
+function restart({ json, seed, options, scenario = null, history: priorHistory } = {}) {
   if (stress) {
     location.search = ''
     return
@@ -946,17 +965,22 @@ function restart({ json, seed, options, scenario = null } = {}) {
   }
   mission = scenario
   if (!mission) previousColony = null
+  history = priorHistory ?? waveHistory(g)
+  resetView(Boolean(json))
+  return true
+}
+function resetView(retainSelection, rewind = false) {
   alerts.clear()
   clearRadio()
   $('#notice').hidden = true
-  world.reset()
+  world.reset(rewind)
   mini.reset()
   speed = 1
+  costMs = 0
   setTab(0)
-  choose(0, -1, Boolean(json))
+  choose(0, -1, retainSelection)
   setPause(true)
   show('')
-  return true
 }
 function featuredItem() {
   if (tool && tool < SUPPORT) return 'b' + tool
@@ -976,9 +1000,11 @@ function show(mode, message = '', featured) {
   const section = dialog.querySelector('section')
   const scroll = mode === modal ? section.scrollTop : 0
   modal = mode
+  frames = 0
+  sampleStart = performance.now()
   if (mode) {
     section.className = 'panel ' + mode
-    section.innerHTML = panel(mode, g, world, stress, mission, !!previousColony)
+    section.innerHTML = panel(mode, g, world, stress, mission, !!previousColony, history)
     if (mode === 'repairs' || mode === 'batteries')
       for (const img of section.querySelectorAll('[data-site-art]'))
         img.src = world.pictures[+img.dataset.siteArt]
@@ -1024,6 +1050,12 @@ dialog.onchange = (e) => {
 dialog.oninput = (e) => {
   const el = e.target,
     id = el.dataset.volume
+  if (el.id === 'debug-mode') {
+    changeSetting('debug', el.checked)
+    show('debug')
+    dialog.querySelector('#debug-mode').focus({ preventScroll: true })
+    return
+  }
   if (id) {
     changeSetting(id, +el.value)
     el.nextElementSibling.textContent = el.value + '%'
@@ -1033,6 +1065,9 @@ dialog.oninput = (e) => {
   } else if (el.id === 'hybrid') {
     changeSetting('hybrid', el.checked)
     world.style()
+  } else if (el.id === 'show-fps') {
+    changeSetting('fps', el.checked)
+    update()
   } else if (el.id === 'gentle') changeSetting('gentle', el.checked)
   else return
   volume()
@@ -1158,6 +1193,10 @@ dialog.onclick = (e) => {
       selectTool(16)
       return
     }
+    if (paused) {
+      dialog.querySelector('.response').textContent = errors[43]
+      return
+    }
     if (code || g.s[tools[k][5]]) {
       show('armory', errors[code] || 'Support recharging')
       return
@@ -1167,7 +1206,30 @@ dialog.onclick = (e) => {
     return
   }
   if (d.scenario) return takeCommand(scenarios.find((m) => m.id === d.scenario))
-  if (opt === 'return' && previousColony) return restart({ json: previousColony })
+  if (modal === 'debug' && prefs.debug && history) {
+    if (opt === 'mark' && !g.s[13]) {
+      history.mark()
+      show('debug', 'Checkpoint set for this run')
+      return
+    }
+    if (['wave', 'marker', 'undo'].includes(opt)) {
+      if (history.rewind(opt)) {
+        resetView(true, true)
+        if (!g.s[13])
+          notice(
+            (opt === 'wave'
+              ? 'Night ' + g.s[8] + ' restored'
+              : opt === 'marker'
+                ? 'Checkpoint restored'
+                : 'Rewind undone') + ' · Paused',
+            false,
+            true,
+          )
+      }
+      return
+    }
+  }
+  if (opt === 'return' && previousColony) return restart(previousColony)
   if (opt === 'retry' && mission) return takeCommand(mission)
   if (opt === 'save') {
     show('')
@@ -1203,6 +1265,18 @@ $('#import').onchange = async (e) => {
 window.onkeydown = (e) => {
   const k = e.key.toLowerCase()
   if (e.target?.id === 'priority' && k !== 'escape') return
+  if (
+    k === 'f8' &&
+    !stress &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    (!modal || ['menu', 'end', 'debug'].includes(modal))
+  ) {
+    e.preventDefault()
+    if (!e.repeat) show(modal === 'debug' ? '' : 'debug')
+    return
+  }
   if (modal) {
     if (k === 'escape' && modal !== 'end') {
       e.preventDefault()
@@ -1242,7 +1316,11 @@ window.onkeydown = (e) => {
   if (k === 'r') $('#rally').click()
   if (k === 'l' && squad) context.querySelector('[data-find]')?.click()
   if (k === 'p' && squad) context.querySelector('[data-patrol]')?.click()
-  for (const [id, , key] of tools) if (key.toLowerCase() === k) $('#' + id).click()
+  for (const [id, , key] of tools)
+    if (key.toLowerCase() === k) {
+      if (paused) notice(errors[43], true, true)
+      else $('#' + id).click()
+    }
   if (k === 'o' && !stress) show('scenarios')
   const screen = { y: 'supplies', k: 'catalog', h: 'guide', i: 'armory', m: 'market', t: 'research' }[k]
   if (screen) show(screen)
@@ -1252,7 +1330,10 @@ window.onkeydown = (e) => {
   if (k === 'u') $('#cover').click()
   if (k === 'j') $('#repairAll').click()
   if (k === 'home') world.focus()
-  if (k === 'f3') $('#performance').hidden = !$('#performance').hidden
+  if (k === 'f3') {
+    $('#performance').hidden = !$('#performance').hidden
+    update()
+  }
 }
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase())
 window.onblur = () => {
@@ -1260,6 +1341,8 @@ window.onblur = () => {
   clearDrag()
 }
 document.onvisibilitychange = () => {
+  frames = 0
+  sampleStart = performance.now()
   if (document.hidden && !g.s[13]) {
     setPause(true)
     if (g.s[15] && !stress) save()
@@ -1360,13 +1443,6 @@ let lastDraw = 0
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000)
   last = now
-  frames++
-  if (now - sampleStart >= 750) {
-    fps = (frames * 1000) / (now - sampleStart)
-    frames = 0
-    sampleStart = now
-    if (!modal) world.tune(fps, paused)
-  }
   const dx = +keys.has('d') - keys.has('a'),
     dy = +keys.has('s') - keys.has('w')
   if (dx || dy) {
@@ -1382,7 +1458,8 @@ function frame(now) {
       const night = g.s[9] === 0,
         day = g.s[8]
       const start = performance.now()
-      g.call(15, ticks)
+      if (history) history.advance(ticks, backupWave)
+      else g.call(15, ticks)
       costMs = costMs * 0.83 + (0.17 * (performance.now() - start)) / ticks
 
       eventSounds()
@@ -1406,6 +1483,17 @@ function frame(now) {
   if (!graphicsLost && (!modal || now - lastDraw > 125)) {
     world.render(dt, squad, selected, now * 0.001, paused || modal ? 0 : acc)
     lastDraw = now
+    // Count rendered game frames. The idle dialog backdrop runs at 8 Hz.
+    if (!modal && !document.hidden) {
+      frames++
+      if (now - sampleStart >= 750) {
+        fps = (frames * 1000) / (now - sampleStart)
+        fpsLabel = Math.round(fps) + ' FPS'
+        frames = 0
+        sampleStart = now
+        world.tune(fps, paused)
+      }
+    }
   }
   if (now - lastHUD > 135) {
     lastHUD = now

@@ -81,7 +81,7 @@ export async function trial({
   fog = false,
   defense = true,
   support = true,
-  targeting = region === 1 ? { 23: 1 } : difficulty === 2 && region >= 2 ? { 6: 2, 23: 2 } : {},
+  targeting = region === 1 ? { 6: 2, 23: 1 } : difficulty === 2 && region >= 2 ? { 6: 2, 23: 2 } : {},
   reserves = 12,
   log = false,
   out = '',
@@ -215,8 +215,8 @@ export async function trial({
         if (code) break
       }
     }
-    // Frostline's mortars use Toughest to catch armored enemies on ice.
-    // Crowds helps hold the narrow southern approaches on Dire. Use the
+    // Frostline's mortars pick off armored enemies on ice while watchtowers
+    // thin the largest crowds. Also focus on crowds in the south on Dire. Use the
     // same order as the Fire control panel so newly built guns join in.
     for (const [kind, priority] of Object.entries(targeting)) call(86, +kind, priority)
     for (const [lane, ids] of researchOrder.entries()) {

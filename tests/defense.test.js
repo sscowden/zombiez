@@ -358,3 +358,37 @@ test('steel gate plating and the Bulwark suit reduce incoming bites', async () =
     assert.equal(before - hp(), harm, 'kind ' + k)
   }
 })
+
+test('tactical pause locks all six support orders at the WASM boundary and freezes pending fire', async () => {
+  const g = await scenario()
+  place(g, 34, 6, 0)
+  place(g, 16, 6, 1)
+  walker(g, 9, 0)
+  const orders = [19, 8, 50, 51, 52, 53]
+  for (let i = 0; i < orders.length; i++) assert.equal(g.call(72 + i, 9, 0), 0)
+  const saved = serialize(g)
+  g.call(89, 1)
+  assert.equal(g.s[R.paused], 1)
+  const before = g.raw.slice()
+  for (const [i, cmd] of orders.entries()) {
+    assert.equal(g.call(72 + i, 9, 0), 43)
+    assert.equal(g.call(cmd, 9, 0), 43)
+  }
+  g.call(15, 60)
+  assert.deepEqual(g.raw, before)
+  assert.equal(serialize(g), saved, 'the input lock stays local')
+  place(g, 5, 5, 0)
+  assert.equal(g.call(17, 8, 0), 0)
+  g.call(89, 0)
+  assert.equal(g.call(19, 9, 0), 0)
+  g.call(15, 6)
+  assert.equal(g.s[23], 394)
+  g.call(89, 1)
+  const inFlight = g.raw.slice()
+  g.call(15, 40)
+  assert.deepEqual(g.raw, inFlight)
+  g.call(89, 0)
+  g.call(15, 40)
+  assert.equal(g.s[23], 354)
+  assert.ok(countEvent(g, 6) >= 3)
+})

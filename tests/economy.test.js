@@ -127,7 +127,8 @@ test('four maps have distinct rules and all scenarios have a playable opening', 
   for (let region = 0; region < 4; region++) {
     const g = await setup(region)
     assert.equal(g.s[R.nights], 10)
-    assert.equal(g.s[R.wave], 65)
+    assert.equal(g.s[R.difficulty], 0)
+    assert.equal(g.s[R.wave], 39)
     assert.equal(g.terrain.includes(4), region === 1)
     assert.equal(g.terrain.includes(1), region === 0 || region === 3)
     assert.equal(g.supplies.filter(Boolean).length, region === 3 ? 48 : 18)

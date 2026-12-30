@@ -44,6 +44,7 @@ export function serialize(g) {
   const data = { version: 2 }
   for (const [field, count] of Object.entries(lengths(g.s)))
     data[field] = Array.from(g[field].subarray(0, count))
+  data.s[R.paused] = 0
   return JSON.stringify(data)
 }
 
@@ -300,6 +301,7 @@ export function restore(g, json) {
   const s = data.s
   g.reset(s[21], { mode: s[R.mode], region: s[R.region], difficulty: s[R.difficulty] })
   for (const field of Object.keys(lengths(s))) g[field].set(data[field])
+  g.s[R.paused] = 0
   g.s[19] = 0
   g.s[20] = 1
   g.call(18)

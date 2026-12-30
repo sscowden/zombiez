@@ -61,12 +61,15 @@ async function run(engine) {
       const total = +(await txt('#timer')).replace(/[^0-9]/g, '')
       assert.ok(total > 18000, 'large live assault')
       await key('e')
+      assert.equal(await txt('#mortar em'), '')
+      assert.ok(await page.locator('#mortar').isDisabled())
+      await key('Space')
+      await key('e')
       await page.mouse.move(815, 354)
       await capture('siege')
       await page.mouse.click(815, 354)
       assert.ok(await page.locator('#mortar').isDisabled(), 'the mortar order should be accepted')
       assert.equal(await txt('#mortar em'), '20s')
-      await key('Space')
       await page.waitForFunction(
         (n) => +document.querySelector('#timer').textContent.replace(/[^0-9]/g, '') < n - 100,
         total,

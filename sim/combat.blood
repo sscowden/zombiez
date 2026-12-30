@@ -1,8 +1,8 @@
 namespace lastlight;
 
 // Reverse Dijkstra. Pack cost and tile into a max heap, negating the cost.
-// A weak fence can cost the horde less than a long detour. Troops can
-// pass through gates at full speed, or climb structures at 54% speed.
+// A weak fence can cost the horde less than a long detour. Troops
+// must use open lanes or gates, even when a breach would be faster.
 priv fn directions(mut g: Game, middle:u64, friendly:bool) {
     let queue = std.BinaryHeap.new<i32>()
     let costs: [i32; 3481] = [999999; 3481]
@@ -10,6 +10,7 @@ priv fn directions(mut g: Game, middle:u64, friendly:bool) {
     queue.push(middle.to_i32())
     if friendly {
         for j in 0..3481 { g.walk[j] = -1 }
+        if !walkable(g,middle) { return }
         g.walk[middle] = middle.to_i32()
     } else {
         for j in 0..3481 { g.flow[j] = middle.to_i32() }
@@ -28,13 +29,10 @@ priv fn directions(mut g: Game, middle:u64, friendly:bool) {
             let nz = z+b
             if o == 4 || nx < -29 || nz < -29 || nx > 29 || nz > 29 { continue }
             let j = tile(nx,nz)
-            if !ground(g,j) || costs[j] <= d+10 { continue }
-            if a*b != 0 && (!ground(g,tile(nx,z)) || !ground(g,tile(x,nz))) { continue }
+            if costs[j] <= d+10 || !step_open(g,i,j,friendly) { continue }
             let owner = g.owner[j]
             let step:i32 = if a*b == 0 { 10 } else { 14 }
-            let fee: i32 = if friendly {
-                if climbing(g,owner) { (step*46+27)/54 } else { 0 }
-            } else if owner > 0 && !trap(g.buildings[owner.to_u64()].kind) {
+            let fee: i32 = if !friendly && owner > 0 && !trap(g.buildings[owner.to_u64()].kind) {
                 24 + g.buildings[owner.to_u64()].level*6
             } else { 0 }
             let nd = d + fee + step

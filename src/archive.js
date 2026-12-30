@@ -1,8 +1,9 @@
-// A full late siege can be over 1 MB of text. The three player saves and
-// dawn checkpoint are separate from the small localStorage quicksave.
+// A full late siege can be over 1 MB of text. Keep the three player saves
+// and automatic checkpoints separate from the localStorage quicksave.
 import { stat as R, modes, difficulties, regionNames } from './sim.js'
 import { serialize } from './saves.js'
-const slots = ['dawn', '1', '2', '3']
+import { prefs } from './preferences.js'
+const manual = ['1', '2', '3']
 const stale = 'That slot changed in another tab. Check the new save before replacing it.'
 
 function connect() {
@@ -28,7 +29,7 @@ async function access(record, previous) {
         request.onsuccess = () => {
           // Compare and write in a single transaction so another window cannot
           // silently replace what the player thought was an empty or older slot.
-          if (record.id !== 'dawn' && previous !== request.result?.at) {
+          if (manual.includes(record.id) && previous !== request.result?.at) {
             tx.abort()
             return
           }
@@ -41,6 +42,7 @@ async function access(record, previous) {
 }
 
 export const checkpoint = (json) => access({ id: 'dawn', at: Date.now(), json })
+export const waveCheckpoint = (json) => access({ id: 'dusk', at: Date.now(), json })
 
 export function download(json, seed, day) {
   const a = document.createElement('a')
@@ -91,20 +93,26 @@ export async function mountArchive(list, g, load) {
     records = await access()
     if (!list.isConnected) return
     list.replaceChildren()
+    const slots = prefs.debug ? ['dusk', 'dawn', ...manual] : ['dawn', ...manual]
     for (const id of slots) {
       const record = records.find((e) => e.id === id)
       const details = summary(record)
       const row = document.createElement('article')
       row.dataset.slot = id
-      const active = id !== 'dawn'
+      const active = manual.includes(id)
       row.innerHTML = `<div class="thumbnail"></div><div class="description">
-      <small>${active ? 'Slot ' + id : 'Latest dawn'}</small>
+      <small>${active ? 'Slot ' + id : id === 'dusk' ? 'Last wave · Debug' : 'Latest dawn'}</small>
       <strong></strong><span></span><time></time></div><div class="archive-actions"></div>`
       const thumb = row.querySelector('.thumbnail')
       row.querySelector('strong').textContent =
         details?.title ?? (record ? 'Unreadable colony' : active ? 'Empty slot' : 'No checkpoint yet')
       row.querySelector('.description span').textContent =
-        details?.subtitle ?? (active ? '' : 'Survive the first night of a campaign')
+        details?.subtitle ??
+        (active
+          ? ''
+          : id === 'dusk'
+            ? 'Reach dusk in a campaign with debug mode on'
+            : 'Survive the first night of a campaign')
       if (details) {
         thumb.innerHTML = `<div class="landscape scene${details.region}"></div>`
         row.querySelector('time').textContent = details.stamp
@@ -153,7 +161,7 @@ export async function mountArchive(list, g, load) {
       load({ json: dest.json })
       return
     }
-    if (id === 'dawn' || g.s[13]) return
+    if (!manual.includes(id) || g.s[13]) return
     if (dest && armed !== btn) {
       feedback.textContent = 'Replace the colony in slot ' + id + '? Click Confirm to overwrite this save.'
       btn.textContent = 'Confirm'
