@@ -160,7 +160,7 @@ const guide = `<div class="guide">
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select a gun to set targeting. Use Fire control in the armory or coverage map to issue an order by weapon type. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
-${[['Space', 'Pause or resume'], ['1–9', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+${[['Space', 'Pause or resume'], ['1–9', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Alt + drag', 'Turn or tilt the 3D view'], ['[ / ]', 'Rotate · comma and period tilt'], ['0', 'Reset camera angle and zoom'], ['F4', 'Hide controls · Tap map to return'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
 <p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
 
 function situations() {
@@ -220,7 +220,7 @@ export function panel(mode, g, world, stress, mission, canReturn) {
     content =
       `<p>The latest dawn updates after each campaign night. Manual slots stay here when you start a new colony. Loading a save opens it as your active campaign.</p><div id="saved-slots">Opening local saves…</div>` +
       (s[13] ? button('end', 'Return to results') : button('menu', 'Back to menu'))
-  else if (mode === 'options') content = optionsPanel()
+  else if (mode === 'options') content = optionsPanel(world.view)
   else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
   else if (mode === 'supplies') content = supplies(g)

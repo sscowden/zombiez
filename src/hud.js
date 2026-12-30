@@ -17,6 +17,10 @@ import {
   ChevronsRight,
   Users,
   LocateFixed,
+  Orbit,
+  RotateCw,
+  RotateCcw,
+  Scan,
   X,
   ArrowRight,
   ArrowDown,
@@ -102,6 +106,10 @@ export const paint = () =>
       ChevronsRight,
       Users,
       LocateFixed,
+      Orbit,
+      RotateCw,
+      RotateCcw,
+      Scan,
       X,
       ArrowRight,
       ArrowDown,
@@ -242,9 +250,24 @@ export function initHUD(g, world) {
   <button id="objective" data-open="intel"></button>
   <div id="alerts"></div>
  </div>
- <div id="performance" hidden></div>
  <div id="mini" class="panel"><canvas id="radar" width="440" height="300" aria-label="Tactical map"></canvas><button hidden id="charted" data-open="intel" title="Map charted · Open field report">${icon('map')}<span></span></button>
- <div class="controls panel"><button id="plus" title="Zoom in">${icon('plus')}</button><button id="minus" title="Zoom out">${icon('minus')}</button><button id="center" title="Center colony [Home]">${icon('locate-fixed')}</button><button id="repairAll" title="Repair or rebuild by day [J]">${icon('wrench')}</button></div></div>
+ <div id="performance" hidden></div>
+ <div id="angles" class="panel" aria-label="Camera angles" hidden>
+ ${[
+   ['left', 'Turn left [', 'rotate-ccw'],
+   ['right', 'Turn right ]', 'rotate-cw'],
+   ['lower', 'Lower camera ,', 'arrow-down'],
+   ['raise', 'Raise camera .', 'arrow-up'],
+   ['restore', 'Reset angle and zoom [0]', 'focus'],
+   ['hide', 'Hide controls [F4] · Tap map to return', 'scan'],
+ ]
+   .map(
+     ([action, title, glyph]) =>
+       `<button data-view="${action}" title="${title}" aria-label="${title}">${icon(glyph)}</button>`,
+   )
+   .join('')}
+ </div>
+ <div class="controls panel"><button id="orbit" aria-controls="angles" aria-expanded="false" title="Camera · Alt + drag" aria-label="Camera angles" hidden>${icon('orbit')}</button><button id="plus" title="Zoom in">${icon('plus')}</button><button id="minus" title="Zoom out">${icon('minus')}</button><button id="center" title="Center colony [Home]">${icon('locate-fixed')}</button><button id="repairAll" title="Repair or rebuild by day [J]">${icon('wrench')}</button></div></div>
  <div id="dock">
   <div id="context" hidden class="panel"></div>
   <div class="panel" id="drawer">

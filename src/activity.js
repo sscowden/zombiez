@@ -83,8 +83,8 @@ export function activity(g, project) {
       const x = (p % 59) - 29 + dx * (f - j),
         z = Math.floor(p / 59) - 29 + dz * (f - j)
       const [a, y] = project(x, z)
-      const depth = (x + z) * Math.SQRT1_2
-      const facing = Math.sign(dx - dz) * (back ? -1 : 1)
+      const depth = project.depth(x, z)
+      const facing = (Math.sign(project.east(dx, dz)) || 1) * (back ? -1 : 1)
       const phase = tick * 0.38 + i
       const cell = 138 + [0, 1, 2, 1][Math.floor(phase) & 3]
       const h = scale * 0.79
@@ -109,7 +109,7 @@ export function activity(g, project) {
         const wx = x + 0.54 + (i - 1) * 0.69,
           wz = z + 0.62 - (i - 1) * 0.7
         const [a, y] = project(wx, wz)
-        const depth = (wx + wz) * Math.SQRT1_2
+        const depth = project.depth(wx, wz)
         const phase = Math.floor((tick + 7 * i) % 19)
         const cell = phase < 3 ? 141 : phase < 8 ? 142 : phase < 15 ? 143 : 141
         const h = scale * (cell === 143 ? 0.72 : 0.88)

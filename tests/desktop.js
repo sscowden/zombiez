@@ -21,6 +21,16 @@ try {
   await page.locator('#start').waitFor()
   assert.equal(page.url(), 'lastlight://colony/')
   assert.equal(await page.evaluate(() => typeof window.require), 'undefined')
+  await page.keyboard.press('F3')
+  await page.waitForFunction(() => document.querySelector('#performance')?.textContent.includes('WASM'))
+  const renderer = await page.locator('#performance').innerText()
+  if (renderer.includes('WebGL 2')) {
+    assert.match(renderer, /Hybrid 3D/)
+    await page.locator('#orbit').click()
+    await page.locator('[data-view="right"]').click()
+    await page.keyboard.press('0')
+  }
+  console.log('Desktop', renderer)
   await page.locator('#menu').click()
   await page.locator('[data-option="save"]').click()
   const read = () => page.evaluate(() => localStorage.getItem('lastlight:outpost:v2'))

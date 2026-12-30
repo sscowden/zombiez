@@ -70,7 +70,7 @@ export function rescueControls(g, world, { choose, action, notice }) {
 
 // The pair stays close to the same escort while moving. The progress ring,
 // smoke, home marker and radar all use the simulation's current coordinates.
-export function drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, gentle) {
+export function drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, gentle, cinema = false) {
   if (!g.rescue[0]) return
   const [x, z] = locationOf(g),
     [a, b] = project(x, z)
@@ -78,7 +78,7 @@ export function drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, gent
   const returning = leader >= 0
   const phase = gentle ? 0 : (tick % 37) / 37
   const r = scale * 1.8
-  if (returning) {
+  if (!cinema && returning) {
     const [hx, hy] = project(0, 0)
     ellipse(c, hx, hy, scale * g.extract, '#81efd5bc', true)
     c.save()
@@ -100,16 +100,17 @@ export function drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, gent
     const wz = z + (i - 0.5) * 0.5 + right * (returning ? 0.45 : 0.15)
     const [sx, sy] = project(wx, wz)
     const h = scale * 0.78
-    const depth = (wx + wz) * Math.SQRT1_2
+    const depth = project.depth(wx, wz)
     gpu.draw(shadow, sx, sy, scale * 0.48, scale * 0.22, depth)
     gpu.draw(cell, sx, sy - h * 0.48, right * h * aspects[cell], h, depth + 0.05, 1.57)
   }
+  if (cinema) return
   if (!returning) {
     ellipse(c, a, b, r, '#56eac019')
     ellipse(c, a, b, r, '#6fefd187', true)
     c.save()
     c.translate(a, b)
-    c.scale(1, 0.604)
+    c.scale(1, project.pitch)
     c.strokeStyle = '#a2ffda'
     c.lineWidth = 4
     c.beginPath()

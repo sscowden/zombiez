@@ -112,3 +112,26 @@ A new original game sprite sheet. Transparent PNG. SQUARE, exactly 3 columns by 
 ## Bulwark
 
 Square transparent PNG original sprite sheet for a realistic isometric colony defense strategy game. Exactly nine full body cutouts in an equally spaced 3 by 3 grid of squares. All depict the same single stout adult infantry specialist in very thick dark blue-grey armored padded bomb disposal suit with an oversized ballistic helmet, opaque reflective visor with gold band, two bright safety orange shoulder pads, black gloves, steel boots and a short chunky belt-fed heavy gun aimed horizontally held with two hands and ammunition pack on back. Realistic 3D prerendered miniature, tactical weathered stylized materials, cold moonlight, warm rim light, crisp clear readable silhouettes. Orthographic isometric view, camera looking down at 32 degrees. TOP row 3 walking frames from side, all facing right, left foot forward then feet together then right foot forward. MIDDLE row 3 walking frames facing straight toward camera, left foot forward then feet together then right foot forward. BOTTOM row 3 walking frames showing back walking straight away from camera. Equal figure scale and lighting, individual sprites entirely within each cell with 10 percent transparent margin. No words no marks no text no gridlines no floors, no cast shadow, no backgrounds.
+
+## Salvage materials
+
+The [material atlas](modeling/salvage.png) was made with built-in image generation. It supplies surface color for the original Blender meshes. The geometry, seams, grain direction, baked occlusion, window glow and lamp placement come from the [modeling scripts](modeling/README.md).
+
+The exact generation prompt follows.
+
+```text
+Use case: photorealistic-natural. Asset type: seamless material texture atlas for a dark miniature survival strategy game. Create one perfectly square flat PBR DIFFUSE COLOR texture, divided precisely into a 3 by 3 array of nine edge-to-edge equal square swatches of materials, in the following exact order. No borders, zero space or margin, full bleed, absolutely no type, logos or symbols. All nine surfaces are perpendicular to camera, strictly front-on and uniformly lit without shadows, highlights, vignettes or perspective. Film prop quality, tactile aged materials. Neutral midtone values. These are unlit textures, not objects.
+Top row, left to right:
+1. A single broad face of naturally weathered grey-brown sawn oak timber, pronounced fine long HORIZONTAL wood grain, slender cracks and knots. No plank seams.
+2. A flat sheet of cool blue-grey zinc roofing metal, strongly mottled with flaky patches of burnt umber and red oxidation, old flaking edges, light scratches, no ridges, no ribs.
+3. Charcoal blue-grey worn gunmetal, fine silver scratches, patches of ancient paint, coal grime, restrained specks of rust, matte.
+Middle row:
+4. Rough weathered warm grey aggregate concrete, cracks, small dark pockmarks, lichen.
+5. An old wall of individually varied red-brown fired bricks, 12 tightly packed staggered rows with narrow dark ash mortar, edge chips and soot.
+6. Aged desaturated yellow ochre industrial paint on steel sheet, flaking down to grey bare metal with rust spots and scratches.
+Bottom row:
+7. Olive drab coated canvas fabric military tarp texture, coarse grain, faded irregularities, no hems or seams.
+8. Chalky off-white paint on iron with strong distress and flaking, rust streaks, grey patches, dirty smears.
+9. A charcoal grey craggy granite rock face, sharp layers, angled faults and mottled veins.
+Straight clean grid edges, nine exactly equal squares. No repeating decorative patterns. Square format.
+```

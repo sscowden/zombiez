@@ -3,3 +3,6 @@ target/
 dist/
 
 desktop/Lastlight.html
+
+modeling/build/
+modeling/__pycache__/

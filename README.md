@@ -2,15 +2,21 @@
 
 An original single-player zombie colony survival RTS. Defend an isolated radio post, grow a town, and survive a siege on all four fronts. The simulation runs at 20 Hz in Blood compiled to standalone WebAssembly. The included WASM has no host imports.
 
-**[Download Lastlight.html](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open the file in a desktop browser. The 25.9 MB download includes the simulation, art, sound, fonts and scenarios. You can play offline. Use Chrome with WebGL 2 for the best experience. Canvas 2D runs the same simulation if WebGL is unavailable.
+**[Play Lastlight in your browser](https://lastlight.scott-7e7.workers.dev/)** or **[download Lastlight.html](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open it locally. The 33.6 MB standalone file includes the simulation, models, illustrations, sound, fonts and scenarios. It works offline.
+
+With WebGL 2, you can orbit a colony of weathered 3D buildings, moving defenses and armored cars. The people, infected and trees keep their original illustrated look. Hold **Alt** and drag to turn or tilt the view. Try **F4** for a clear look at the searchlights after dark.
 
 **Jump into a siege** with **O → Last stand**. Press **Space** to let night fall. Once the front ranks approach, pause, press **E** and aim ahead of the horde. Resume to watch the shells land. Press **K** to explore all 93 entries in the [field catalog](CATALOG.md).
 
-![The colony surrounded on all four fronts during the tenth night](docs/last-stand.png)
+![Last stand in the hybrid renderer, with searchlights, mortar fire and attackers on four fronts](docs/hybrid/last-stand.webp)
+
+[Opening colony](docs/hybrid/outpost.webp) · [Lookout front](docs/hybrid/tower.webp) · [Rear](docs/hybrid/lookout-rear.webp) · [Night patrol](docs/hybrid/night.webp) · Compare the same map in [3D](docs/hybrid/same-hybrid.webp) and [illustrated mode](docs/hybrid/same-illustrated.webp)
+
+## Illustrated view
 
 [Blackout line on night twelve](docs/eclipse.png) · [The encirclement](docs/surrounded.png) · [Mortar fire and tower lights](docs/mortar.png) · [Frostline at dawn](docs/frostline.png) · [Siege mortar details](docs/catalog.png)
 
-These screenshots come from the standalone browser game. A mouse and keyboard give access to all controls. Touch supports panning, pinch zoom and direct orders.
+Choose **Esc → Sound & display** and clear **3D buildings and scenery** to use the original fixed camera. If 3D is unavailable, the game uses the illustrations automatically. Both views use the same campaign saves. Touch supports panning, pinch zoom, camera buttons beside the radar and direct orders.
 
 ## First watch
 
@@ -88,13 +94,17 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | E, Q, G | Mortar, Firestrike and grenade |
 | C, X, V | Scatter, Skyhook and Firebreak |
 | Drag, WASD, pinch, wheel, Home | Pan, zoom and recenter |
+| Alt + drag, camera button beside radar | Turn and tilt the 3D camera |
+| [ and ], comma and period | Rotate in steps, lower or raise the camera |
+| 0 | Restore the starting angle and zoom around the current location |
+| F4 | Hide controls and tactical markings. Use F4, Esc or a tap to return. |
 | Click the radar or an alert | Jump to a location |
 | H, Esc, F3 | Field manual, cancel or open menu, performance |
 | Call horde | Skip the remaining daylight and its potential income |
 
 Sound starts after the first click or keypress. Use the speaker button to mute. OpenAI Sound supplied the outdoor ambience, horde, mortar, warning horn, helicopter, rain, electrical discharge and gun burst recordings. The mix follows the camera. Synthesized transients add detail. Two original instrumental loops from OpenAI Sound crossfade at dusk. A radio operator voices nine short field reports, including the approaching direction, breaches, low ammunition and survivor alerts. Their captions stay on when muted. Open **Esc → Sound & display** to adjust the master, radio, ambience, effects and score independently. Settings stay on this device when you transfer a colony.
 
-Automatic graphics mode lowers render resolution on slower devices during large waves. Full detail keeps it fixed, and Performance always uses a smaller battlefield buffer. All three retain sharp interface text and identical game rules. The reduced-flash setting suppresses lightning, bright impact flashes, and moving weather particles. A lost WebGL context pauses the simulation and exposes the save menu until the driver recovers.
+Automatic graphics mode lowers render resolution on slower devices during large waves. Full detail supersamples the 3D scene on standard-density displays and keeps the high-quality camera path active while moving. Performance uses a smaller battlefield buffer and simpler distant rock formations. All three retain sharp interface text and identical game rules. The reduced-flash setting suppresses lightning, bright impact flashes, and moving weather particles. A lost WebGL context pauses the simulation and exposes the save menu until the driver recovers.
 
 ## Move a colony to another computer
 
@@ -120,6 +130,7 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
 | `npm run scenarios` | Capture the five scenario starting positions from scripted campaigns |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
+| `npm run models` | Rebuild the model library with Blender and gltfpack. The [modeling guide](modeling/README.md) describes the optional toolchain. |
 | `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |
 
 For the optional engine checks, install compatible Playwright builds with `npx playwright-core install firefox webkit` and ensure their system libraries are available. For the main browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. To run a scripted campaign under fog of war use `npm run trial -- '{"fog":true}'`. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
@@ -144,6 +155,7 @@ To run the twelve-night scripted campaign from the project root, use `npm run tr
 
 - `sim/` holds the Blood game state, economy, project queues, combat, routing, squad commands and support abilities.
 - `src/sim.js` provides the shared typed-array views, seeded terrain and starting placements. Its layout and the Blood Game struct must agree. A command or batch of simulation ticks uses one WASM call.
+- `src/hybrid/` loads the [GLB](public/models/valley.glb) with Three.js and Meshoptimizer. The custom WebGL 2 passes draw terrain and instanced models, cache the static scene for panning, and share depth and lighting with the illustrated units. The camera, picking and animated hardware follow the same tile coordinates.
 - `src/renderer.js` batches indexed WebGL 2 sprites. The renderer groups four small sprite sheets per texture layer and averages premultiplied edges at a distance. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/activity.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
 - `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files. `src/archive.js` stores manual saves and the dawn checkpoint in IndexedDB.
 - [Research and scope](RESEARCH.md) and [art prompts](ART.md) document the references and original assets.

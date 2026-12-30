@@ -1,9 +1,13 @@
+import { modelScene } from './hybrid/scene.js'
 import { raster } from './raster.js'
 import { textureLayout, shadow } from './art.js'
+export function webGL(canvas) {
+  return canvas.getContext('webgl2', { alpha: true, antialias: false })
+}
+
 // One indexed quad per visible object. Batching the vertices into one draw also
 // avoids software WebGL drivers expanding an instanced call into thousands of draws.
-export function renderer(canvas, images) {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false })
+export function renderer(canvas, images, gl = webGL(canvas)) {
   if (!gl) return raster(canvas, images)
   const program = gl.createProgram()
   function shader(type, source) {
@@ -20,6 +24,7 @@ export function renderer(canvas, images) {
  layout(location=1) in vec4 data;
  uniform vec2 screen;
  uniform vec2 view;
+ uniform vec2 axes;
  uniform highp sampler2D glow;
  uniform vec4 layer[${Math.ceil((images.length + 1) / 4)}];
  uniform highp sampler2D crop;
@@ -40,7 +45,7 @@ export function renderer(canvas, images) {
    // Sample the terrain at the base of this edge of the sprite. Large
    // buildings catch more light on the side facing the detonation.
    float east = (p.x-screen.x*.5)*view.x+view.y;
-   vec2 location = vec2(data.y+east,data.y-east)*.70710678;
+   vec2 location = mat2(axes.x,-axes.y,axes.y,axes.x)*vec2(east,data.y);
    lightField=texture(glow,.5+location/59.).rg*(.86+.14*uv.y);
    tint=data.z;
    opacity=data.w;
@@ -161,6 +166,7 @@ export function renderer(canvas, images) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.uniform1i(gl.getUniformLocation(program, 'glow'), 1)
   const view = gl.getUniformLocation(program, 'view')
+  const axes = gl.getUniformLocation(program, 'axes')
   gl.enable(gl.BLEND)
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.enable(gl.DEPTH_TEST)
@@ -192,10 +198,35 @@ export function renderer(canvas, images) {
     ]
   const silhouette = new Float32Array(256 * 4 * 8)
   const occluded = gl.getUniformLocation(program, 'occluded')
+  function restore() {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.bindVertexArray(null)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.useProgram(program)
+  }
   let n = 0,
     extra = 0
   return {
     backend: 'WebGL 2',
+    recover() {
+      // Allocation can fail after the first frame, e.g. on window resize.
+      n = extra = 0
+      restore()
+      gl.colorMask(true, true, true, true)
+      gl.enable(gl.BLEND)
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      gl.enable(gl.DEPTH_TEST)
+      gl.depthMask(true)
+      gl.depthFunc(gl.LEQUAL)
+    },
+    models(data) {
+      try {
+        return modelScene(gl, data)
+      } finally {
+        restore()
+      }
+    },
     draw(k, x, y, w, h, depth, light = 1, opacity = 1, selected = false) {
       if (
         x + Math.abs(w) * 0.5 < 0 ||
@@ -219,14 +250,20 @@ export function renderer(canvas, images) {
         for (let j = n - 32; j < n; j++) silhouette[extra++] = data[j]
       }
     },
-    end(day, region, lighting, scale, u) {
+    end(day, region, lighting, scale, u, camera, models) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.uniform2f(size, innerWidth, innerHeight)
       gl.uniform1f(sun, day)
       gl.uniform2f(view, 1 / scale, u)
+      gl.uniform2f(axes, camera.right, camera.forward)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 59, 59, gl.RG, gl.UNSIGNED_BYTE, lighting)
       gl.uniform3fv(grade, skies[region])
+      if (models) {
+        camera.grade = skies[region]
+        models.render(camera)
+        restore()
+      }
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
       gl.drawElements(gl.TRIANGLES, (n / 32) * 6, gl.UNSIGNED_INT, 0)
       // Only the parts of selected guards hidden by nearer roofs, crowds
@@ -241,6 +278,10 @@ export function renderer(canvas, images) {
         gl.depthFunc(gl.LEQUAL)
         gl.uniform1i(occluded, 0)
         extra = 0
+      }
+      if (models) {
+        models.finish(camera)
+        restore()
       }
       n = 0
     },

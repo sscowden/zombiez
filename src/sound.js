@@ -90,7 +90,8 @@ export function ambience(g, view, paused) {
         dz = (x + z) * Math.SQRT1_2 - view.v
       const proximity = 1 / (1 + (dx * dx + dz * dz) / 110)
       weight += proximity
-      direction += proximity * Math.max(-1, Math.min(1, dx / 10))
+      direction +=
+        proximity * Math.max(-1, Math.min(1, (Math.cos(view.turn) * dx - Math.sin(view.turn) * dz) / 10))
     }
   const intensity = Math.min(1, Math.sqrt((weight * stride) / 65))
   horde.level.setTargetAtTime(0.29 * intensity, now, paused ? 0.12 : 0.53)

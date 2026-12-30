@@ -47,9 +47,10 @@ export function gunMap(g, project) {
   function draw(ctx) {
     if (!enabled) return
     const [a, b] = project(0, 0),
-      [x, y] = project(1, 0)
+      [x, y] = project(1, 0),
+      [zx, zy] = project(0, 1)
     ctx.save()
-    ctx.transform(x - a, y - b, a - x, y - b, a, b)
+    ctx.transform(x - a, y - b, zx - a, zy - b, a, b)
     ctx.drawImage(layer, -29.5, -29.5, 59, 59)
     ctx.restore()
   }

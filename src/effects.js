@@ -41,6 +41,8 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       0.18, 0, 0.41, 0.46, 0.27, 0, 0.31, 0, 0.74, 0, 0, 0, 0, 0.26,
     ],
     locks = new Map(),
+    guns = new Map(),
+    muzzles = new Map(),
     aim = new Map()
   let events = [],
     scale = 1
@@ -58,12 +60,16 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
   }
   function begin(size, now) {
     scale = size
+    pitch = project.pitch
+    muzzles.clear()
     lighting.fill(0)
+    for (const [id, a] of guns) if (g.s[15] - a.time > 40) guns.delete(id)
     for (const [id, a] of aim) if (g.s[15] - a.time > 23) aim.delete(id)
     for (const [id, lock] of locks) if (now - lock.time > 1.2) locks.delete(id)
     for (let j = 0; j < g.s[19] * 5; j += 5) {
       const [x, z, tx, tz] = g.fxf.subarray(j, j + 4),
         kind = g.fx[j + 4]
+      if ([0, 1, 9, 10, 11, 12, 13, 31].includes(kind)) guns.set(tile(x, z), { tx, tz, time: g.s[15] })
       if (kind === 4 || kind === 12 || (kind >= 14 && kind <= 18)) {
         aim.set(tile(x, z), { tx, tz, time: g.s[15] })
       }
@@ -115,7 +121,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     const [a, b] = project(x, z, gun ? gunY : lightY)
     return [a + (x < z ? -1 : 1) * (gun ? gunX : lightX) * scale, b]
   }
-  function searchlight(x, z, now, daylight, flood = false, lookout = null) {
+  function searchlight(x, z, now, daylight, flood = false, lookout = null, volume = null) {
     const [a, b] = lookout ?? (flood ? project(x, z, 1.235) : lamp(x, z)),
       lock = locks.get(tile(x, z))
     const phase = x * 2.48 + z * 3.17
@@ -142,26 +148,29 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       dy = endY - b,
       len = Math.hypot(dx, dy)
     const strength = Math.min(1, (flood ? 1.27 : 1) - (flood ? 0.73 : 0.8) * daylight)
-    c.save()
-    c.globalAlpha = strength
-    c.globalCompositeOperation = 'lighter'
-    c.translate(a, b)
-    c.rotate(Math.atan2(dy, dx))
-    const halfWidth = scale * (flood ? 1.83 : 1.18)
-    c.drawImage(beam, 0, -halfWidth, len + scale * 0.55, 2 * halfWidth)
-    if (flood) c.drawImage(beam, 0, -halfWidth * 0.74, len + 0.32 * scale, halfWidth * 1.48)
-    c.restore()
+    if (volume) volume(tx, tz, strength)
+    else {
+      c.save()
+      c.globalAlpha = strength
+      c.globalCompositeOperation = 'lighter'
+      c.translate(a, b)
+      c.rotate(Math.atan2(dy, dx))
+      const halfWidth = scale * (flood ? 1.83 : 1.18)
+      c.drawImage(beam, 0, -halfWidth, len + scale * 0.55, 2 * halfWidth)
+      if (flood) c.drawImage(beam, 0, -halfWidth * 0.74, len + 0.32 * scale, halfWidth * 1.48)
+      c.restore()
+    }
     c.save()
     c.globalAlpha = strength
     c.translate(endX, endY)
     c.scale(1, pitch)
-    c.rotate(Math.atan2(tz + tx - (z + x), tx - tz - (x - z)))
+    c.rotate(Math.atan2(project.depth(tx - x, tz - z), project.east(tx - x, tz - z)))
     c.scale(1.53, 1)
     flash(0, 0, 1.83 * scale, '#c3daed22')
     flash(0, 0, 1.08 * scale, '#fffbd830')
     c.restore()
     if (flood) {
-      for (const sign of [-1, 1]) flash(a + sign * scale * 0.2, b, scale * 0.24, '#fff6bdc2')
+      if (!volume) for (const sign of [-1, 1]) flash(a + sign * scale * 0.2, b, scale * 0.24, '#fff6bdc2')
       if (lock) {
         c.save()
         c.globalAlpha = Math.max(0, 1 - (now - lock.time) * 2.5)
@@ -169,8 +178,10 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
         c.restore()
       }
     }
-    flash(a, b, 0.7 * scale, '#ffd6838e')
-    flash(a, b, 0.17 * scale, '#fffbead0')
+    if (!volume) {
+      flash(a, b, 0.7 * scale, '#ffd6838e')
+      flash(a, b, 0.17 * scale, '#fffbead0')
+    }
     // Fixed-size lookup keeps the cost per visible infected independent of tower count.
     for (let j = Math.max(-29, Math.floor(tz) - 2); j <= Math.min(29, tz + 2); j++) {
       for (let i = Math.max(-29, Math.floor(tx) - 2); i <= Math.min(29, tx + 2); i++) {
@@ -230,7 +241,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     c.fillText(String(number), x, y + 0.5)
     c.restore()
   }
-  function salvo(x, z, elapsed) {
+  function salvo(x, z, elapsed, physical = false) {
     const preview = elapsed === undefined
     const distance = Math.max(0.001, Math.hypot(x, z))
     const [a, b] = project(0, 0, 1.8)
@@ -248,6 +259,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       if (preview && (i === 0 || distance >= i * step) && scale >= 22) orderMarker(dx, dy, i + 1, '#ffcd7d')
       if (p <= 0) continue
       ellipse(c, dx, dy, r * (1 - p), '#ffb545bf', true)
+      if (physical) continue
       const arc = Math.min(5.4, 2.15 + distance * 0.22) * scale
       const pos = (q) => [a + (dx - a) * q, b + (dy - b) * q - 4 * q * (1 - q) * arc]
       const [sx, sy] = pos(p)
@@ -446,8 +458,10 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
   }
   function weapon({ x, z, tx, tz, kind, t }) {
     const f = t / lifetime[kind]
+    const muzzle = [0, 1, 9, 10, 11, 12, 13, 18, 31].includes(kind) ? muzzles.get(tile(x, z)) : null
     const [a, b] =
-      kind === 1
+      muzzle ??
+      (kind === 1
         ? lamp(x, z, true)
         : kind === 18
           ? barrel(x, z, tx, tz)
@@ -465,7 +479,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
                       : kind === 11
                         ? 0.84
                         : 0.54,
-            )
+            ))
     c.globalAlpha = 1 - f
     if (kind === 5) {
       flash(a, b, scale * 0.98, '#ffab44ed')
@@ -587,7 +601,9 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
         high = id === 5,
         ticks = g.flights[id]
       const t = 1 - (g.rounds[i + 6] - alpha) / ticks
-      const [a, b] = project(g.roundsf[i], g.roundsf[i + 1], high ? 0.84 : 0.54)
+      const [a, b] =
+        (high ? muzzles.get(tile(g.roundsf[i], g.roundsf[i + 1])) : null) ??
+        project(g.roundsf[i], g.roundsf[i + 1], high ? 0.84 : 0.54)
       const [x, y] = project(g.roundsf[i + 2], g.roundsf[i + 3], 0.09)
       const height = scale * (high ? 2.66 : 0.37)
       const point = (p) => [a + (x - a) * p, b + (y - b) * p - 4 * height * p * (1 - p)]
@@ -606,9 +622,10 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       flash(px, py, scale * 0.096, '#ffffeeff')
     }
   }
-  function draw(dt, alpha) {
-    drawRounds(alpha)
-    if (g.s[23] > reload - flight - 2 * spacing) salvo(g.s[24], g.s[25], reload - g.s[23] + alpha)
+  function draw(dt, alpha, physical = false, cinema = false) {
+    if (!physical) drawRounds(alpha)
+    if (!(cinema && physical) && g.s[23] > reload - flight - 2 * spacing)
+      salvo(g.s[24], g.s[25], reload - g.s[23] + alpha, physical)
     for (let id = 1; id < g.support.length; id++) {
       const { slot, reload } = g.support[id]
       if (g.s[slot]) target(id, g.s[slot + 1], g.s[slot + 2], reload - g.s[slot] + alpha)
@@ -617,7 +634,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     for (const p of events) {
       if (p.kind === 2 || p.kind === 3 || p.kind === 6)
         explosion(...project(p.x, p.z), scale * (p.kind === 3 ? 1.67 : p.tx), p.t, p.x + 3.13 * p.z)
-      else weapon(p)
+      else if (!physical || ![5, 11, 16].includes(p.kind)) weapon(p)
       c.globalAlpha = 1
       p.t += dt
     }
@@ -628,6 +645,8 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     runningLights,
     damage,
     lighting,
+    guns,
+    muzzles,
     aim,
     salvo,
     draw,
@@ -637,6 +656,8 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       events = []
       stains.length = scorch.length = 0
       locks.clear()
+      guns.clear()
+      muzzles.clear()
       aim.clear()
     },
   }

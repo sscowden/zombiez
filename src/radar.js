@@ -72,11 +72,23 @@ export function radar(el, world, g) {
       dots[cell] = 1
     }
     ctx.restore()
-    const { u, v, span, scale, pitch } = world.view,
+    const { u, v, span, scale, pitch, turn } = world.view,
       h = innerHeight / scale / pitch
     ctx.strokeStyle = '#e1e6d6'
     ctx.lineWidth = 2
-    ctx.strokeRect(W / 2 + (u - span / 2) * s, H / 2 + (v - h / 2) * s * 0.76, span * s, h * s * 0.76)
+    ctx.save()
+    ctx.translate(W / 2 + u * s, H / 2 + v * s * 0.76)
+    ctx.scale(1, 0.76)
+    ctx.rotate(-turn)
+    ctx.strokeRect((-span * s) / 2, (-h * s) / 2, span * s, h * s)
+    if (turn) {
+      ctx.beginPath()
+      ctx.moveTo(-6, (-h * s) / 2 + 7)
+      ctx.lineTo(0, (-h * s) / 2)
+      ctx.lineTo(6, (-h * s) / 2 + 7)
+      ctx.stroke()
+    }
+    ctx.restore()
     if (g.rescue[0]) {
       const [x, z] = locationOf(g)
       ctx.save()

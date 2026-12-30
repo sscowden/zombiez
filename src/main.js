@@ -212,6 +212,8 @@ function setPause(state) {
 }
 const rescueStatus = rescueControls(g, world, { choose, action, notice })
 function update() {
+  $('#orbit').hidden = !world.view.hybrid
+  if (!world.view.hybrid) $('#angles').hidden = true
   rescueStatus()
   const speech = caption()
   const subtitles = $('#radio-call')
@@ -560,6 +562,37 @@ function box() {
   })
   m.hidden = false
 }
+let cinema = false
+function film(show) {
+  cinema = show
+  world.cinematic(show)
+  document.body.classList.toggle('cinema', show)
+  $('#angles').hidden = true
+  $('#orbit').setAttribute('aria-expanded', 'false')
+  tip.hidden = true
+  clearDrag()
+  cursor = null
+  highlight()
+}
+const viewKeys = { '[': 'left', ']': 'right', ',': 'lower', '.': 'raise', 0: 'restore', f4: 'hide' }
+function adjustView(action) {
+  if (action === 'hide') film(!cinema)
+  else if (action === 'restore') world.standardView()
+  else if (world.view.hybrid) {
+    const delta = action === 'left' ? -1 : action === 'right' ? 1 : 0
+    const tilt = action === 'lower' ? -1 : action === 'raise' ? 1 : 0
+    world.rotate((delta * Math.PI) / 8, tilt * 0.08)
+  }
+  highlight()
+}
+$('#orbit').onclick = () => {
+  const menu = $('#angles')
+  menu.hidden = !menu.hidden
+  $('#orbit').setAttribute('aria-expanded', String(!menu.hidden))
+}
+for (const button of document.querySelectorAll('[data-view]'))
+  button.onclick = () => adjustView(button.dataset.view)
+
 const touches = new Map()
 function gesture() {
   if (touches.size !== 2) return null
@@ -575,6 +608,7 @@ canvas.onpointerdown = (e) => {
   if (modal) return
   tip.hidden = true
   if (e.button === 2) {
+    if (cinema) return film(false)
     clearDrag()
     if (squad) selectAt(e.clientX, e.clientY, false, true)
     else choose()
@@ -593,15 +627,17 @@ canvas.onpointerdown = (e) => {
       return
     }
   }
-  const wall = barrier(tool) && e.button === 0
+  const orbit = world.view.hybrid && e.altKey
+  const wall = barrier(tool) && e.button === 0 && !orbit && !cinema
   drag = {
     id: e.pointerId,
     x: e.clientX,
     y: e.clientY,
-    moved: e.button === 1,
+    moved: e.button === 1 || orbit,
+    orbit,
     wall,
     pending: wall && touch,
-    box: e.shiftKey && !tool && e.button === 0,
+    box: e.shiftKey && !tool && e.button === 0 && !orbit && !cinema,
   }
   if (wall) {
     drag.prev = tileUnder(e.clientX, e.clientY)
@@ -644,7 +680,8 @@ canvas.onpointermove = (e) => {
           if (!g.call(-tool, x, z)) action(order(tool), x, z)
         }
         drag.prev = [a, b]
-      } else world.pan(dx, dy)
+      } else if (drag.orbit) world.rotate(dx * 0.006, dy * 0.0021)
+      else world.pan(dx, dy)
       drag.x = e.clientX
       drag.y = e.clientY
     }
@@ -662,7 +699,8 @@ canvas.onpointerup = (e) => {
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) g.call(40, i, 1)
     }
     choose(0, -1, true)
-  } else if (drag.pending) action(order(tool), ...drag.prev)
+  } else if (cinema && !drag.moved) film(false)
+  else if (drag.pending) action(order(tool), ...drag.prev)
   else if (!drag.moved && !drag.wall) selectAt(e.clientX, e.clientY, e.shiftKey)
   clearDrag()
 }
@@ -928,6 +966,7 @@ function featuredItem() {
   return 'b6'
 }
 function show(mode, message = '', featured) {
+  if (cinema) film(false)
   dialogVersion++
   keys.clear()
   clearDrag()
@@ -991,6 +1030,9 @@ dialog.oninput = (e) => {
   } else if (el.id === 'mute-all') {
     changeSetting('enabled', !el.checked)
     reflectSound()
+  } else if (el.id === 'hybrid') {
+    changeSetting('hybrid', el.checked)
+    world.style()
   } else if (el.id === 'gentle') changeSetting('gentle', el.checked)
   else return
   volume()
@@ -1069,6 +1111,7 @@ dialog.onclick = (e) => {
   }
   if (d.quality || btn.hasAttribute('data-defaults')) {
     changeSetting(d.quality ? 'quality' : 'reset', d.quality)
+    world.style()
     reflectSound()
     volume()
     world.tune(fps, paused)
@@ -1167,6 +1210,13 @@ window.onkeydown = (e) => {
     }
     return
   }
+  if (!e.ctrlKey && !e.altKey && !e.metaKey && Object.hasOwn(viewKeys, k)) {
+    e.preventDefault()
+    if (!e.repeat) adjustView(viewKeys[k])
+    return
+  }
+  if (cinema && k === 'escape') return film(false)
+  if (cinema && !['w', 'a', 's', 'd', ' ', 'home'].includes(k)) return
   if ((e.ctrlKey || e.altKey) && /^[1-4]$/.test(k)) {
     e.preventDefault()
     if (!e.repeat) group(+k, e.ctrlKey)

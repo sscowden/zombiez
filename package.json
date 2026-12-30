@@ -11,8 +11,9 @@
     "preview": "vite preview",
     "portable": "npm run wasm && node scripts/portable.js",
     "test:engines": "npm run portable && node tests/engines.js",
-    "test:browser": "npm run portable && node tests/browser.js && node tests/command.js && node tests/catalog.js && node tests/siege.js && node tests/compatibility.js && node tests/touch.js && node tests/rescue.js && node tests/scouting.js && node tests/scenarios.js && node tests/archive.js && node tests/specialists.js && node tests/planning.js",
+    "test:browser": "npm run portable && node tests/browser.js && node tests/command.js && node tests/catalog.js && node tests/siege.js && node tests/compatibility.js && node tests/hybrid.js && node tests/touch.js && node tests/rescue.js && node tests/scouting.js && node tests/scenarios.js && node tests/archive.js && node tests/specialists.js && node tests/planning.js",
     "art": "sh scripts/art.sh",
+    "models": "sh modeling/rebuild.sh",
     "trial": "node scripts/trial.js",
     "scenarios": "node scripts/scenarios.js",
     "catalog": "node scripts/catalog.js"
@@ -20,9 +21,12 @@
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",
-    "lucide": "^1.96.0"
+    "lucide": "^1.96.0",
+    "meshoptimizer": "1.3.0",
+    "three": "0.188.0"
   },
   "devDependencies": {
+    "gltfpack": "1.3.0",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "vite": "^8.4.6"

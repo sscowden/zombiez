@@ -36,7 +36,7 @@ async function run(engine) {
       await key('F3')
       await page.waitForFunction(() => document.querySelector('#performance')?.textContent.includes('WASM'))
       const info = await txt('#performance')
-      assert.match(info, /WebGL 2|Canvas 2D/)
+      assert.match(info, /WebGL 2 · Hybrid 3D|Canvas 2D/)
       await capture('day')
       await key('u')
       assert.match(await txt('#next-gap'), /8 exposed/i)
@@ -77,7 +77,7 @@ async function run(engine) {
       console.log(
         name,
         browser.version(),
-        info.match(/WebGL 2|Canvas 2D/)[0],
+        info.match(/WebGL 2 · Hybrid 3D|Canvas 2D/)[0],
         '· offline catalog, day clock, defenses, mortar and final siege verified',
       )
     } catch (e) {

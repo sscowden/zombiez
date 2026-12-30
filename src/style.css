@@ -1727,16 +1727,31 @@ section.armory {
   padding-top: 8px;
   color: #ffc572;
 }
+/* Keep the readout clear of the zoom column and camera tray. */
+#mini {
+  --over-map: max(100% + 6px, 156px);
+}
+#mini:has(#orbit[hidden]) {
+  --over-map: max(100% + 6px, 126px);
+}
 #performance {
+  position: absolute;
   top: auto;
-  bottom: calc(var(--edge) + min(11vw, 180px) + 20px);
+  left: -1px;
+  bottom: var(--over-map);
   background: #0b1015da;
+  pointer-events: none;
+}
+#mini:has(#angles:not([hidden])) #performance {
+  bottom: calc(var(--over-map) + 41px);
+}
+@media (max-width: 940px) {
+  #mini,
+  #mini:has(#orbit[hidden]) {
+    --over-map: max(100% + 6px, 116px);
+  }
 }
 @media (max-width: 760px) {
-  #performance {
-    top: 240px;
-    bottom: auto;
-  }
   #tabs button {
     font-size: 11px;
   }
@@ -2863,5 +2878,42 @@ section.batteries {
   }
   .target-key {
     grid-template-columns: 1fr;
+  }
+}
+
+#angles {
+  display: flex;
+  position: absolute;
+  bottom: var(--over-map);
+  left: -1px;
+  width: 100%;
+  min-width: 178px;
+  padding: 2px;
+  z-index: 1;
+}
+#angles button {
+  flex: 1;
+  min-width: 0;
+  height: 29px;
+  padding: 2px;
+  color: #ccd0c8;
+}
+#angles svg {
+  width: 16px;
+  height: 16px;
+}
+#orbit[aria-expanded='true'] {
+  color: #ffcb74;
+  background: #ffbf591c;
+}
+.cinema > :not(canvas, #vignette) {
+  display: none !important;
+}
+@media (pointer: coarse) {
+  #angles {
+    min-width: 212px;
+  }
+  #angles button {
+    height: 34px;
   }
 }
