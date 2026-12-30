@@ -155,17 +155,45 @@ function armory(g, world) {
    .join('')}</div>`
 }
 
+const shortcuts = [
+  ['Left-drag', 'Select a squad'],
+  ['Shift-drag', 'Add troops to the squad'],
+  ['Right-click', 'Move selected troops'],
+  ['WASD', 'Pan or use middle-drag'],
+  ['Wheel', 'Zoom · Home recenters'],
+  ['Alt + drag', 'Turn or tilt the 3D view'],
+  ['[ / ]', 'Rotate · comma and period tilt'],
+  ['0', 'Reset camera angle and zoom'],
+  ['Space', 'Pause or resume'],
+  ['1–9', 'Build from the open tab'],
+  ['Esc', 'Cancel or open menu'],
+  ['O', 'Play a scenario'],
+  ['T / I / M', 'Research, armory, trade'],
+  ['B / N', 'Clear land, show noise'],
+  ['U', 'Gun coverage'],
+  ['J', 'Repair and rebuild'],
+  ['Y', 'Supplies and power'],
+  ['K', 'Field catalog'],
+  ['H', 'Field manual'],
+  ['F3', 'Performance details'],
+  ['F4', 'Hide controls · Tap to return'],
+  ['F8', 'Debug mode · Wave rewind'],
+  ...tools.map((t) => [t[2], t[1]]),
+]
 const guide = `<div class="guide">
-<article><h3>First daylight</h3><p>Keep the command post alive. Walls block movement. Leave a gate so troops can return. Reinforce the side marked on the minimap and set a second line of guns behind it. Use Space to plan while paused. Resume before aiming or firing support.</p>
-<h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The resource bar shows net output per five seconds. Click it to inspect supplies and power after dark.</p>
-<h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three. By day, J repairs standing buildings and rebuilds lost sites. Amber crosses mark the plans.</p></article>
-<article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. In a mixed squad click a portrait to select that role or Shift-click to remove it. L centers the squad. Use Advance (Shift + A) then click to fire at will, stopping to fight before resuming the route. Press P then mark a patrol endpoint. The squad returns to its starting positions and repeats until you move or stop it. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them. U maps fixed gun coverage. Select Locate to jump to a gap.</p>
-<h3>Fog of war</h3><p>Enable it in New colony. Explore with scouts, lookouts, watchtowers or powered relays. Dashed green rings show sight. Gold rings show weapon reach.</p>
-<h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
-<h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select a gun to set targeting. Use Fire control in the armory or coverage map to issue an order by weapon type. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
+<article><h3>First daylight</h3><p>Protect the command post. Wall off the side marked on the radar, leave a gate for troops and place guns behind it. Space pauses play for planning. Resume to aim or fire support.</p>
+<h3>Camera &amp; touch</h3><p>Pan with WASD or drag with the middle mouse button. Click the radar or an alert to jump. On touchscreens, drag to pan and pinch to zoom. Tap a soldier or the troop count, then tap the ground to move.</p>
+<h3>Run the colony</h3><p>Farms supply food. Homes add workers and gold. Shortages halve income. Turn stone into bullets with a quarry, foundry and ammo mill. Add turbines for power. Click the resource bar for five-second yields and night power.</p>
+<h3>Expand</h3><p>Build within seven tiles of most structures or thirteen of a relay. Drag a barrier to lay a line. Shift repeats placement. B clears trees or rubble. Click to repair, salvage or upgrade to level three. By day, J repairs buildings and rebuilds sites marked with amber crosses.</p>
+<h3>Fog of war</h3><p>Enable in New colony. Scouts, lookouts, watchtowers and powered relays reveal terrain. Dashed green rings show sight and gold rings show range.</p></article>
+<article><h3>Select troops</h3><p>Left-click a soldier or left-drag a box. Shift-drag adds troops. The + count shows how many will join. Shift-click adds or removes one soldier. R selects all. Left-click empty ground to deselect. Esc cancels a box.</p>
+<h3>Give orders</h3><p>Right-click to move and keep the squad selected. Press Shift + A then click to advance, stopping to fight. P then click sets a patrol until you move or stop it. Hold fire to sneak past sleepers. N shows noise. Red tiles wake them.</p>
+<h3>Save a group</h3><p>Assign with Ctrl + 1–4 or click an empty group. Recall with Alt + 1–4. L centers the squad. Click a portrait to isolate a role in a mixed squad or Shift-click to remove it.</p>
+<h3>Ruin caches</h3><p>Gold markers hold supplies. Scouts recover double and fire silent bolts. F finds a distress call. Hold for four seconds, then escort the pair home before dusk. Breached homes spread infection. A powered infirmary cuts losses.</p>
+<h3>Know the infected</h3><p>Orange runners rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid. Sharpshooters focus on high-health targets. U shows gun coverage. Locate finds a gap. Select a gun or use Fire control to set priorities. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
-${[['Space', 'Pause or resume'], ['1–9', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Alt + drag', 'Turn or tilt the 3D view'], ['[ / ]', 'Rotate · comma and period tilt'], ['0', 'Reset camera angle and zoom'], ['F3', 'Performance details'], ['F8', 'Debug mode · Wave rewind'], ['F4', 'Hide controls · Tap map to return'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
-<p>Click the radar to jump. Click an alert to inspect an attack. F8 lets you set a checkpoint during play or retry the last wave after a defeat.</p></article></div>`
+${shortcuts.map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+<p>Use F8 to set a checkpoint or retry a wave after defeat.</p></article></div>`
 
 function situations() {
   return `<p class="briefing">Take over a Keeper colony. Each scenario starts paused and leaves your autosave alone. Use Saved colonies or export a file to keep your progress.</p>

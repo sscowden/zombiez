@@ -510,7 +510,7 @@ export async function makeWorld(canvas, g) {
       c.globalAlpha = 1
     }
   }
-  function render(dt, selected, building, t, alpha = 0) {
+  function render(dt, selectionPreview, building, t, alpha = 0) {
     const { s, b, bf, uf, ef, e } = g
     const goal = s[9] === 0 ? 0 : Math.min(1, s[9] / 270)
     if (Math.abs(goal - daylight) > 0.01) {
@@ -657,7 +657,7 @@ export async function makeWorld(canvas, g) {
         z = uf[j + 1],
         [a, y] = project(x, z)
       const kind = g.roster[i * 5],
-        chosen = !cinema && g.roster[i * 5 + 2]
+        chosen = !cinema && (selectionPreview ? selectionPreview.has(i) : g.roster[i * 5 + 2])
       const path = i * 128,
         goal = g.roster[i * 5 + 3]
       const step = g.paths[path + g.paths[path]] - 1

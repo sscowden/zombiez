@@ -542,11 +542,37 @@ section button.primary {
   margin: 0 auto 16px;
   width: 56px;
 }
+#game.targeting,
+#game.selecting {
+  cursor: crosshair;
+}
+.cinema #game {
+  cursor: grab;
+}
+#game.panning {
+  cursor: grabbing;
+}
 #marquee {
   position: fixed;
   border: 1px solid #8defd9;
   background: #3cc5c51c;
+  box-shadow: 0 0 0 1px #071b1b80;
   pointer-events: none;
+}
+#marquee::before {
+  content: attr(data-count);
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  min-width: 21px;
+  padding: 2px 5px;
+  border: 1px solid #8defd9;
+  border-radius: 3px 3px 0 0;
+  background: #0b2226eb;
+  color: #bbfff9;
+  font-size: 14px;
+  line-height: 16px;
+  text-align: center;
 }
 #forecast {
   font-size: 14px;

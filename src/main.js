@@ -42,12 +42,14 @@ initHUD(g, world)
 $('#boot').remove()
 
 const mini = radar($('#radar'), world, g),
+  touchControls = matchMedia('(pointer: coarse)'),
   keys = new Set()
 const speeds = [...document.querySelectorAll('[data-speed]')]
 const res = [...document.querySelectorAll('.resource')]
 const tip = $('#tooltip'),
   dialog = $('#dialog'),
-  context = $('#context')
+  context = $('#context'),
+  marquee = $('#marquee')
 let mission = null,
   previousColony = null,
   dialogVersion = 0
@@ -180,7 +182,6 @@ function choose(k = 0, id = -1, rally = false) {
   squad = rally && g.s[R.chosen] > 0
   if (!squad && g.s[R.chosen]) g.call(40, -2)
   tip.hidden = true
-  canvas.style.cursor = tool || squad ? 'crosshair' : 'grab'
   update()
   highlight()
 }
@@ -275,7 +276,7 @@ function update() {
   $('#run span').textContent = mission?.name ?? modes[s[R.mode]] + ' · ' + regionNames[s[R.region]]
   $('#rally span').textContent = s[18]
   $('#rally').disabled = !s[18]
-  $('#rally').classList.toggle('active', squad)
+  $('#rally').classList.toggle('active', squad && s[R.chosen] === s[18])
   for (const btn of buttons) {
     const k = +btn.dataset.kind,
       code = g.call(29, k)
@@ -348,7 +349,6 @@ function update() {
   if (squad && !s[R.chosen]) {
     routePending = false
     squad = false
-    canvas.style.cursor = 'grab'
   }
   const counter = $('#fps')
   counter.hidden = !prefs.fps || !$('#performance').hidden
@@ -406,6 +406,7 @@ function refreshAim(index) {
   if (label.textContent !== status) label.textContent = status
 }
 function refreshContext() {
+  canvas.classList.toggle('targeting', Boolean(tool || routePending))
   let html = '',
     selection
   if (selected >= 0) {
@@ -449,7 +450,7 @@ function refreshContext() {
     }
   } else if (squad) {
     selection = members(g)
-    html = squadPanel(selection, routePending)
+    html = squadPanel(selection, routePending, touchControls.matches)
   }
   context.hidden = !html
   if (html) html += '<button data-close aria-label="Deselect">✕</button>'
@@ -511,11 +512,14 @@ function highlight() {
   if (tool && ok) clearOrderError()
   world.hover(tool, x, z, ok, selected)
 }
+function troopPoint(i) {
+  return world.project(g.uf[i * 6], g.uf[i * 6 + 1], 0.42)
+}
 function unitAt(px, py) {
   let id = -1,
     d = world.view.scale * 0.49
   for (let i = 0; i < g.s[18]; i++) {
-    const [x, y] = world.project(g.uf[i * 6], g.uf[i * 6 + 1], 0.42)
+    const [x, y] = troopPoint(i)
     const h = Math.hypot(x - px, y - py)
     if (h < d) {
       d = h
@@ -524,7 +528,16 @@ function unitAt(px, py) {
   }
   return id
 }
-function selectAt(px, py, shift = false, right = false) {
+function sendSquad(x, z, tap = false) {
+  if (!g.s[R.chosen]) return choose()
+  if (!action(routePending || 17, x, z)) return
+  world.mark(x, z)
+  if (routePending) {
+    routePending = false
+    update()
+  } else if (tap) choose()
+}
+function selectAt(px, py, shift, tap) {
   const [x, z] = tileUnder(px, py)
   if (tool === CLEAR) {
     if (action(59, x, z)) {
@@ -538,19 +551,13 @@ function selectAt(px, py, shift = false, right = false) {
       choose()
     return
   }
+  // Only a deliberate order or a touchscreen tap turns a primary click into movement.
+  if (squad && (routePending || (tap && !shift))) return sendSquad(x, z, tap)
   const unit = unitAt(px, py)
-  if (!right && !routePending && unit >= 0 && (!squad || shift)) {
+  if (unit >= 0) {
     g.call(40, unit, +shift)
     choose(0, -1, true)
-  } else if (squad) {
-    if (action(routePending || 17, x, z)) {
-      world.mark(x, z)
-      if (routePending) {
-        routePending = false
-        update()
-      } else if (!right) choose()
-    }
-  } else {
+  } else if (!shift || !squad) {
     const hit = world.hit(px, py),
       p = tile(x, z)
     const id = hit >= 0 ? hit : Math.max(Math.abs(x), Math.abs(z)) <= 29 ? g.owner[p] : -1
@@ -559,17 +566,47 @@ function selectAt(px, py, shift = false, right = false) {
     choose(0, id)
   }
 }
-function box() {
-  const m = $('#marquee'),
-    x = Math.min(drag.x, cursor[0]),
-    y = Math.min(drag.y, cursor[1])
-  Object.assign(m.style, {
-    left: x + 'px',
-    top: y + 'px',
-    width: Math.abs(drag.x - cursor[0]) + 'px',
-    height: Math.abs(drag.y - cursor[1]) + 'px',
-  })
-  m.hidden = false
+function boxAt(px, py) {
+  const left = Math.min(drag.x, px),
+    top = Math.min(drag.y, py)
+  const right = Math.max(drag.x, px),
+    bottom = Math.max(drag.y, py)
+  const units = drag.preview ?? new Set()
+  units.clear()
+  for (let i = 0; i < g.s[18]; i++) {
+    const [x, y] = troopPoint(i)
+    const inside = x >= left && x <= right && y >= top && y <= bottom
+    if (inside || (drag.add && g.roster[i * 5 + 2])) units.add(i)
+  }
+  return { left, top, right, bottom, units }
+}
+function previewBox(resize = false) {
+  const { left, top, right, bottom, units } = boxAt(...cursor)
+  if (resize) {
+    Object.assign(marquee.style, {
+      left: left + 'px',
+      top: top + 'px',
+      width: right - left + 'px',
+      height: bottom - top + 'px',
+    })
+    marquee.hidden = false
+  }
+  // Preview in the renderer only. Escape and pointer cancellation leave the
+  // simulation, existing orders and saved squad untouched.
+  drag.preview = units
+  const count = drag.add ? '+' + (units.size - g.s[R.chosen]) : String(units.size)
+  if (marquee.dataset.count !== count) marquee.dataset.count = count
+}
+function selectBox(px, py) {
+  const { units } = boxAt(px, py)
+  if (drag.add && units.size === g.s[R.chosen]) return
+  // Command 40 with Shift toggles one member. Only change the difference.
+  if (!units.size) g.call(40, -2)
+  else if (units.size === g.s[18]) g.call(40, -1)
+  else {
+    for (let i = 0; i < g.s[18]; i++) if (units.has(i) !== Boolean(g.roster[i * 5 + 2])) g.call(40, i, 1)
+  }
+  choose(0, -1, true)
 }
 let cinema = false
 function film(show) {
@@ -611,32 +648,35 @@ function gesture() {
 function clearDrag() {
   touches.clear()
   drag = null
-  $('#marquee').hidden = true
+  canvas.classList.remove('panning', 'selecting')
+  marquee.hidden = true
 }
 canvas.onpointerdown = (e) => {
-  if (modal) return
+  if (modal || e.button > 2) return
   tip.hidden = true
   if (e.button === 2) {
     if (cinema) return film(false)
     clearDrag()
-    if (squad) selectAt(e.clientX, e.clientY, false, true)
+    if (squad) sendSquad(...tileUnder(e.clientX, e.clientY))
     else choose()
     return
   }
+  if (e.button === 1) e.preventDefault()
   canvas.setPointerCapture(e.pointerId)
   const touch = e.pointerType === 'touch'
+  const tap = touch || e.pointerType === 'pen'
   if (touch) {
     touches.set(e.pointerId, [e.clientX, e.clientY])
     if (touches.size > 1) {
       // Neither release of a camera gesture should issue an order.
       drag = null
       cursor = null
-      $('#marquee').hidden = true
+      marquee.hidden = true
       highlight()
       return
     }
   }
-  const orbit = world.view.hybrid && e.altKey
+  const orbit = world.view.hybrid && e.altKey && e.button === 0
   const wall = barrier(tool) && e.button === 0 && !orbit && !cinema
   drag = {
     id: e.pointerId,
@@ -646,14 +686,18 @@ canvas.onpointerdown = (e) => {
     orbit,
     wall,
     pending: wall && touch,
-    box: e.shiftKey && !tool && e.button === 0 && !orbit && !cinema,
+    tap,
+    box: !tap && !tool && e.button === 0 && !orbit && !cinema,
+    add: e.shiftKey,
   }
+  if (drag.moved) canvas.classList.add('panning')
   if (wall) {
     drag.prev = tileUnder(e.clientX, e.clientY)
     if (!drag.pending) action(order(tool), ...drag.prev)
   }
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
+canvas.onauxclick = (e) => e.preventDefault()
 canvas.onpointermove = (e) => {
   if (touches.has(e.pointerId)) {
     const before = gesture()
@@ -673,7 +717,8 @@ canvas.onpointermove = (e) => {
     if (Math.hypot(dx, dy) > 4 || drag.moved) {
       drag.moved = true
       if (drag.box) {
-        box()
+        canvas.classList.add('selecting')
+        previewBox(true)
         return
       }
       if (drag.wall) {
@@ -702,17 +747,10 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = (e) => {
   touches.delete(e.pointerId)
   if (!drag || e.pointerId !== drag.id) return
-  if (drag.box && drag.moved) {
-    const r = $('#marquee').getBoundingClientRect()
-    g.call(40, -2)
-    for (let i = 0; i < g.s[18]; i++) {
-      const [x, y] = world.project(g.uf[i * 6], g.uf[i * 6 + 1], 0.4)
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) g.call(40, i, 1)
-    }
-    choose(0, -1, true)
-  } else if (cinema && !drag.moved) film(false)
+  if (drag.box && drag.moved) selectBox(e.clientX, e.clientY)
+  else if (cinema && !drag.moved) film(false)
   else if (drag.pending) action(order(tool), ...drag.prev)
-  else if (!drag.moved && !drag.wall) selectAt(e.clientX, e.clientY, e.shiftKey)
+  else if (!drag.moved && !drag.wall) selectAt(e.clientX, e.clientY, e.shiftKey, drag.tap)
   clearDrag()
 }
 canvas.onpointercancel = clearDrag
@@ -874,14 +912,14 @@ tools.forEach(([id, name, key, , cmd, slot, duration, help], i) => {
   })
 })
 $('#rally').onclick = () => {
-  if (squad) return choose()
+  if (squad && g.s[R.chosen] === g.s[18]) return choose()
   g.call(40, -1)
   choose(0, -1, true)
 }
 bindTip($('#rally'), () =>
   info(
     'All troops · R',
-    'Click to select all. Shift-drag on the map to select a group. Ctrl + 1–4 assigns a group. Alt + 1–4 recalls it.',
+    'Left-drag to select troops. Shift-drag adds to the squad. Right-click to move. Ctrl + 1–4 assigns a group. Alt + 1–4 recalls it.',
   ),
 )
 function group(n, assign) {
@@ -1305,6 +1343,7 @@ window.onkeydown = (e) => {
   }
   keys.add(k)
   if (k === 'escape') {
+    if (drag?.box) return clearDrag()
     if (routePending) {
       routePending = false
       refreshContext()
@@ -1481,7 +1520,8 @@ function frame(now) {
   // Dialogs obscure the battlefield and pause play. Let the backdrop
   // breathe at a lower rate without delaying input or resuming game time.
   if (!graphicsLost && (!modal || now - lastDraw > 125)) {
-    world.render(dt, squad, selected, now * 0.001, paused || modal ? 0 : acc)
+    if (drag?.preview && cursor) previewBox()
+    world.render(dt, drag?.preview, selected, now * 0.001, paused || modal ? 0 : acc)
     lastDraw = now
     // Count rendered game frames. The idle dialog backdrop runs at 8 Hz.
     if (!modal && !document.hidden) {

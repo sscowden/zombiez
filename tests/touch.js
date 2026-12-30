@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
+import { tile } from '../src/sim.js'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/google-chrome',
   args: ['--enable-unsafe-swiftshader'],
@@ -25,6 +26,26 @@ try {
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
   await page.goto(new URL('../Lastlight.html', import.meta.url).href)
   page.setDefaultTimeout(6000)
+  await page.locator('#start').waitFor({ timeout: 18000 })
+  // Drag the map with the eastern ranger selected, then tap the shifted
+  // location of (3, 0). No mouse selection box should consume the gesture.
+  await page.touchscreen.tap(278, 435)
+  assert.match(await get('#context'), /1 selected/)
+  assert.match(await get('#context'), /Tap to move/i)
+  await touch('touchStart', finger(1, 140, 377))
+  await touch('touchMove', finger(1, 180, 408))
+  assert.ok(await page.locator('#marquee').isHidden())
+  await touch('touchEnd')
+  assert.match(await get('#context'), /1 selected/)
+  await page.touchscreen.tap(276, 482)
+  assert.ok(await page.locator('#context').isHidden())
+  await tap('#menu')
+  await tap('[data-option="save"]')
+  const goals = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('lastlight:outpost:v2')).roster.filter((_, i) => i % 5 === 3),
+  )
+  assert.deepEqual(goals, [tile(3, 0) + 1, 0, 0, 0, 0, 0])
+  await page.reload()
   await page.locator('#start').waitFor({ timeout: 18000 })
   await tap('[data-kind="5"]')
   const gold = () => get('.resource:first-child b')
@@ -67,7 +88,7 @@ try {
   assert.ok(await page.locator('#mortar').isDisabled())
   await shot('target-landscape')
   assert.deepEqual(errors, [])
-  console.log('Touch pinch, independent wall placement, upgrades, squad controls and mortar passed')
+  console.log('Touch pan, tap to move, pinch, wall placement, upgrades, squad controls and mortar passed')
 } finally {
   await browser.close()
 }

@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 import { tabs } from '../src/catalog.js'
 import { regionNames } from '../src/sim.js'
 import { mkdirSync } from 'node:fs'
+import { checkSelection } from './selection.js'
 const dir = process.env.SHOTS
 if (dir) mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({
@@ -25,10 +26,32 @@ try {
     get = (s) => page.locator(s).innerText()
   const shot = async (name) => {
     if (!dir) return
-    await page.mouse.move(35, 55)
+    if (name !== 'selection') await page.mouse.move(35, 55)
     await page.screenshot({ path: dir + '/' + name + '.png' })
   }
   await page.goto(new URL('../Lastlight.html', import.meta.url).href)
+  await page.locator('#start').waitFor({ timeout: 19000 })
+  await checkSelection(page, shot)
+  // Build four walls beside the east gate, leaving the squad's route open.
+  await key('5')
+  await page.mouse.move(822, 552)
+  await page.mouse.down()
+  await page.mouse.move(720, 614, { steps: 6 })
+  await page.mouse.up()
+  assert.ok(await page.locator('#marquee').isHidden())
+  assert.equal(parseInt(await get('.resource:first-child b')), 338)
+  await key('Escape')
+  // Watch a stationary box over the previous order's destination as troops arrive.
+  await page.mouse.move(926, 553)
+  await page.mouse.down()
+  await page.mouse.move(986, 604)
+  assert.equal(await page.getAttribute('#marquee', 'data-count'), '0')
+  await key('Space')
+  await page.locator('#marquee[data-count="3"]').waitFor({ timeout: 10000 })
+  assert.ok(await page.locator('#context').isHidden())
+  await page.mouse.up()
+  assert.match(await get('#context'), /3 selected/)
+  await page.reload()
   await page.locator('#start').waitFor({ timeout: 19000 })
   // Use actual map clicks to close the starting perimeter while paused.
   // One ranger starts inside and five outside, so the group cannot rally.
@@ -146,7 +169,7 @@ try {
     assert.deepEqual(overflow, [], 'HUD overflow at ' + width + 'px · ' + overflow)
   }
   assert.deepEqual(errors, [])
-  console.log('Command screens verified')
+  console.log('Squad selection, camera, wall drawing and command screens verified')
 } finally {
   await browser.close()
 }

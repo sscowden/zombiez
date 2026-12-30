@@ -24,6 +24,8 @@ You begin paused on **Scout**, the easiest difficulty. Every new colony defaults
 
 Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops, support, research, supplies and infected. Select a building first to view its current level, then compare upgrades. Weapon stats reflect your weather, power and ammunition. Click a locked tool to follow the research path or place the facility it requires.
 
+**Try a [squad order](#command-a-squad) while paused.** Left-drag around the three rangers on the right of the starting colony. Right-click open ground to send them there when you resume. Pan with **WASD** or the middle mouse button. Press **H** for the field manual.
+
 1. Check the red arrow on the radar. Close the gaps with walls and keep a gate for returning troops. Walls, towers and buildings block movement, including diagonal shortcuts. Units reroute around new obstacles or stop if the path closes. Move troops off a construction site before building there. Inspect the watchtower on the threatened side to upgrade it.
 2. Build a foundry, quarry and ammo mill. Each cycle lasts five game seconds. The foundry makes steel from stone. An ammo mill uses steel for rounds or grenades. Keep a surplus of workers, food and power. Build turbines before expanding in cold climates.
 3. Use the signal lab, foundry and barracks to research in parallel. Each facility can queue three projects. Only the project that starts work spends gold and steel. A project waiting for supplies begins automatically once both resources are available. Cancel a paid project for a full refund. Older saves recover prepaid waiting costs once on import. The exchange trades lots of timber, stone, steel, fuel and ammunition.
@@ -68,6 +70,15 @@ At dawn, use the **Rebuild** button under the forecast or press **J**. Check eac
 
 Plans include permanent buildings and barriers destroyed by infected. Manually salvaged sites, spent mines and used wire leave no plans. Build over any part of an old footprint or choose **Dismiss plan** to remove a marker.
 
+## Command a squad
+
+| 1. Left-drag to select | 2. Shift-drag to add | 3. Right-click to move |
+| --- | --- | --- |
+| ![A selection box highlights three rangers beside the east gate](docs/hybrid/squad-select.png) | ![A second box overlaps a selected ranger and adds one more](docs/hybrid/squad-add.png) | ![Four routes lead to formation positions by the tower](docs/hybrid/squad-move.png) |
+| Check the count and glowing rings before releasing. Press **Esc** to cancel. | The **+1** counts only the new ranger. The three you already selected stay in the group. | The dotted lines show each route. The squad stays selected for your next order. |
+
+**Shift-click** a soldier to add or remove them. Press **Ctrl + 1** to save the squad, then **Alt + 1** to recall it. Left-click empty ground to deselect everyone without changing their orders.
+
 ## Controls
 
 | Control | Action |
@@ -77,8 +88,14 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | Shift while placing, drag with a barrier selected | Repeat an order or lay a line of defenses |
 | Click a structure | Upgrade, repair, salvage or open the associated panel |
 | J, wrench | Repair standing buildings or rebuild lost sites in daylight. Locate jumps to an amber cross. |
-| Click a unit, Shift-drag, R | Select a soldier, a group or all troops |
-| Click the ground with troops selected | Move in formation. Right-click to move and keep the group selected |
+| Left-click a soldier | Select that soldier |
+| Left-drag a box | Select all troops inside the box |
+| Shift-click a soldier | Add or remove that soldier |
+| Shift-drag a box | Add troops to the current selection |
+| Left-click empty ground | Clear the selection |
+| Esc during selection | Cancel the box and keep the previous selection |
+| R, all-troops button | Select all troops. Use again to deselect everyone. |
+| Right-click the ground | Move the selected troops in formation and keep them selected |
 | Shift + A, then click | Advance. Troops switch to fire at will and stop in range until the area is clear. Hold fire switches them back to a quiet move. |
 | P, then click the ground | Patrol between current positions and a second point. Stop or issue a move order to end the patrol |
 | Role portrait, Shift-click portrait | Select one role within a mixed squad or remove it from the selection. The bar shows combined health. |
@@ -93,7 +110,8 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | K | Search the catalog or inspect the current selection |
 | E, Q, G | Mortar, Firestrike and grenade |
 | C, X, V | Scatter, Skyhook and Firebreak |
-| Drag, WASD, pinch, wheel, Home | Pan, zoom and recenter |
+| Middle mouse drag, WASD | Pan the camera |
+| Wheel, Home | Zoom or recenter on the command post |
 | Alt + drag, camera button beside radar | Turn and tilt the 3D camera |
 | [ and ], comma and period | Rotate in steps, lower or raise the camera |
 | 0 | Restore the starting angle and zoom around the current location |
@@ -102,6 +120,8 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | H, Esc, F3 | Field manual, cancel or open menu, detailed performance |
 | F8 | Open debug mode for wave replay, a manual checkpoint and undo |
 | Call horde | Skip the remaining daylight and its potential income |
+
+**Touch controls** work without a mouse. Drag the map with one finger to pan and pinch to zoom. Tap a soldier or the all-troops button, then tap the destination to move. With a barrier tool active, drag to build a line. Cancel the tool before panning with one finger.
 
 Sound starts after the first click or keypress. Use the speaker button to mute. OpenAI Sound supplied the outdoor ambience, horde, mortar, warning horn, helicopter, rain, electrical discharge and gun burst recordings. The mix follows the camera. Synthesized transients add detail. Two original instrumental loops from OpenAI Sound crossfade at dusk. A radio operator voices nine short field reports, including the approaching direction, breaches, low ammunition and survivor alerts. Their captions stay on when muted. Open **Esc → Sound & display** to adjust the master, radio, ambience, effects and score independently. Settings stay on this device when you transfer a colony.
 
@@ -136,8 +156,8 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run portable` | Rebuild the standalone `Lastlight.html` |
 | `blood check`, `blood lint`, `blood test` | Run the compiler checks and native test |
 | `npm test` | Rebuild and exercise the actual WASM with Node |
-| `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research, a rescue and a late siege |
-| `npm run test:engines` | Run additional offline checks in Playwright Firefox and WebKit using the field catalog, coverage overlay and a mortar order during Last stand |
+| `npm run test:browser` | Generate the offline build and drive Chrome through squad selection, camera and touch controls, sound, saves, region selection, research, a rescue and a late siege |
+| `npm run test:engines` | Run additional offline checks in Playwright Firefox and WebKit using squad selection, the field catalog, coverage overlay and a mortar order during Last stand |
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
 | `npm run scenarios` | Capture the five scenario starting positions from scripted campaigns |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |

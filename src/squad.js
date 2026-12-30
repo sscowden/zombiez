@@ -33,7 +33,7 @@ function card({ kind, count }, single) {
   const attr = single ? 'data-open="catalog"' : 'data-role="' + kind + '"'
   return `<button ${attr} data-portrait="${kind}" class="role" aria-label="${single ? 'View ' : 'Select ' + count + ' · '}${names[kind]}"><img alt="" draggable="false"><b>${single ? names[kind] : count}</b><i></i></button>`
 }
-export function squadPanel(group, pending) {
+export function squadPanel(group, pending, touch) {
   const { roles, patrolling, advancing, engaging, quiet, n } = group
   const status =
     pending === 79
@@ -46,7 +46,9 @@ export function squadPanel(group, pending) {
             ? advancing + ' advancing'
             : patrolling
               ? patrolling + ' on patrol'
-              : 'Click ground to move'
+              : touch
+                ? 'Tap to move'
+                : 'Right-click to move'
   const cards = Array.from(roles.values(), (r) => card(r, roles.size === 1)).join('')
   return `<button class="condition" data-find title="Center on selected troops [L]"><strong>${n} selected</strong><span>${status}</span></button>
     <div class="roster">${cards}</div>
