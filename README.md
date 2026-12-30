@@ -2,7 +2,15 @@
 
 An original single-player zombie colony survival RTS. Defend an isolated radio post, grow a town, and survive a siege on all four fronts. The simulation runs at 20 Hz in Blood compiled to standalone WebAssembly. The included WASM has no host imports.
 
-**[Download the offline game](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open `Lastlight.html` in Chrome. WebGL 2 is preferred. The Canvas 2D fallback also runs the full Blood simulation if WebGL is unavailable. The file includes the art, sound, fonts, JavaScript and WASM. Play with a mouse and keyboard for the full controls. For a source checkout, use Node 22.12+ or 24, `npm ci` and `npm run dev`. The prebuilt module is checked in.
+**[Download Lastlight.html](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open the file in a desktop browser. The 24.6 MB download includes the simulation, art, sound, fonts and scenarios. You can play offline. Use Chrome with WebGL 2 for the best experience. Canvas 2D runs the same simulation if WebGL is unavailable.
+
+**Jump into a siege** with **O → Last stand**. Press **Space** to let night fall. Once the front ranks approach, pause, press **E** and aim ahead of the horde. Resume to watch the shells land. Press **K** to explore all 88 entries in the [field catalog](CATALOG.md).
+
+![The colony surrounded on all four fronts during the tenth night](docs/last-stand.png)
+
+[The encirclement](docs/surrounded.png) · [Mortar fire and tower lights](docs/mortar.png) · [Frostline at dawn](docs/frostline.png) · [Siege mortar details](docs/catalog.png)
+
+These screenshots come from the standalone browser game. A mouse and keyboard give access to all controls. Touch supports panning, pinch zoom and direct orders.
 
 ## First watch
 
@@ -92,6 +100,8 @@ Use **Esc → Export save** to download a JSON file. Open the game on the other 
 Choose **Esc → Saved colonies** to keep three separate manual saves. The **Latest dawn** checkpoint records the start of the newest day after a campaign night. You can reload it from the results screen after a defeat. Each save has a separate Export button. Stored colonies can be local to an origin or file path, and clearing browser data may remove them. If local storage is disabled, export a JSON file before leaving.
 
 ## Development
+
+For a source checkout, use Node 22.12+ or 24, `npm ci` and `npm run dev`. The prebuilt module is checked in. The portable HTML has also been tested offline in Chrome, Playwright Firefox and Playwright WebKit on Linux.
 
 Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang and wasm-ld on PATH. Tested with LLVM 21 on Linux. Blood is pre-alpha. Use the pinned compiler for reproducible builds.
 
