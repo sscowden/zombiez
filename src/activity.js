@@ -8,7 +8,7 @@ export function activity(g, project) {
   function rebuild() {
     routes.length = 0
     const { b, bf, owner, terrain } = g
-    const walkable = (p) => terrain[p] === 0 && (owner[p] < 0 || b[owner[p] * 7] === 17)
+    const walkable = (p) => terrain[p] === 0 && (owner[p] < 0 || [17, 40].includes(b[owner[p] * 7]))
     const entrances = []
     for (let id = 0; id < g.s[17]; id++) {
       const i = id * 7,

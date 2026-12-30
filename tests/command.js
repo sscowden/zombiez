@@ -40,7 +40,7 @@ try {
     ids.forEach((id) => buttons.add(id))
     if (name === 'Troops') await shot('roster')
   }
-  assert.equal(buttons.size, 39)
+  assert.equal(buttons.size, 44)
   for (const [letter, mode, count, selector] of [
     ['t', 'research', 24, '[data-tech]'],
     ['i', 'armory', 6, '[data-arm]'],
@@ -56,10 +56,12 @@ try {
   for (const [region, name] of regionNames.entries()) {
     await click('#run')
     if (!region) await shot('setup')
+    await click('input[name="mode"][value="' + (region === 0 ? 3 : 1) + '"]')
     await click('input[name="region"][value="' + region + '"]')
     await page.locator('input[name=seed]').fill('67')
     await click('#scenario button[type=submit]')
     assert.ok((await get('#run')).includes(name))
+    if (region === 0) assert.match(await get('#run'), /Eclipse/)
     await shot('region-' + region)
   }
   // The western edge of an abandoned block on Old Quarter, seed 67.

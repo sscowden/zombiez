@@ -16,7 +16,7 @@ priv fn ground(g: Game, p: u64) -> bool {
 priv fn climbing(g:Game, owner:i32) -> bool {
     if owner < 0 { return false }
     let k = g.buildings[owner.to_u64()].kind
-    k != 17 && !trap(k)
+    k != 17 && k != 40 && !trap(k)
 }
 
 priv fn squad_route(mut g: Game, destination: u64) {
@@ -220,7 +220,7 @@ priv fn move_member(mut g: Game, i: u64) {
         }
         return
     }
-    let speed: f32 = if m.kind == 34 { 0.135 } else if m.kind == 31 || m.kind == 33 { 0.072 } else { 0.09 }
+    let speed: f32 = if m.kind == 44 { 0.055 } else if m.kind == 34 { 0.135 } else if m.kind == 31 || m.kind == 33 { 0.072 } else { 0.09 }
     if climbing(g,g.owner[p]) { speed *= 0.54 }
     let f = std.f32.min(1.0,speed/d)
     let a = u.x+(tx-u.x)*f

@@ -214,7 +214,11 @@ priv fn tick(mut g: Game) {
         if guard >= 0 {
             g.enemies[i].vx = 0.0
             g.enemies[i].vz = 0.0
-            if bite { g.guards[guard.to_u64()].hp -= if learned(g,21) { damage*2/3 } else { damage-1 } }
+            if bite {
+                let id = guard.to_u64()
+                let hit = if learned(g,21) { damage*2/3 } else { damage-1 }
+                g.guards[id].hp -= if g.roster[id].kind == 44 { std.num.max(1,hit/2) } else { hit }
+            }
             continue
         }
         if type_id == 3 && target < 0 && bite {
@@ -352,7 +356,7 @@ priv fn nearby(g: Game, cells:[i32], links:[i32], p:u64, x:f32, z:f32) -> i32 {
 
 priv fn hit_structure(mut g: Game, id:u64, amount:i32) {
     let b = g.buildings[id]
-    let loss = if b.kind == 18 { std.num.max(1,amount-2) } else { amount }
+    let loss = if b.kind == 18 || b.kind == 40 { std.num.max(1,amount-2) } else { amount }
     g.buildings[id].hp -= loss
     g.s[DAMAGE] += std.num.min(b.hp,loss)
     if b.hp == b.max_hp || ((b.hp-loss)/100 != b.hp/100 && b.hp > loss) {

@@ -267,6 +267,46 @@ export const catalog = [
     0.32,
     'High-density housing. Adds 18 workers and 13 gold per level. Protect it or face an outbreak.',
   ],
+  [
+    'Steel gate',
+    234,
+    1.57,
+    1.44,
+    0.32,
+    'Allied units pass at full speed. Steel baffles absorb two damage from each hit, down to one.',
+  ],
+  [
+    'Lancer nest',
+    235,
+    1.98,
+    1.45,
+    0.31,
+    'A .50 caliber rifle punches through up to six infected in a straight line. Aim along a road or breach.',
+  ],
+  [
+    'Lookout',
+    236,
+    1.96,
+    3.38,
+    0.37,
+    'Spots infected across 16 tiles, gaining two per upgrade. Adds half a tile to fixed gun range. Does not stack.',
+  ],
+  [
+    'Motor pool',
+    237,
+    3.14,
+    2.65,
+    0.29,
+    'Deploys Staghounds and Bulwarks. While powered, repairs all Staghounds and Bulwarks for 28 HP per level every five seconds.',
+  ],
+  [
+    'Bulwark',
+    244,
+    0.9,
+    1.24,
+    0.46,
+    'Slow assault infantry in a reinforced blast suit. Takes half bite damage and fires short automatic bursts.',
+  ],
 ]
 export const names = catalog.map((a) => a[0]),
   types = catalog.map((a) => a[1]),
@@ -274,14 +314,17 @@ export const names = catalog.map((a) => a[0]),
   heights = catalog.map((a) => a[3]),
   offsets = catalog.map((a) => a[4]),
   desc = catalog.map((a) => a[5])
+// Tool selections share a namespace with building IDs, not with Blood commands.
+export const SUPPORT = 64,
+  CLEAR = SUPPORT + 6
 export const tabs = [
   ['Quick', [1, 2, 3, 4, 5, 6, 7]],
   ['Colony', [1, 39, 2, 3, 4, 26, 27, 12]],
   ['Power', [8, 37, 14, 29, 38]],
-  ['Works', [9, 10, 11, 13, 15, 16]],
-  ['Walls', [5, 17, 18, 28, 19, 20]],
-  ['Guns', [6, 24, 21, 22, 23, 25]],
-  ['Troops', [7, 34, 30, 31, 32, 33, 35, 36]],
+  ['Works', [9, 10, 11, 13, 15, 16, 43]],
+  ['Walls', [5, 17, 40, 18, 28, 19, 20]],
+  ['Guns', [6, 24, 21, 22, 23, 25, 41, 42]],
+  ['Troops', [7, 34, 30, 31, 32, 33, 35, 36, 44]],
 ]
 export const research = [
   [],
@@ -289,11 +332,11 @@ export const research = [
   ['Modular housing', 'Tenements', 39],
   ['Hydroponics', '+5 food per farm level', 2],
   ['Field medicine', 'Infirmary & corpsman', 27],
-  ['Repeaters', 'Relay & range boost', 38],
+  ['Repeaters', 'Relay, Lancer nest & range boost', 38],
   ['Scatter shells', 'Scatter barrage', 23],
   ['Flight control', 'Flight deck & Skyhook', 16],
   ['Gel ignition', 'Firebreak air support', 25],
-  ['Laminated steel', 'Plate walls & pillboxes', 18],
+  ['Laminated steel', 'Plate walls, steel gates & pillboxes', 18],
   ['Microgrids', 'Diesel & solar', 14],
   ['Prospecting', 'Pumpjacks', 13],
   ['Pressure fuses', 'Proximity mines', 20],
@@ -306,7 +349,7 @@ export const research = [
   ['Heat shields', 'Fire crews', 32],
   ['Shaped charges', 'Rocketeers', 33],
   ['Composite armor', 'Less bite damage', 7],
-  ['Mobile armor', 'Staghounds', 36],
+  ['Mobile armor', 'Staghounds, motor pool & Bulwarks', 36],
   ['Live drills', 'Faster troop fire', 15],
   ['Tungsten cores', '+1 ballistic damage', 10],
 ]
@@ -423,7 +466,7 @@ export const errors = [
 export function reason(g, code, k) {
   const spec = g.spec[k]
   if (code === 16) {
-    const id = k >= 42 ? g.support[k - 42].tech : spec?.[9]
+    const id = k >= SUPPORT + 2 ? g.support[k - SUPPORT - 2]?.tech : spec?.[9]
     if (id)
       return (
         'Research ' + research[id][0] + ' at the ' + names[faculties[Math.floor((id - 1) / 8)]].toLowerCase()
@@ -443,4 +486,5 @@ export const campaigns = [
   'Seven nights with ammunition drops at dawn. A shorter first stand.',
   'Ten nights. Build a supply chain and face a final assault from every side.',
   'No final wave. Hold against repeated sieges for as long as you can.',
+  'Twelve nights. Endure eleven advancing fronts, then a siege from all sides.',
 ]

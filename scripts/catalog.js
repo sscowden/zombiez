@@ -67,7 +67,7 @@ group(
         w.damage,
         w.delay / 20,
         w.flight ? w.flight / 20 + ' s' : '—',
-        w.splash || 'Single',
+        k === 41 ? 'Line of six' : w.splash || 'Single',
         w.noise || 'Silent',
         w.ammo ? w.ammo + ' ammo' : k === 25 || k === 32 ? '1/12 fuel' : k === 21 ? 'Grid power' : '—',
       ],

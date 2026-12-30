@@ -48,23 +48,24 @@ export const stat = Object.freeze({
   siren: 63,
   jobs: 76,
   sites: 80,
-  cleared: 120,
-  volume: 121,
-  roused: 122,
-  geography: 123,
-  airborne: 124,
-  fog: 125,
-  charted: 126,
-  ruins: 127,
+  cleared: 128,
+  volume: 129,
+  roused: 130,
+  geography: 131,
+  airborne: 132,
+  fog: 133,
+  charted: 134,
+  ruins: 135,
+  funded: 136,
 })
-export const troop = (k) => k === 7 || (k >= 30 && k <= 36)
-export const barrier = (k) => k === 5 || (k >= 17 && k <= 20)
+export const troop = (k) => k === 7 || k === 44 || (k >= 30 && k <= 36)
+export const barrier = (k) => k === 5 || k === 40 || (k >= 17 && k <= 20)
 export const order = (k) => 100 + k
 export const regionNames = ['Blackpine', 'Frostline', 'Cinder Basin', 'Old Quarter']
-export const modes = ['Patrol', 'Long watch', 'Endless']
+export const modes = ['Patrol', 'Long watch', 'Endless', 'Eclipse']
 export const difficulties = ['Scout', 'Keeper', 'Dire']
 export const layout = {
-  s: 128,
+  s: 144,
   terrain: 3481,
   owner: 3481,
   flow: 3481,
@@ -121,8 +122,8 @@ export async function createGame(bytes, seed = 42, options = {}) {
     return game.balance
   }
   game.capacity = (id) => (id === 0 ? 0 : call(35, id))
-  game.fixedKinds = new Set(Array.from({ length: 40 }, (_, k) => k).filter((k) => call(87, k)))
-  game.spec = Array.from({ length: 40 }, (_, k) => Array.from({ length: 12 }, (_, j) => call(16, k, j)))
+  game.spec = Array.from({ length: call(88) }, (_, k) => Array.from({ length: 12 }, (_, j) => call(16, k, j)))
+  game.fixedKinds = new Set([...game.spec.keys()].filter((k) => call(87, k)))
   game.weapon = (kind, level = 1) => {
     const read = (field) => call(61, kind, level * 10 + field)
     const reach = read(0)
@@ -163,7 +164,7 @@ export async function createGame(bytes, seed = 42, options = {}) {
     for (const [n, limit] of [
       [region, 4],
       [difficulty, 3],
-      [mode, 3],
+      [mode, modes.length],
       [seed, 1000000000],
     ]) {
       if (!Number.isInteger(n) || n < 0 || n >= limit) throw Error('Invalid colony settings')

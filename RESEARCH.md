@@ -35,20 +35,20 @@ I reviewed the [public trailer](https://deadswell.com/media/trailer.mp4), the fi
 | Decision visible in the public material | Lastlight implementation |
 | --- | --- |
 | Plan a perimeter before each assault | Pausable days, early warning by direction, radar, a fixed-gun coverage map with gap locations, attack alerts and a final encirclement |
-| Choose how to build out a colony | 31 placeable structures and defenses, an existing command post, three levels for most buildings, a workforce, electricity, manufacturing and trade |
-| Choose complementary weapons | Eight mobile roles, stationary guns, arc and flame weapons, traps, a tracking light, armor, six player-directed support tools and targeting priorities by gun or weapon type |
-| Prioritize production and research | 24 projects across three queues. The supply panel previews net production, factory inputs, storage and grid reserves at night with and without fuel. |
+| Choose how to build out a colony | 35 placeable structures and defenses, an existing command post, three levels for most buildings, a workforce, electricity, manufacturing and trade |
+| Choose complementary weapons | Nine mobile roles, a motor pool, reinforced gates, observation posts, piercing and conventional guns, arc and flame weapons, traps, a tracking light, armor, six player-directed support tools and targeting priorities by gun or weapon type |
+| Prioritize production and research | 24 projects across three queues, paid when work begins. The supply panel previews net production, factory inputs, storage and grid reserves at night with and without fuel. |
 | Risk discovery while exploring | Optional fog of war with remembered scouting, dormant infected, noise, quiet orders, patrols, supply caches and timed survivor escorts |
 | Recognize danger inside the perimeter | Fallen residences spread infection. An infirmary limits the outbreak and treats troops |
 | Prepare for a changing landscape | Four original, seeded environments with crossings, heating, visibility, extraction and salvage differences |
 | Read a chaotic night battle | Directional searchlights, captioned radio warnings, weapon-specific tracers and sound cues, numbered support patterns with a live count of visible targets, blast marks and lighting |
 | Respond to a loss | In daylight, inspect each breached site, replace individual buildings at base or previous level, or pay to restore a barrier line. Restored guns remember their orders. |
-| Continue between sessions | An automatic quicksave, dawn recovery, three local slots, portable JSON and four playable scenarios. Three run types and three difficulty settings |
+| Continue between sessions | An automatic quicksave, dawn recovery, three local slots, portable JSON and five playable scenarios. Four run types and three difficulty settings |
 
-The public materials establish visible feature categories. They do not disclose the complete commercial catalog, internal combat formulas, model pipeline, source code, rendering API, hardware or game performance. This review did not inspect the private build. Lastlight has independent art, layouts, unit roles, map generation, difficulty curves and scoring. Its fixed isometric camera uses illustrated sprites. Its browser release does not include a desktop wrapper.
+The public materials establish visible feature categories. They do not disclose the complete commercial catalog, internal combat formulas, model pipeline, source code, rendering API, hardware or game performance. This review did not inspect the private build. Lastlight has independent art, layouts, unit roles, map generation, difficulty curves and scoring. Its fixed isometric camera uses illustrated sprites. The optional Electron build packages the same browser simulation for offline play. Eclipse adds a twelve-night campaign with an independent wave curve.
 
 ### Engineering choices
 
 Keep the user’s [Blood](https://blood-lang.org/) workflow and [setup skill](https://github.com/anomalyco/blood/tree/dev/skills/blood). The [freestanding example](https://github.com/anomalyco/blood/tree/dev/bench/wasm) demonstrates the browser ABI. Use a 20 Hz simulation, a reverse weighted flow field, compact tile lists, seeded maps, typed arrays and batched rendering. A bounded grid permits dense indexing. A single indexed draw tested well on software WebGL. The benchmark in Cody’s reply and the large crowd demo do not establish an achievable FPS for a complete match.
 
-The 20,000-attacker Long watch finale on Keeper and the separate stress mode measure different workloads. The campaign includes production, targeting, destruction and effects. The stress mode starts with an undeveloped outpost and immediately adds a crowd. Performance depends on camera, visible density, GPU, browser and machine.
+Long watch ends with 20,000 attackers on Keeper. Eclipse ends with 22,500. The separate stress mode measures a different workload. The campaign includes production, targeting, destruction and effects. The stress mode starts with an undeveloped outpost and immediately adds a crowd. Performance depends on camera, visible density, GPU, browser and machine.

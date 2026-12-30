@@ -51,7 +51,7 @@ test('scouts and powered observers see farther, all weapons can see their own re
   g.call(12)
   g.call(15, 1)
   assert.ok(g.sight(34) < daylight)
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < g.spec.length; k++) {
     for (let level = 1; level <= (k === 0 || k >= 30 ? 1 : 3); level++) {
       const gun = g.weapon(k, level)
       if (gun) assert.ok(g.sight(k, level) >= gun.range, 'kind ' + k + ' level ' + level)

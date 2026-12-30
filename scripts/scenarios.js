@@ -14,7 +14,7 @@ for (const mission of scenarios) {
     region,
     seed: 42,
     difficulty: 1,
-    mode: 1,
+    mode: mission.mode ?? 1,
     fog,
     days: point.startsWith('dawn') ? day - 1 : day,
     onSnapshot: (tag, g) => {

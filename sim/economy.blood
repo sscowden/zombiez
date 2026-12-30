@@ -2,20 +2,21 @@ namespace lastlight;
 
 priv const PATROL: [i32; 7] = [70,160,310,540,850,1450,2600]
 priv const HOLD: [i32; 10] = [65,175,360,690,1050,1650,2600,4200,7500,20000]
+priv const ECLIPSE: [i32; 12] = [80,185,350,610,960,1500,2300,3400,4900,7400,11200,22500]
 priv const DIR: [i32; 7] = [0,2,1,3,0,2,4]
 priv const DAY: i32 = 1800
 
 priv fn forecast(mut g: Game) {
     let n = g.s[8]-1
-    let size = if g.s[MODE] == 0 { PATROL[n.to_u64()] } else { HOLD[std.num.min(9,n).to_u64()] }
+    let size = if g.s[MODE] == 0 { PATROL[n.to_u64()] } else if g.s[MODE] == 3 { ECLIPSE[n.to_u64()] } else { HOLD[std.num.min(9,n).to_u64()] }
     let strength = if g.s[DIFFICULTY] == 0 { 60i32 } else if g.s[DIFFICULTY] == 2 { 120i32 } else { 100i32 }
-    g.s[FORECAST] = size*strength/100
-    g.s[10] = if g.s[MODE] == 0 { DIR[n.to_u64()] } else if n >= 9 { 4 }
+    g.s[FORECAST] = std.num.min(24000,size*strength/100)
+    g.s[10] = if g.s[MODE] == 0 { DIR[n.to_u64()] } else if n >= (if g.s[MODE] == 3 { 11 } else { 9 }) { 4 }
         else if n == 0 { 0 } else { (g.s[21]%4+n*3+n/3)%4 }
 }
 
 priv fn refresh(mut g: Game) {
-    for i in 0..40 { g.s[SITES+i] = 0 }
+    for i in 0..SPECS.len() { g.s[SITES+i] = 0 }
     g.s[3] = 14
     g.s[4] = 12+2*g.rescue[3]
     for m in 0..2 { if g.s[JOBS+m*2] > 0 { g.s[4] -= LABOR } }
@@ -78,7 +79,7 @@ priv fn refresh(mut g: Game) {
     g.s[WORK] = 0
     g.s[PENDING] = 0
     for i in 0..3 {
-        if g.queue[i*4] > 0 { g.s[WORK] += 1 }
+        if g.s[FUNDED+i] > 0 && g.s[GRID] >= 0 && has(g,LABS[i]) { g.s[WORK] += 1 }
         for j in 0..3 { if g.queue[i*4+j] > 0 { g.s[PENDING] += 1 } }
     }
     forecast(mut g)
@@ -104,10 +105,11 @@ priv fn produce(mut g: Game) {
             }
         }
     }
-    if has(g,27) && g.s[GRID] >= 0 {
+    if (has(g,27) || has(g,43)) && g.s[GRID] >= 0 {
         for i in 0..g.s[18].to_u64() {
             let hp = SPECS[g.roster[i].kind.to_u64()][5]
-            g.guards[i].hp = std.num.min(hp,g.guards[i].hp+g.s[SITES+27]*8)
+            let repairs = if g.roster[i].kind == 36 || g.roster[i].kind == 44 { g.s[SITES+43]*28 } else { 0i32 }
+            g.guards[i].hp = std.num.min(hp,g.guards[i].hp+g.s[SITES+27]*8+repairs)
         }
     }
 }
@@ -135,7 +137,7 @@ priv fn charge(mut g: Game, k: u64) {
 }
 
 priv fn eligibility(g: Game, k: u64) -> i32 {
-    if k == 0 || k >= 40 || g.s[13] != 0 { return 1 }
+    if k == 0 || k >= SPECS.len() || g.s[13] != 0 { return 1 }
     let spec = SPECS[k]
     if !learned(g,spec[9].to_u64()) { return 16 }
     if spec[10] > 0 && !has(g,spec[10].to_u64()) { return 17 }

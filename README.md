@@ -2,25 +2,25 @@
 
 An original single-player zombie colony survival RTS. Defend an isolated radio post, grow a town, and survive a siege on all four fronts. The simulation runs at 20 Hz in Blood compiled to standalone WebAssembly. The included WASM has no host imports.
 
-**[Download Lastlight.html](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open the file in a desktop browser. The 24.6 MB download includes the simulation, art, sound, fonts and scenarios. You can play offline. Use Chrome with WebGL 2 for the best experience. Canvas 2D runs the same simulation if WebGL is unavailable.
+**[Download Lastlight.html](https://github.com/sscowden/zombiez/raw/refs/heads/main/Lastlight.html)** and open the file in a desktop browser. The 25.9 MB download includes the simulation, art, sound, fonts and scenarios. You can play offline. Use Chrome with WebGL 2 for the best experience. Canvas 2D runs the same simulation if WebGL is unavailable.
 
-**Jump into a siege** with **O → Last stand**. Press **Space** to let night fall. Once the front ranks approach, pause, press **E** and aim ahead of the horde. Resume to watch the shells land. Press **K** to explore all 88 entries in the [field catalog](CATALOG.md).
+**Jump into a siege** with **O → Last stand**. Press **Space** to let night fall. Once the front ranks approach, pause, press **E** and aim ahead of the horde. Resume to watch the shells land. Press **K** to explore all 93 entries in the [field catalog](CATALOG.md).
 
 ![The colony surrounded on all four fronts during the tenth night](docs/last-stand.png)
 
-[The encirclement](docs/surrounded.png) · [Mortar fire and tower lights](docs/mortar.png) · [Frostline at dawn](docs/frostline.png) · [Siege mortar details](docs/catalog.png)
+[Blackout line on night twelve](docs/eclipse.png) · [The encirclement](docs/surrounded.png) · [Mortar fire and tower lights](docs/mortar.png) · [Frostline at dawn](docs/frostline.png) · [Siege mortar details](docs/catalog.png)
 
 These screenshots come from the standalone browser game. A mouse and keyboard give access to all controls. Touch supports panning, pinch zoom and direct orders.
 
 ## First watch
 
-You begin paused. Select the map button beside Start day for a new seed, region, difficulty or objective. Patrol is a seven-night introduction with extra ammunition each dawn. Long watch is a ten-night campaign with a final 20,000 attackers on Keeper difficulty. Endless keeps sending waves until the command post falls. Scout reduces the wave size and Dire raises it.
+You begin paused. Select the map button beside Start day for a new seed, region, difficulty or objective. Patrol is a seven-night introduction with extra ammunition each dawn. Long watch is a ten-night campaign with a final 20,000 attackers on Keeper difficulty. **Eclipse** runs for twelve nights, with a final encirclement of 22,500 on Keeper and 24,000 on Dire. Endless keeps sending waves until the command post falls. Scout reduces the wave size and Dire raises it.
 
 Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops, support, research, supplies and infected. Select a building first to view its current level, then compare upgrades. Weapon stats reflect your weather, power and ammunition. Click a locked tool to follow the research path or place the facility it requires.
 
 1. Check the red arrow on the radar. Start by closing gaps with walls or gates. Inspect the watchtower on the threatened side to upgrade it.
 2. Build a foundry, quarry and ammo mill. Each cycle lasts five game seconds. The foundry makes steel from stone. An ammo mill uses steel for rounds or grenades. Keep a surplus of workers, food and power. Build turbines before expanding in cold climates.
-3. Use the signal lab, foundry and barracks to research in parallel. Each facility can reserve three projects. Click a queued project to cancel it and recover its cost. The exchange trades lots of timber, stone, steel, fuel and ammunition.
+3. Use the signal lab, foundry and barracks to research in parallel. Each facility can queue three projects. Only the project that starts work spends gold and steel. A project waiting for supplies begins automatically once both resources are available. Cancel a paid project for a full refund. Older saves recover prepaid waiting costs once on import. The exchange trades lots of timber, stone, steel, fuel and ammunition.
 4. Select a gun and choose **Nearest**, **Toughest**, **Crowds**, **Runners**, **Awake only** or **Hold fire**. Crowds aims at the densest tile in range. Awake only skips sleepers. Splash damage and noise can still alert them. **U → Set targeting** or **Armory → Manage fixed guns & lights** opens Fire control. Set all existing sites of one type together. **Inspect** reveals individual orders and jumps to any position.
 5. Take a scout to gold diamonds for supplies. Scouts double the haul. Use Hold fire to skirt sleeping infected. Noise from industry, clearing and gunfire builds up on the terrain and fades in quiet areas. Red tiles on the noise overlay wake sleepers. A breached residence can turn people into infected inside the perimeter.
 6. On even days before the finale, check for a green distress call. Press **F** to locate it. Send a squad and hold for four uninterrupted seconds, then use **Guide home** before dusk. If the escort dies, another unit can recover the pair. Each rescue adds two residents who can work and two gold per cycle. Calling the horde ends the rescue window.
@@ -36,9 +36,11 @@ On **Dire**, expect 24,000 attackers on the last night of Long watch. In scripte
 
 An intact perimeter keeps arriving waves and new sleepers outside. Enclose the expected approach and attackers will find the map edge on the announced side. Infection from a fallen home can still start an outbreak inside.
 
-Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night. Each of the seven infantry roles and four infected types has a directional gait. The Staghound has eight driving directions, headlights and a turret flash. Watch for runners in orange, armored brutes and green-backed acid carriers in the advancing crowd.
+Each region has a distinct radio post, shelters and farms. The civilian supply carriers are decorative and clear the streets at night. Each of the eight infantry roles and four infected types has a directional gait. The Staghound has eight driving directions, headlights and a turret flash. Watch for runners in orange, armored brutes and green-backed acid carriers in the advancing crowd.
 
 The seed changes the shape of the forest, ruins, water and rock formations. During daylight, hire up to two work parties to remove trees and rubble. Each party reserves three workers and costs 35 gold. The crews recover timber and stone from a 3×3 patch in eight game seconds. Select a crew under the day clock to recall it and recover the payment.
+
+**Defensive options** include steel gates that let squads through without slowing and Lancer nests that can hit six infected in a line. A lookout sees 16 tiles at level one and adds half a tile to fixed gun range across the colony. Build a motor pool after researching Mobile armor to deploy Staghounds and Bulwarks. The latter are slow armored infantry that absorb bites. A powered motor pool restores 28 HP per level to both roles every production cycle.
 
 ## Play a scenario
 
@@ -49,6 +51,7 @@ Press **O** or select **Scenarios** to take over a colony at a particular moment
 | Last stand | Lead 20,000 attackers into your support strikes on night ten. All 24 projects and all six support orders are available. | `#last-stand` |
 | A faint signal | Press F to locate two survivors in Old Quarter and escort them home through the fog. | `#signal` |
 | Across the ice | Reinforce the western crossing in Frostline before the sixth night. Remember the heating load. | `#ice` |
+| Blackout line | Direct the motor pool garrison and coordinate support as 22,500 infected converge on the twelfth night. | `#eclipse` |
 | Dust front | Take command during the eighth siege in Cinder Basin with gun range limited by dust. | `#dust` |
 
 Scenario autosaving is off. **Esc → Back to campaign** restores the colony you left, including unsaved orders, while this tab stays open. To continue a scenario as a regular campaign, save to a manual slot and load it, or export it and import it later. To open a scenario directly, add its URL ending after `Lastlight.html` in your browser.
@@ -64,7 +67,7 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | Control | Action |
 | --- | --- |
 | Space, 1× / 2× / 3× | Pause, resume or change speed |
-| 1–8, click | Choose a tool from the open construction tab and deploy it |
+| 1–9, click | Choose a tool from the open construction tab and deploy it |
 | Shift while placing, drag with a barrier selected | Repeat an order or lay a line of defenses |
 | Click a structure | Upgrade, repair, salvage or open the associated panel |
 | J, wrench | Repair standing buildings or rebuild lost sites in daylight. Locate jumps to an amber cross. |
@@ -115,11 +118,27 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research, a rescue and a late siege |
 | `npm run test:engines` | Run additional offline checks in Playwright Firefox and WebKit using the field catalog, coverage overlay and a mortar order during Last stand |
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
-| `npm run scenarios` | Capture the four scenario starting positions from scripted campaigns |
+| `npm run scenarios` | Capture the five scenario starting positions from scripted campaigns |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
 | `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |
 
 For the optional engine checks, install compatible Playwright builds with `npx playwright-core install firefox webkit` and ensure their system libraries are available. For the main browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. To run a scripted campaign under fog of war use `npm run trial -- '{"fog":true}'`. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
+
+## Offline desktop build
+
+The optional Electron package uses the same standalone HTML and Blood simulation as the browser. It loads a local origin with its own save slots. Use JSON export and import to move a colony between the two.
+
+From the project root, use Node 24 and run the following commands. The desktop dependencies are isolated from the browser build.
+
+```sh
+npm --prefix desktop ci
+npm --prefix desktop start
+npm --prefix desktop run package
+```
+
+The package command targets the host platform and writes an unsigned app under `desktop/dist/`. Both desktop commands copy the current `Lastlight.html`. After editing the game, regenerate the portable file with `npm run portable` first. On Linux x64 with a graphical display, `node tests/desktop.js` checks the packaged app, saving and the Eclipse siege. Pass an executable path to test another host build.
+
+To run the twelve-night scripted campaign from the project root, use `npm run trial -- '{"mode":3}'`.
 
 ## Project map
 

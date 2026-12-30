@@ -1,4 +1,4 @@
-// Reach the last morning, buy all eight troops and take the squad into
+// Reach the last morning, buy all nine troops and take the squad into
 // the field. Import the campaign snapshot without rewriting any counters.
 import { chromium } from 'playwright-core'
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -25,6 +25,9 @@ await trial({
 const g = await createGame(wasm)
 restore(g, dawn)
 const count = g.s[18]
+const site = g.owner.findIndex((_, p) => !g.call(-43, (p % 59) - 29, Math.floor(p / 59) - 29))
+assert.ok(site >= 0)
+assert.equal(g.call(143, (site % 59) - 29, Math.floor(site / 59) - 29), 0)
 const units = [
   [30, 6, 7],
   [35, 6, 9],
@@ -34,6 +37,7 @@ const units = [
   [7, 10, 4],
   [33, 10, 6],
   [36, 10, 8],
+  [44, 9, 7],
 ]
 for (const [kind, x, z] of units) {
   assert.equal(g.call(100 + kind, x, z), 0, kind + ' at ' + x + ',' + z)
@@ -69,7 +73,7 @@ try {
     .locator('#import')
     .setInputFiles({ name: 'field.json', mimeType: 'application/json', buffer: Buffer.from(serialize(g)) })
   await page.locator('[data-role="36"]').waitFor()
-  assert.equal(await page.locator('[data-role]').count(), 8)
+  assert.equal(await page.locator('[data-role]').count(), 9)
   await key('l')
   await page.mouse.move(720, 450)
   await page.mouse.wheel(0, -960)
@@ -87,7 +91,7 @@ try {
   )
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.locator('[data-role="32"]').click({ modifiers: ['Shift'] })
-  assert.match(await txt('#context'), /7 selected/)
+  assert.match(await txt('#context'), /8 selected/)
   await click('[data-role="7"]')
   assert.match(await txt('#context'), /1 selected/)
   assert.equal(await page.locator('.role').getAttribute('data-hp'), '75')
@@ -95,7 +99,7 @@ try {
   assert.match(await txt('#entry h3'), /Ranger/i)
   await key('Escape')
   await key('Alt+2')
-  assert.match(await txt('#context'), /8 selected/)
+  assert.match(await txt('#context'), /9 selected/)
   await click('[data-find]')
   await click('#start')
   await page.waitForTimeout(540)
@@ -107,7 +111,7 @@ try {
   await key('Alt+2')
   await key('Shift+a')
   await page.mouse.click(960, 510)
-  assert.match(await txt('#context'), /8 advancing/)
+  assert.match(await txt('#context'), /9 advancing/)
   await shot('advance')
   await key('Escape')
   await key('Space')

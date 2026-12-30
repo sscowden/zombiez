@@ -235,11 +235,13 @@ export function paintTerrain(g, soil, surfaces) {
       decor.push([k, a, b, h * aspect * (rng() > 0.5 ? 1 : -1), h, k === 80 ? 0.48 : 0.38, i])
     }
   }
+  let crossing = null
   // The bridge marks the only permanent crossing of the unfrozen channel.
   if (!desert) {
     c.save()
     c.rotate(-Math.PI / 4)
     const bank = channel(g.seed, !g.s[R.geography])
+    crossing = uv(bank(0), 0)
     const bridgeOffset = bank(0) + 12.5
     c.beginPath()
     for (let v = -31; v <= 31; v += 0.13) c.lineTo(bank(v) + rng() * 0.16, v)
@@ -334,7 +336,7 @@ export function paintTerrain(g, soil, surfaces) {
   c.globalCompositeOperation = 'overlay'
   c.globalAlpha = frost ? 0.22 : 0.33
   for (let i = -32; i < 32; i += 8) for (let j = -32; j < 32; j += 8) c.drawImage(soil, i, j, 8, 8)
-  return { paper, decor }
+  return { paper, decor, crossing }
 }
 
 function fracture(c, rng, count, w, h) {

@@ -14,7 +14,7 @@ import {
 } from './records.js'
 import { names, research, resourceCost, errors, reason } from './catalog.js'
 import { art, icon, paint } from './hud.js'
-import { rebuilt } from './art.js'
+import { upgradeArt } from './art.js'
 import './handbook.css'
 
 const jump = (id, label = records[id].name) =>
@@ -31,7 +31,7 @@ const siteNeeded = (g, k) => k && !g.s[R.sites + k]
 const inQueue = (g, id) => [...g.queue].some((n, i) => i % 4 !== 3 && n === id)
 function artwork(world, item, level = 1) {
   if (item.picture !== undefined) {
-    const alt = level >= 2 && rebuilt[item.picture]
+    const alt = upgradeArt(item.picture, level)
     return `<img src="${alt ? world.portrait(alt[0]) : world.pictures[item.picture]}" alt="">`
   }
   if (item.cell !== undefined) return `<img src="${world.portrait(item.cell)}" alt="">`
@@ -82,7 +82,7 @@ function building(g, k, level) {
       ['Range', range + ' tiles'],
       ['Damage', damage],
       ['Volley', offline ? 'Offline' : delay / 20 + ' s'],
-      ['Splash', splash ? splash + ' tiles' : 'Single'],
+      k === 41 ? ['Piercing', '6 targets'] : ['Splash', splash ? splash + ' tiles' : 'Single'],
       ['Noise', noise ? noise + ' tiles' : 'Silent'],
       ['Per volley', ammo ? ammo + ' ammo' : k === 25 || k === 32 ? '1/12 fuel' : k === 21 ? 'Grid' : 'Free'],
     )

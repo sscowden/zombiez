@@ -52,7 +52,7 @@ test('parallel projects, cancel refund, pause on lost site and resume on replace
   assert.equal(g.call(30, 5), 0)
   assert.equal(g.s[R.queued], 3)
   assert.equal(g.call(30, 3), 0)
-  assert.equal(g.s[0], credit - g.projects[1][1] - g.projects[5][1])
+  assert.equal(g.s[0], credit - g.projects[1][1])
   assert.deepEqual([...g.queue.slice(0, 3)], [1, 5, 0])
   g.call(30, 9)
   g.call(30, 17)

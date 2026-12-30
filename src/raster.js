@@ -79,7 +79,7 @@ export function raster(canvas, images) {
       data[j + 5] = light
       data[j + 6] = opacity
     },
-    end(day, region, heat, scale, u) {
+    end(day, region, lighting, scale, u) {
       const dpr = canvas.width / innerWidth
       c.setTransform(dpr, 0, 0, canvas.height / innerHeight, 0, 0)
       c.clearRect(0, 0, innerWidth, innerHeight)
@@ -101,9 +101,12 @@ export function raster(canvas, images) {
             (Math.round((depth - east) * Math.SQRT1_2) + 29) * 59 +
             Math.round((depth + east) * Math.SQRT1_2) +
             29
-          const warm = heat[index] || 0
+          const warm = lighting[index * 2] || 0
+          const beam = lighting[index * 2 + 1] || 0
           const dim =
-            k === shadow ? 0 : Math.max(0, night - Math.floor(Math.max(0, data[j + 5] - 1) * 2 + warm / 99))
+            k === shadow
+              ? 0
+              : Math.max(0, night - Math.floor(Math.max(0, data[j + 5] - 1) * 2 + warm / 99 + beam / 115))
           c.globalAlpha = data[j + 6]
           c.drawImage(sprite(k, w < 0, level, dim), x - size / 2, y - h / 2, size, h)
         }

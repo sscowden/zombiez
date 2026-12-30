@@ -5,12 +5,12 @@ import { drawRescue } from './rescue.js'
 import { activity } from './activity.js'
 import { prefs } from './preferences.js'
 import { sunlight } from './shadows.js'
-import { types as baseTypes, widths, heights as baseHeights, offsets } from './catalog.js'
+import { SUPPORT, CLEAR, types as baseTypes, widths, heights as baseHeights, offsets } from './catalog.js'
 import {
   atlases,
   shadow,
   crops,
-  rebuilt,
+  upgradeArt,
   march,
   heading,
   vehicles,
@@ -20,6 +20,7 @@ import {
   settlements,
 } from './art.js'
 import { uv, tile, barrier, stat as R } from './sim.js'
+import { bridge } from './bridge.js'
 import { gradient, paintTerrain } from './terrain.js'
 import { battlefield } from './effects.js'
 import { weather } from './weather.js'
@@ -150,7 +151,7 @@ export async function makeWorld(canvas, g) {
   }
   function mirrored(k, upgrade, x, z) {
     return (k === 6 && x < z) ||
-      (((k === 5 && upgrade) || [17, 18, 19].includes(k)) && orientation(x, z) === 25)
+      (((k === 5 && upgrade) || [17, 18, 19, 40].includes(k)) && orientation(x, z) === 25)
       ? -1
       : 1
   }
@@ -179,7 +180,7 @@ export async function makeWorld(canvas, g) {
         wz = g.bf[i + 2],
         [x, y] = project(wx, wz)
       if (x + scale * 6 < 0 || x - scale * 6 > width || y + scale * 4 < 0 || y - scale * 4 > height) continue
-      const upgrade = g.b[i + 5] >= 2 ? rebuilt[k] : null
+      const upgrade = upgradeArt(k, g.b[i + 5])
       const cell = upgrade?.[0] ?? (k === 5 ? orientation(wx, wz) : types[k])
       const sign = mirrored(k, upgrade, wx, wz)
       cast(
@@ -211,7 +212,8 @@ export async function makeWorld(canvas, g) {
     base.globalAlpha = (1 - daylight) * 0.65
     base.fillRect(0, 0, width, height)
     base.globalAlpha = 1
-    if (hovered?.k > 0 && hovered.k < 40) {
+    if (map.crossing) bridge(base, project, scale, map.crossing, daylight, frost)
+    if (hovered?.k > 0 && hovered.k < SUPPORT) {
       base.strokeStyle = '#eee8ba38'
       base.lineWidth = 0.9
       base.beginPath()
@@ -248,6 +250,13 @@ export async function makeWorld(canvas, g) {
       flash(x, y + h * 0.049, scale * 1.54, '#ff871933')
     } else if (k === 6 || (k === 24 && g.s[R.power] >= 0)) {
       combat.searchlight(g.bf[i + 1], g.bf[i + 2], t, daylight, k === 24)
+    } else if (k === 42) {
+      combat.searchlight(g.bf[i + 1], g.bf[i + 2], t, daylight, false, [x + w * 0.25, y - h * 0.27])
+      flash(x - w * 0.08, y - h * 0.44, scale * 0.25, '#ff4b2288')
+    } else if (k === 43 && g.s[R.power] >= 0) {
+      flash(x - w * 0.2, y + h * 0.14, scale * 0.91, '#ffb73582')
+      const welding = Math.sin(t * 3 + i) > 0.78 && Math.sin(t * 39) > 0.19
+      if (welding) flash(x - w * 0.13, y + h * 0.25, scale * 0.6, '#7bdeffbb')
     } else if (k === 21 && g.s[R.power] >= 0) {
       flash(x, y - h * 0.35, 0.49 * scale, '#48bbffc4')
       flash(x, y - h * 0.35, 0.22 * scale, '#d9fbffd8')
@@ -357,7 +366,7 @@ export async function makeWorld(canvas, g) {
   function highlight() {
     if (!hovered || (!hovered.k && hovered.id < 0)) return
     const { k, x, z, ok, id } = hovered
-    if (k === 46) {
+    if (k === CLEAR) {
       const shade = ok ? '#ffce6d' : '#ff6544'
       cell(x, z, 3, shade + '24', shade)
       for (let j = -1; j < 2; j++)
@@ -370,16 +379,16 @@ export async function makeWorld(canvas, g) {
         }
       return
     }
-    if (k >= 40) {
+    if (k >= SUPPORT) {
       if (!ok) {
         if (Math.max(Math.abs(x), Math.abs(z)) <= 29) cell(x, z, 1, '#d0353061', '#ff7961')
         return
       }
-      if (k === 40) combat.salvo(x, z)
-      else if (k === 41) {
+      if (k === SUPPORT) combat.salvo(x, z)
+      else if (k === SUPPORT + 1) {
         ellipse(c, ...project(x, z), g.fireRadius * scale, '#ff3c202e')
         ellipse(c, ...project(x, z), g.fireRadius * scale, '#ff7951', true)
-      } else combat.target(k - 42, x, z)
+      } else combat.target(k - SUPPORT - 2, x, z)
       return
     }
     const n = g.spec[k]?.[6] || 1,
@@ -387,7 +396,9 @@ export async function makeWorld(canvas, g) {
     const [a, b] =
       id >= 0 ? project(g.bf[id * 7 + 1], g.bf[id * 7 + 2]) : project(x + (n - 1) / 2, z + (n - 1) / 2)
     const level = id >= 0 ? g.b[id * 7 + 5] : 1
-    const range = g.call(46, kind, level) / 100 || (kind === 24 ? 6.2 + level * 0.6 : kind === 38 ? 13 : 0)
+    const range =
+      g.call(46, kind, level) / 100 ||
+      (kind === 24 ? 6.2 + level * 0.6 : kind === 42 ? g.sight(kind, level) : kind === 38 ? 13 : 0)
     if (g.s[R.fog] && (k > 0 || id >= 0)) {
       const sight = g.sight(kind, level)
       c.save()
@@ -400,7 +411,7 @@ export async function makeWorld(canvas, g) {
       ellipse(c, a, b, r * scale, '#ffdc8915')
       ellipse(c, a, b, r * scale, '#ffdc89', true)
     }
-    if (k > 0 && k < 40) {
+    if (k > 0 && k < SUPPORT) {
       c.beginPath()
       for (const [i, j] of [
         [0, 0],
@@ -487,7 +498,7 @@ export async function makeWorld(canvas, g) {
         z = bf[i + 2],
         [a, foot] = project(x, z)
       const tier = b[i + 5],
-        upgrade = tier >= 2 ? rebuilt[k] : null
+        upgrade = upgradeArt(k, tier)
       const w = widths[k] * scale,
         h = (upgrade?.[1] ?? heights[k]) * scale,
         y = foot - h * offsets[k]
@@ -684,7 +695,7 @@ export async function makeWorld(canvas, g) {
         size * (moving ? aspects[face] : variant ? 0.96 : 0.81) * side,
         size,
         dep + 0.03,
-        1.01 + (phase % 13) * 0.036 + (variant ? 0.12 : 0) + (combat.light[tile(x, z)] || 0),
+        1.01 + (phase % 13) * 0.036 + (variant ? 0.12 : 0),
       )
       if (s[16] < 1700 && dep < 0 && !variant && !moving) {
         c.fillStyle = '#ff4d30cf'
@@ -701,7 +712,7 @@ export async function makeWorld(canvas, g) {
       c.restore()
     }
     drawRescue(g, gpu, c, scale, project, ellipse, flash, tick, prefs.gentle)
-    gpu.end(daylight, g.s[R.region], combat.heat, scale, u)
+    gpu.end(daylight, g.s[R.region], combat.lighting, scale, u)
     drawWeather(t, daylight, width, height)
     combat.draw(dt, alpha)
     coverage.draw(c)

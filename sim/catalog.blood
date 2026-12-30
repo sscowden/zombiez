@@ -3,7 +3,7 @@ namespace lastlight;
 // First seven columns preserve the original placement ABI. New columns hold
 // steel, grid demand, blueprint, required building and fuel. The browser reads
 // these same rows for prices, eligibility, icons and previews.
-priv const SPECS: [[i32; 12]; 40] = [
+priv const SPECS: [[i32; 12]; 45] = [
     // credits, wood, stone, food, crew, hp, width, steel, power, tech, site, fuel
     [0,0,0,0,0,1600,3,0,0,0,0,0],             // 0 Command post
     [45,20,0,4,-6,240,2,0,1,0,0,0],           // Shelter
@@ -41,10 +41,15 @@ priv const SPECS: [[i32; 12]; 40] = [
     [155,0,8,1,1,105,1,12,0,20,15,0],         // Rocketeer
     [32,4,0,1,1,55,1,0,0,0,0,0],             // Scout
     [65,0,0,1,1,75,1,2,0,4,15,0],             // Corpsman
-    [285,5,22,2,3,510,1,25,0,22,15,10],       // Staghound
+    [285,5,22,2,3,510,1,25,0,22,43,10],       // Staghound
     [40,5,5,0,0,125,1,3,-9,10,0,0],           // Solar panel
     [85,12,12,0,1,210,1,6,2,5,0,0],           // Relay
     [125,30,22,10,-18,580,2,10,3,2,0,0],      // Tenement
+    [24,6,5,0,0,770,1,5,0,9,0,0],            // Steel gate
+    [132,16,18,0,2,385,1,9,0,5,0,0],         // Lancer nest
+    [58,26,6,0,1,180,1,0,0,0,0,0],           // Lookout
+    [145,28,25,0,3,460,2,12,3,22,0,0],       // Motor pool
+    [185,0,6,2,2,290,1,16,0,22,43,0],        // Bulwark
 ]
 
 priv const STEEL: u64 = 26
@@ -89,8 +94,8 @@ priv const SIREN: u64 = 63
 // 80..119 are live building counts (levels) by kind.
 priv const SITES: u64 = 80
 
-priv fn troop(k: u64) -> bool { k == 7 || (k >= 30 && k <= 36) }
-priv fn barrier(k: i32) -> bool { k == 5 || (k >= 17 && k <= 20) }
+priv fn troop(k: u64) -> bool { k == 7 || k == 44 || (k >= 30 && k <= 36) }
+priv fn barrier(k: i32) -> bool { k == 5 || k == 40 || (k >= 17 && k <= 20) }
 priv fn trap(k: i32) -> bool { k == 19 || k == 20 }
 priv fn has(g: Game, k: u64) -> bool { g.s[SITES+k] > 0 }
 priv fn learned(g: Game, id: u64) -> bool { id == 0 || g.tech[id] > 0 }
@@ -144,6 +149,19 @@ priv fn commerce(mut g: Game, id: i32, amount: i32) -> i32 {
     0
 }
 
+// The head of a lane can wait for resources. A paid job stays funded
+// during outages, through saves and when its facility is rebuilt.
+priv const FUNDED:u64 = 136
+priv fn fund(mut g: Game, lane:u64) {
+    let id = g.queue[lane*4].to_u64()
+    if id == 0 || g.s[FUNDED+lane] != 0 || g.s[GRID] < 0 || !has(g,LABS[lane]) { return }
+    let spec = TECH[id]
+    if g.s[0] < spec[1] || g.s[STEEL] < spec[2] { return }
+    g.s[0] -= spec[1]
+    g.s[STEEL] -= spec[2]
+    g.s[FUNDED+lane] = 1
+}
+
 priv fn workshop(mut g: Game, id: i32) -> i32 {
     if g.s[13] != 0 || id < 1 || id > 24 { return 1 }
     let project = id.to_u64()
@@ -151,26 +169,27 @@ priv fn workshop(mut g: Game, id: i32) -> i32 {
     let i = lane*4
     if learned(g,project) { return 19 }
     let spec = TECH[project]
-    // Removing any uncompleted project refunds its full reservation.
     for j in i..i+3 {
         if g.queue[j] == id {
-            if j == i { g.queue[i+3] = 0 }
+            if j == i {
+                if g.s[FUNDED+lane] == 1 {
+                    g.s[0] += spec[1]
+                    g.s[STEEL] += spec[2]
+                    g.s[FUNDED+lane] = 0
+                }
+                g.queue[i+3] = 0
+            }
             for k in j..i+2 { g.queue[k] = g.queue[k+1] }
             g.queue[i+2] = 0
-            g.s[0] += spec[1]
-            g.s[STEEL] += spec[2]
+            fund(mut g,lane)
             return 0
         }
     }
     if !has(g,LABS[lane]) { return 18 }
     if g.queue[i+2] > 0 { return 20 }
     if !learned(g,spec[3].to_u64()) { return 16 }
-    if g.s[0] < spec[1] { return 4 }
-    if g.s[STEEL] < spec[2] { return 13 }
-    g.s[0] -= spec[1]
-    g.s[STEEL] -= spec[2]
     for j in i..i+3 {
-        if g.queue[j] == 0 { g.queue[j] = id; break }
+        if g.queue[j] == 0 { g.queue[j] = id; fund(mut g,lane); break }
     }
     0
 }
@@ -181,6 +200,8 @@ priv fn study(mut g: Game) {
         let i = lane*4
         let id = g.queue[i].to_u64()
         if id == 0 || !has(g,LABS[lane]) { continue }
+        fund(mut g,lane)
+        if g.s[FUNDED+lane] == 0 { continue }
         g.queue[i+3] += std.num.min(3,g.s[SITES+LABS[lane]])
         if g.queue[i+3] >= TECH[id][0]*20 {
             g.tech[id] = 1
@@ -188,6 +209,8 @@ priv fn study(mut g: Game) {
             g.queue[i+1] = g.queue[i+2]
             g.queue[i+2] = 0
             g.queue[i+3] = 0
+            g.s[FUNDED+lane] = 0
+            fund(mut g,lane)
             g.s[RESEARCHED] += 1
             emit(mut g,0.0,0.0,id.to_f32(),0.0,7)
         }

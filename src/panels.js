@@ -63,18 +63,20 @@ export function objective(g) {
 
 function projects(g, pictures) {
   const s = g.s
-  return `<div class="lead">Three teams work in parallel. Reserve up to three projects per team. Click a queued project to cancel and refund it. Close to resume play.
+  return `<div class="lead">Three teams work in parallel. Queue up to three projects per team. Pay when work starts. Cancel a paid project for a full refund. Close to resume play.
  ${costText(g, [0, R.steel])}</div>
  ${s[R.power] < 0 ? '<p class="short">Grid offline. Research is suspended.</p>' : ''}
  <div class="research-grid">${faculties
    .map((k, lane) => {
      const off = lane * 4,
        id = g.queue[off],
-       lv = s[R.sites + k]
+       lv = s[R.sites + k],
+       paid = !!s[R.funded + lane],
+       waiting = !lv || s[R.power] < 0 ? 'Paused' : !paid ? 'Awaiting supplies' : ''
      const rate = Math.min(3, lv),
        pct = id ? Math.min(100, (g.queue[off + 3] * 5) / g.projects[id][0]) : 0
      const remaining = id && rate ? Math.ceil((g.projects[id][0] * 20 - g.queue[off + 3]) / 20 / rate) : 0
-     return `<div class="lane"><div class="lane-head"><b>${names[k]}</b>${!lv ? build(k) : `<span>${rate}× · ${id ? research[id][0] + ' · ' + remaining + 's' : 'Available'}</span>`}</div><div class="meter"><div style="width:${pct}%"></div></div>
+     return `<div class="lane"><div class="lane-head"><b>${names[k]}</b>${!lv ? build(k) : `<span>${rate}× · ${id ? research[id][0] + ' · ' + (waiting || remaining + 's') : 'Available'}</span>`}</div><div class="meter"><div style="width:${pct}%"></div></div>
    ${research
      .slice(lane * 8 + 1, lane * 8 + 9)
      .map(([name, detail, sprite], n) => {
@@ -87,7 +89,7 @@ function projects(g, pictures) {
        let phrase = done
          ? 'Learned'
          : queue === 0
-           ? 'In progress · Cancel'
+           ? (waiting || 'In progress') + ' · Cancel'
            : queue > 0
              ? 'Queued ' + (queue + 1) + ' · Cancel'
              : req
@@ -95,7 +97,7 @@ function projects(g, pictures) {
                : time(Math.ceil(secs / (rate || 1)))
        return `<button data-tech="${j}" class="project ${state}" ${done ? 'disabled' : ''}>
         <img alt="" src="${pictures[sprite]}"><span><strong>${name}</strong><span>${detail}</span></span>
-        <div class="price">${!done && queue < 0 && !req ? `<div class="cost">${amount(g, 0, gold)}${steel ? amount(g, R.steel, steel) : ''}</div>` : ''}<small>${phrase}</small></div>
+        <div class="price">${!done && (queue !== 0 || !paid) && !req ? `<div class="cost">${amount(g, 0, gold)}${steel ? amount(g, R.steel, steel) : ''}</div>` : ''}<small>${phrase}</small></div>
         </button>`
      })
      .join('')}</div>`
@@ -154,11 +156,11 @@ const guide = `<div class="guide">
 <h3>Run the colony</h3><p>Build farms for food, then housing for workers and gold. Shortfalls halve basic income. Place a quarry, foundry and ammo mill to turn stone into bullets. Add turbines before the grid runs low. The resource bar shows net output per five seconds. Click it to inspect supplies and power after dark.</p>
 <h3>Expand</h3><p>Build within seven tiles of most structures, or thirteen of a relay. Drag to lay fences, gates, mines or wire. Shift repeats a placement. Use B to clear trees or rubble at the edge of open ground. Click a building to repair, salvage or upgrade it up to level three. By day, J repairs standing buildings and rebuilds lost sites. Amber crosses mark the plans.</p></article>
 <article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. In a mixed squad click a portrait to select that role or Shift-click to remove it. L centers the squad. Use Advance (Shift + A) then click to fire at will, stopping to fight before resuming the route. Press P then mark a patrol endpoint. The squad returns to its starting positions and repeats until you move or stop it. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them. U maps fixed gun coverage. Select Locate to jump to a gap.</p>
-<h3>Fog of war</h3><p>Enable it in New colony. Explore with scouts, watchtowers or powered relays. Dashed green rings show sight. Gold rings show weapon reach.</p>
+<h3>Fog of war</h3><p>Enable it in New colony. Explore with scouts, lookouts, watchtowers or powered relays. Dashed green rings show sight. Gold rings show weapon reach.</p>
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
 <h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select a gun to set targeting. Use Fire control in the armory or coverage map to issue an order by weapon type. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
-${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
+${[['Space', 'Pause or resume'], ['1–9', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
 <p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
 
 function situations() {

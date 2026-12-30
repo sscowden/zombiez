@@ -25,7 +25,7 @@ pub struct Patrol { x:f32, z:f32, active:i32 }
 pub struct Shell { x:f32, z:f32, tx:f32, tz:f32, weapon:i32, power:i32, left:i32 }
 @repr(C)
 pub struct Game {
-    s: [i32; 128]
+    s: [i32; 144]
     terrain: [i32; 3481]
     owner: [i32; 3481]
     flow: [i32; 3481]
@@ -83,7 +83,7 @@ priv fn put(mut g: Game, k: u64, x: i32, z: i32) {
 }
 
 priv fn valid(g: Game, k: u64, x: i32, z: i32) -> i32 {
-    if k == 0 || k >= 40 { return 1 }
+    if k == 0 || k >= SPECS.len() { return 1 }
     let s = SPECS[k]
     let n = s[6]
     if x < -29 || z < -29 || x > 30-n || z > 30-n { return 1 }
@@ -189,12 +189,12 @@ priv fn wave(mut g: Game, size: i32, flank: i32) {
 @export("ll_root")
 pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     if command == 0 {
-        for i in 0..128 { g.s[i] = 0 }
+        for i in 0..144 { g.s[i] = 0 }
         g.s[DIFFICULTY] = z%10
         g.s[REGION] = (z/10)%10
         g.s[MODE] = (z/100)%10
         g.s[FOG] = z/1000
-        g.s[NIGHTS] = if g.s[MODE] == 0 { 7 } else if g.s[MODE] == 1 { 10 } else { 0 }
+        g.s[NIGHTS] = if g.s[MODE] == 0 { 7 } else if g.s[MODE] == 1 { 10 } else if g.s[MODE] == 3 { 12 } else { 0 }
         g.s[STEEL] = 12
         g.s[AMMO] = 240
         g.s[SHELLS] = 2
@@ -208,7 +208,7 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
         g.s[21] = x
         put(mut g,0,-1,-1)
     } else if command < 0 { return valid(g,(-command).to_u64(),x,z) }
-    else if command <= 7 || (command >= 101 && command <= 139) {
+    else if command <= 7 || (command >= 101 && command < 100+SPECS.len().to_i32()) {
         let k = (command%100).to_u64()
         let code = valid(g,k,x,z)
         if code != 0 { return code }
@@ -260,6 +260,7 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     else if command == 85 { account(mut g); return 0 }
     else if command == 86 { return group_fire(mut g,x,z) }
     else if command == 87 { return if targetable(x) { 1 } else { 0 } }
+    else if command == 88 { return SPECS.len().to_i32() }
     else if command >= 50 && command <= 53 { return call_in(mut g,(command-50).to_u64(),x,z) }
     else if command == 54 { return SUPPORT[x.to_u64()][z.to_u64()] }
     else if command == 55 { return available(g,x.to_u64()) }
@@ -286,7 +287,7 @@ test "flow routes around an obstruction" {
 
 priv fn blank() -> Game {
     Game {
-        s: [0; 128], tech: [0;25], queue:[0;12], noise:[0;3481], supplies:[0;3481], paths:[[0;128];256],
+        s: [0; 144], tech: [0;25], queue:[0;12], noise:[0;3481], supplies:[0;3481], paths:[[0;128];256],
         roster:[Member { kind:0,team:0,selected:0,goal:0,quiet:0 };256], terrain: [0; 3481], owner: [-1; 3481], flow: [0; 3481],
         buildings: [Building { kind:0,x:0.0,z:0.0,hp:0,max_hp:0,level:1,cd:0 }; 1024],
         guards: [Guard { x:0.0,z:0.0,hp:0,cd:0,tx:0.0,tz:0.0 }; 256],

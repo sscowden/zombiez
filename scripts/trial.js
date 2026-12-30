@@ -85,7 +85,7 @@ export async function trial({
   reserves = 12,
   log = false,
   out = '',
-  days = 10,
+  days = mode === 3 ? 12 : 10,
   onSnapshot,
 } = {}) {
   const g = await createGame(binary, seed, { region, mode, difficulty, fog })
@@ -161,6 +161,7 @@ export async function trial({
   const goals = [...basic, ...expansion]
   if (region === 1) goals.splice(5, 0, [29, 1])
   if (region === 1) goals.splice(17, 0, [29, 2])
+  if (mode === 3) goals.push([42, 1], [43, 1], [41, 6], [40, 2])
   const strikes = [0, 0, 0, 0, 0]
   function aim() {
     if (!support) return
@@ -208,7 +209,7 @@ export async function trial({
     // A final garrison is more useful than leaving the treasury full.
     // Only spend late surplus, after paying for repairs and construction.
     if (target >= s[R.nights] && s[R.nights] && mode !== 0) {
-      const roles = [31, 31, 30, 33, 35, 33]
+      const roles = mode === 3 && levels(43) ? [44, 36, 30, 33, 35, 44] : [31, 31, 30, 33, 35, 33]
       for (let n = 0; n < 3 && s[0] >= 320 && s[18] < reserves + 6; n++) {
         const code = construct(roles[s[18] % roles.length])
         if (code) break
@@ -221,7 +222,8 @@ export async function trial({
     for (const [lane, ids] of researchOrder.entries()) {
       if (g.queue[lane * 4]) continue
       const id = ids.find((k) => !g.tech[k])
-      if (id) call(30, id)
+      // Keep construction ahead of unfunded jobs in the scripted strategy.
+      if (id && s[0] >= g.projects[id][1] && s[R.steel] >= g.projects[id][2] && s[R.power] >= 0) call(30, id)
     }
     if (target > 1)
       for (const [x, z] of [

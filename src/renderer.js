@@ -22,16 +22,16 @@ export function renderer(canvas, images) {
  uniform vec2 view;
  uniform highp sampler2D glow;
  uniform vec4 layer[${Math.ceil((images.length + 1) / 4)}];
- uniform vec4 crop[${shadow}];
+ uniform highp sampler2D crop;
  out vec3 coord;
  out float tint;
- out float fire;
+ out vec2 lightField;
  out float opacity;
  void main(){
    vec2 uv=vec2(gl_VertexID & 1,(gl_VertexID >> 1) & 1);
    vec2 p=rect.xy+(uv-0.5)*abs(rect.zw);
    if(rect.z<0.)uv.x=1.-uv.x;
-   vec4 bounds=crop[min(int(data.x),${shadow - 1})];
+   vec4 bounds=texelFetch(crop,ivec2(min(int(data.x),${shadow - 1}),0),0);
    int sheet=int(data.x)/9;
    coord=vec3(data.x>=${shadow}.0 ? uv : bounds.xy+uv*bounds.zw,layer[sheet/4][sheet%4]);
    // An invisible corner of a contact shadow must never cut through an actor.
@@ -41,7 +41,7 @@ export function renderer(canvas, images) {
    // buildings catch more light on the side facing the detonation.
    float east = (p.x-screen.x*.5)*view.x+view.y;
    vec2 location = vec2(data.y+east,data.y-east)*.70710678;
-   fire=texture(glow,.5+location/59.).r*(.86+.14*uv.y);
+   lightField=texture(glow,.5+location/59.).rg*(.86+.14*uv.y);
    tint=data.z;
    opacity=data.w;
  }`,
@@ -55,7 +55,7 @@ export function renderer(canvas, images) {
  uniform vec3 sunlight;
  in vec3 coord;
  in float tint;
- in float fire;
+ in vec2 lightField;
  in float opacity;
  out vec4 result;
  void main(){
@@ -79,7 +79,9 @@ export function renderer(canvas, images) {
    float lit=smoothstep(.56,.93,c.r)*smoothstep(.06,.27,c.r-c.b);
    vec3 light=mix(vec3(.46,.57,.74),sunlight,day);
    vec3 col=c.rgb*mix(light,vec3(1.28,1.13,.96),lit);
-   vec3 bounce=(c.rgb+.075)*vec3(2.35,1.08,.21)*fire;
+   vec3 bounce=(c.rgb+.075)*vec3(2.35,1.08,.21)*lightField.r;
+   // Cool reflected searchlight on the surfaces the beam actually touches.
+   bounce+=(c.rgb+.055)*vec3(.54,.68,.78)*lightField.g;
    result=vec4(col*tint+bounce,c.a*opacity);
  }`,
   )
@@ -87,9 +89,14 @@ export function renderer(canvas, images) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const { pages, layers, bounds } = textureLayout()
-  gl.uniform4fv(gl.getUniformLocation(program, 'crop[0]'), bounds)
-  // Pack the layer table into vec4s so the full set of sprite frames
-  // also fits a device with 256 vertex uniform vectors.
+  // A lookup texture leaves room for more frames on 256-uniform devices.
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, shadow, 1, 0, gl.RGBA, gl.FLOAT, bounds)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+  gl.uniform1i(gl.getUniformLocation(program, 'crop'), 2)
+  gl.activeTexture(gl.TEXTURE0)
   const table = new Float32Array(Math.ceil(layers.length / 4) * 4)
   table.set(layers)
   gl.uniform4fv(gl.getUniformLocation(program, 'layer[0]'), table)
@@ -148,7 +155,7 @@ export function renderer(canvas, images) {
   gl.activeTexture(gl.TEXTURE1)
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 59, 59)
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, 59, 59)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
@@ -212,13 +219,13 @@ export function renderer(canvas, images) {
         for (let j = n - 32; j < n; j++) silhouette[extra++] = data[j]
       }
     },
-    end(day, region, heat, scale, u) {
+    end(day, region, lighting, scale, u) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.uniform2f(size, innerWidth, innerHeight)
       gl.uniform1f(sun, day)
       gl.uniform2f(view, 1 / scale, u)
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 59, 59, gl.RED, gl.UNSIGNED_BYTE, heat)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 59, 59, gl.RG, gl.UNSIGNED_BYTE, lighting)
       gl.uniform3fv(grade, skies[region])
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n)
       gl.drawElements(gl.TRIANGLES, (n / 32) * 6, gl.UNSIGNED_INT, 0)

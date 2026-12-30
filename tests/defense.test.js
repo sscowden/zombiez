@@ -35,7 +35,7 @@ function countEvent(g, kind) {
   return n
 }
 test('every catalog entry can be acquired with its stated prerequisites and prices', async () => {
-  for (let k = 1; k < 40; k++) {
+  for (let k = 1; k < 45; k++) {
     const g = await scenario()
     const spec = g.spec[k]
     if (spec[9]) {
@@ -66,9 +66,11 @@ test('specialists and automated defenses each generate their own combat event', 
     [34, 17],
     [35, 4],
     [36, 18],
+    [41, 31],
+    [44, 15],
   ]) {
     const g = await scenario()
-    if (g.spec[k][10]) place(g, 15, -2, -4)
+    if (g.spec[k][10]) place(g, g.spec[k][10], -2, -4)
     place(g, k, 6, 0)
     const e = walker(g, 8, 0, 25)
     g.call(15, 1)
@@ -285,4 +287,74 @@ test('support preview does not reveal infected in fog, even when a shell can hit
   assert.deepEqual(g.aim(1, 12, 0), { error: 41 })
   assert.equal(g.call(8, 11, 0), 0)
   assert.equal(g.s[16], 0)
+})
+
+test('a Lancer volley pierces one file of six without hitting the neighboring lane', async () => {
+  const g = await scenario()
+  place(g, 41, 6, 0)
+  for (let i = 0; i < g.s[17]; i++) if (g.b[i * 7] !== 41) g.call(62, i, 5)
+  const line = Array.from({ length: 7 }, (_, n) => walker(g, 7 + n, 0, 30))
+  const outside = walker(g, 9, 0.5, 30)
+  const ammo = g.s[R.ammo]
+  g.call(15, 1)
+  const damage = g.weapon(41).damage
+  assert.deepEqual(
+    line.map((i) => 30 - g.e[i + 2]),
+    [damage, damage, damage, damage, damage, damage, 0],
+  )
+  assert.equal(g.e[outside + 2], 30)
+  assert.equal(g.s[R.ammo], ammo - 2)
+  assert.equal(countEvent(g, 31), 1)
+})
+
+test('lookout vision and spotting bonus track operational sites without stacking', async () => {
+  const g = await scenario()
+  const range = g.weapon(6).range
+  g.s[R.fog] = 1
+  g.call(18)
+  assert.notEqual(g.vision[tile(22, 0)], 2)
+  const first = place(g, 42, 6, 0)
+  assert.equal(g.vision[tile(22, 0)], 2)
+  assert.equal(g.weapon(6).range, range + 0.5)
+  assert.equal(g.weapon(7).range, 4)
+  const second = place(g, 42, -6, 0)
+  assert.equal(g.weapon(6).range, range + 0.5)
+  assert.equal(g.call(11, first), 0)
+  assert.equal(g.vision[tile(22, 0)], 1)
+  assert.equal(g.call(11, second), 0)
+  assert.equal(g.weapon(6).range, range)
+})
+
+test('powered motor pools service both armored roles, leaving ordinary infantry untouched', async () => {
+  const g = await scenario()
+  const pool = place(g, 43, -2, -4)
+  place(g, 44, 6, 0)
+  place(g, 36, 6, 1)
+  place(g, 7, 6, 2)
+  const hp = () => [g.u[2], g.u[8], g.u[14]]
+  g.u[2] = g.u[8] = g.u[14] = 10
+  g.call(15, 100)
+  assert.deepEqual(hp(), [38, 38, 10])
+  assert.equal(g.call(11, pool), 0)
+  g.call(15, 100)
+  assert.deepEqual(hp(), [38, 38, 10])
+})
+test('steel gate plating and the Bulwark suit reduce incoming bites', async () => {
+  for (const [k, harm] of [
+    [17, 7],
+    [40, 5],
+    [7, 4],
+    [44, 2],
+  ]) {
+    const g = await scenario()
+    if (k === 44) place(g, 43, -2, -4)
+    const id = place(g, k, 6, 0)
+    const hp = () => (troop(k) ? g.u[2] : g.b[7 * id + 3])
+    const before = hp()
+    const i = walker(g, 6, 0, 100)
+    g.e[i + 3] = 15
+    g.e[i + 6] = 1
+    g.call(15, 1)
+    assert.equal(before - hp(), harm, 'kind ' + k)
+  }
 })

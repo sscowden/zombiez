@@ -1,8 +1,10 @@
+import { types } from '../src/catalog.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   atlases,
+  upgradeArt,
   textureLayout,
   crops,
   shadow,
@@ -55,8 +57,8 @@ test('all four infected use distinct, correctly oriented gait cycles', () => {
 })
 
 test('all infantry have directional strides and the armored car uses eight views', () => {
-  const group = [7, 30, 31, 32, 33, 34, 35]
-  const sheets = ['patrol', 'marksman', 'gunner', 'firecrew', 'rocketeer', 'scout', 'corpsman']
+  const group = [7, 30, 31, 32, 33, 34, 35, 44]
+  const sheets = ['patrol', 'marksman', 'gunner', 'firecrew', 'rocketeer', 'scout', 'corpsman', 'bulwark']
   for (const [i, kind] of group.entries()) {
     const poses = new Set()
     for (const [x, z, row] of [
@@ -98,5 +100,16 @@ test('all infantry have directional strides and the armored car uses eight views
   }
   assert.equal(seen.size, 8)
   const { layers } = textureLayout()
-  assert.ok(shadow + Math.ceil(layers.length / 4) + 4 <= 256)
+  // The crop table is one RGBA texel per pose, independent of vertex uniforms.
+  assert.ok(shadow <= 2048)
+  assert.ok(Math.ceil(layers.length / 4) + 4 <= 256)
+})
+
+test('both housing types have a distinct silhouette at every level', () => {
+  for (const k of [1, 39]) {
+    assert.equal(upgradeArt(k, 1), null)
+    const cells = [types[k], upgradeArt(k, 2)[0], upgradeArt(k, 3)[0]]
+    assert.equal(new Set(cells).size, 3)
+    for (const cell of cells) assert.ok(crops[cell])
+  }
 })

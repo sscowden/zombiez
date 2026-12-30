@@ -27,6 +27,8 @@ export const atlases = [
   'scout',
   'corpsman',
   'staghound',
+  'ironworks',
+  'bulwark',
 ]
 export const shadow = atlases.length * 9
 // Local building shapes and coordinates of each radio beacon, relative
@@ -241,6 +243,24 @@ const custom = {
   60: [14, 829, 416, 410],
   61: [436, 835, 420, 403],
   62: [875, 805, 368, 420],
+  234: [16, 20, 396, 369],
+  235: [431, 83, 404, 291],
+  236: [928, 4, 242, 407],
+  237: [8, 441, 410, 344],
+  238: [464, 451, 329, 350],
+  239: [877, 418, 344, 389],
+  240: [11, 876, 399, 372],
+  241: [441, 830, 367, 417],
+  242: [839, 860, 414, 363],
+  243: [68, 7, 290, 377],
+  244: [490, 9, 277, 378],
+  245: [897, 13, 287, 373],
+  246: [94, 422, 246, 386],
+  247: [511, 425, 242, 375],
+  248: [924, 428, 242, 380],
+  249: [86, 840, 238, 393],
+  250: [500, 842, 235, 385],
+  251: [920, 841, 234, 392],
 }
 export const crops = Array.from(
   { length: shadow },
@@ -250,7 +270,7 @@ export const crops = Array.from(
 // Alternate silhouettes for rebuilt structures. Width stays aligned with
 // the site's footprint. Towers have separate sockets for the lamp and gun.
 export const rebuilt = {
-  1: [90, 2.75],
+  1: [238, 2.88],
   2: [91, 2.59],
   6: [92, 3.18],
   9: [93, 2.83],
@@ -258,7 +278,14 @@ export const rebuilt = {
   23: [95, 1.93],
   3: [96, 2.78],
   5: [97, 1.32],
-  39: [98, 3.64],
+  39: [240, 3.47],
+  40: [242, 1.5],
+}
+const highRise = { 1: [239, 3.22], 39: [241, 3.96] }
+export function upgradeArt(k, level) {
+  if (level < 2) return null
+  if (level === 3 && highRise[k]) return highRise[k]
+  return rebuilt[k]
 }
 export const towerSockets = [
   [0.679, 1.957, 0.39, 1.83],
@@ -314,6 +341,7 @@ const compact = new Set([
   'scout',
   'corpsman',
   'staghound',
+  'bulwark',
 ])
 export function textureLayout() {
   const pages = [],
@@ -349,13 +377,13 @@ export function textureLayout() {
 const infantry = [171, 180, 189, 198, 207, 216]
 const rates = [0.48, 0.39, 0.47, 0.39, 0.61, 0.5]
 export function march(kind, dx, dz, tick, id) {
-  const base = kind === 7 ? 108 : infantry[kind - 30]
-  const speed = kind === 7 ? 0.49 : rates[kind - 30]
+  const base = kind === 7 ? 108 : kind === 44 ? 243 : infantry[kind - 30]
+  const speed = kind === 7 ? 0.49 : kind === 44 ? 0.31 : rates[kind - 30]
   const cell = stride(base, dx, dz, tick * speed + id)
   const pose = cell - base
   if (pose < 3) return dx < dz ? -cell : cell
   if ((kind === 30 || kind === 33) && pose === 5) return -cell
-  if (kind !== 7 && pose === 8) return -cell
+  if (kind !== 7 && kind !== 44 && pose === 8) return -cell
   return cell
 }
 

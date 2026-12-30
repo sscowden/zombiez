@@ -53,6 +53,7 @@ try {
     assert.equal(+(await text('#dayNum')), Number(m.phase.split(' ')[1]))
     if (m.id === 'signal') await key('f')
     if (m.id === 'last-stand') assert.match(await text('#forecast'), /20,000/)
+    if (m.id === 'eclipse') assert.match(await text('#forecast'), /22,500/)
     if (m.id === 'dust') assert.equal(await text('#clock'), 'NIGHT')
     await shot(m.id)
     if (m.id === 'dust') {

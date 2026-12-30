@@ -110,7 +110,7 @@ function validate(g, data) {
   }
   requireValue(s[17] > 0 && s[21] >= 0 && s[21] < 1e9 && s[8] >= 1 && s[8] < 1e6 && s[9] >= 0 && s[9] <= 1800)
   requireValue(s[R.region] >= 0 && s[R.region] < 4 && s[R.difficulty] >= 0 && s[R.difficulty] <= 2)
-  requireValue([7, 10, 0][s[R.mode]] === s[R.nights] && (!s[R.nights] || s[8] <= s[R.nights]))
+  requireValue([7, 10, 0, 12][s[R.mode]] === s[R.nights] && (!s[R.nights] || s[8] <= s[R.nights]))
   requireValue(s[13] === 0 && s.every((n, i) => i === 21 || Math.abs(n) < 1e9))
   requireValue(data.terrain.every((k) => k >= 0 && k <= 4) && data.supplies.every((k) => k >= 0 && k <= 4))
   requireValue(tech.every((k) => k === 0 || k === 1))
@@ -126,7 +126,10 @@ function validate(g, data) {
       requireValue(!empty && Math.floor((id - 1) / 8) === lane && !tech[id] && !reserved.has(id))
       reserved.add(id)
     }
+    const paid = s[R.funded + lane]
+    requireValue(paid === 0 || (paid === 1 && queue[base] !== 0))
     const progress = queue[base + 3]
+    requireValue(paid || !progress)
     requireValue(queue[base] ? progress >= 0 && progress < 20 * g.projects[queue[base]][0] : progress === 0)
   }
   const positions = (a, stride, slots) => {
@@ -203,7 +206,14 @@ function validate(g, data) {
       level = (plan >> 6) & 3,
       priority = plan >> 8
     requireValue(
-      k > 0 && k < 40 && !troop(k) && k !== 19 && k !== 20 && level >= 1 && priority >= 0 && priority <= 5,
+      k > 0 &&
+        k < g.spec.length &&
+        !troop(k) &&
+        k !== 19 &&
+        k !== 20 &&
+        level >= 1 &&
+        priority >= 0 &&
+        priority <= 5,
     )
     requireValue(priority === 0 || g.fixedKinds.has(k))
     const n = g.spec[k][6]
@@ -251,6 +261,24 @@ export function restore(g, json) {
   // Older campaigns used nearest targeting and one-way orders. Bound counts
   // before allocating the new fields even if the imported header is malformed.
   if (data.version === 2) {
+    if (Array.isArray(data.s) && data.s.length === 128) {
+      // Legacy v2 stored eight counters directly after site 39 and paid
+      // every queued project upfront. Return the waiting deposits once.
+      const s = data.s
+      s.splice(120, 0, ...Array(8).fill(0))
+      s.push(...Array(layout.s - s.length).fill(0))
+      requireValue(Array.isArray(data.queue) && data.queue.length === layout.queue)
+      for (let lane = 0; lane < 3; lane++) {
+        const [head, ...waiting] = data.queue.slice(4 * lane, 4 * lane + 3)
+        s[R.funded + lane] = head ? 1 : 0
+        for (const id of waiting) {
+          if (!id) continue
+          requireValue(Number.isInteger(id) && id >= 1 && id < g.projects.length)
+          s[0] += g.projects[id][1]
+          s[R.steel] += g.projects[id][2]
+        }
+      }
+    }
     const [sites, units] = [data.s?.[17], data.s?.[18]]
     requireValue(
       Number.isInteger(sites) &&

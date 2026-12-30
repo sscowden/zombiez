@@ -1,6 +1,6 @@
 namespace lastlight;
 
-priv const RUINS:u64 = 127
+priv const RUINS:u64 = 135
 
 // Only enemy-destroyed permanent sites leave a plan. Index it by the build
 // origin instead of the building slot, which can be reused before dawn.

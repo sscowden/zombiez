@@ -3,9 +3,9 @@ namespace lastlight;
 // Two work parties, each storing a one-based center tile and time remaining.
 // The slots are part of a save, so a pending job holds the same workers after loading.
 priv const JOBS: u64 = 76
-priv const CLEARED: u64 = 120
-priv const VOLUME: u64 = 121
-priv const ROUSED: u64 = 122
+priv const CLEARED: u64 = 128
+priv const VOLUME: u64 = 129
+priv const ROUSED: u64 = 130
 priv const LABOR: i32 = 3
 priv const DELAY: i32 = 160
 priv const FEE: i32 = 35

@@ -70,3 +70,25 @@ test('squads take a straight line on open land and prefer a gate one tile off co
   assert.ok(path().includes(tile(17, -1)))
   assert.ok(!path().includes(tile(17, -2)))
 })
+
+test('a saved march through a steel gate keeps the same speed as open ground', async () => {
+  const marches = []
+  for (const gate of [false, true]) {
+    const g = await createGame(bytes)
+    g.terrain.fill(0)
+    g.supplies.fill(0)
+    g.s[16] = g.s[18] = 0
+    g.tech[9] = 1
+    if (gate) assert.equal(g.call(140, 6, 0), 0)
+    assert.equal(g.call(107, 5, 0), 0)
+    assert.equal(g.call(40, 0), 0)
+    assert.equal(g.call(17, 8, 0), 0)
+    g.call(15, 11)
+    restore(g, serialize(g))
+    assert.equal(Math.round(g.uf[0]), 6)
+    g.call(15, 9)
+    marches.push(g.uf[0])
+  }
+  assert.ok(marches[0] > 6.5)
+  assert.equal(marches[1], marches[0])
+})

@@ -21,7 +21,7 @@ test('the field catalog covers each build, project, support, stock and threat ex
   assert.equal(Object.keys(records).length, entries.length)
   assert.deepEqual(
     sections.slice(1).map((group) => entries.filter((e) => e.group === group).length),
-    [20, 12, 8, 6, 24, 14, 4],
+    [21, 15, 9, 6, 24, 14, 4],
   )
   for (const e of entries) {
     assert.ok(e.name && e.detail && e.label)
@@ -29,7 +29,7 @@ test('the field catalog covers each build, project, support, stock and threat ex
     if (cell !== undefined) assert.ok(cell >= 0 && cell < shadow)
   }
   for (const [x, y, w, h] of crops) assert.ok(x >= 0 && y >= 0 && x + w <= 1254 && y + h <= 1254)
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < g.spec.length; k++) {
     assert.ok(records['b' + k])
     for (let level = 1; level <= availableLevels(k); level++) {
       assert.equal(g.weapon(k, level)?.range || 0, g.call(46, k, level) / 100)

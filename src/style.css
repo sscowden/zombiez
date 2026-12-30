@@ -971,6 +971,7 @@ section.guide .guide {
   gap: 10px;
   grid-template-columns: repeat(3, 1fr);
 }
+.modes,
 .biomes {
   grid-template-columns: repeat(4, 1fr);
   margin-bottom: 12px;

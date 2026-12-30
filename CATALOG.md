@@ -1,6 +1,6 @@
 # Lastlight field catalog
 
-Press **K** in the game to search all 88 entries. Select a structure first to see its current level. Click an unavailable item to follow its requirements, build the missing facility or queue the next project.
+Press **K** in the game to search all 93 entries. Select a structure first to see its current level. Click an unavailable item to follow its requirements, build the missing facility or queue the next project.
 
 These values describe a clear first day in Blackpine. The in-game catalog updates for your upgrades, completed research, weather and supply shortages. A full production cycle takes five game seconds. Movement and combat advance at 20 ticks per second.
 
@@ -28,6 +28,7 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 | Pumpjack | 320 | 2×2 | 95 gold, 15 timber, 15 stone, 6 steel, 2 workers, 2 power | Prospecting | Extracts four fuel per cycle per level. Double yield in Cinder Basin. |
 | Barracks | 365 | 2×2 | 80 gold, 24 timber, 12 stone, 2 workers, 1 power | — | Research field tactics and deploy specialists through the Troops tab. |
 | Flight deck | 620 | 3×3 | 240 gold, 45 timber, 55 stone, 35 steel, 5 workers, 5 power | Flight control | Base for helicopter support. Research the flight packages and stockpile fuel. |
+| Motor pool | 460 | 2×2 | 145 gold, 28 timber, 25 stone, 12 steel, 3 workers, 3 power | Mobile armor | Deploys Staghounds and Bulwarks. While powered, repairs all Staghounds and Bulwarks for 28 HP per level every five seconds. |
 
 ## Defenses
 
@@ -35,6 +36,7 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 | --- | --- | --- | --- | --- | --- |
 | Wall | 300 | 1×1 | 3 gold, 4 timber | — | Drag to draw cheap barricades. Troops climb over them slowly. |
 | Gate | 395 | 1×1 | 12 gold, 5 timber, 3 stone | — | Armored checkpoint. Your squads pass without slowing. Infected have to break through. |
+| Steel gate | 770 | 1×1 | 24 gold, 6 timber, 5 stone, 5 steel | Laminated steel | Allied units pass at full speed. Steel baffles absorb two damage from each hit, down to one. |
 | Plate wall | 850 | 1×1 | 11 gold, 4 stone, 3 steel | Laminated steel | Steel reinforcement resists impacts and absorbs two damage from each hit. Drag to build. |
 | Pillbox | 920 | 1×1 | 95 gold, 8 timber, 32 stone, 5 steel, 2 workers | Laminated steel | A fortified close-range gun emplacement. Tough enough to build into a wall. |
 | Razor wire | 115 | 1×1 | 8 gold, 3 timber | — | Slows and cuts infected as they move through. Each cut wears the wire down. |
@@ -45,6 +47,8 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 | Rotary gun | 540 | 1×1 | 180 gold, 15 timber, 25 stone, 20 steel, 3 workers, 3 power | Belt feed | Rapid crowd suppression. Consumes two rounds per burst and attracts distant sleepers. |
 | Siege mortar | 405 | 1×1 | 150 gold, 20 timber, 20 stone, 14 steel, 3 workers, 1 power | Ballistics | Long-range bombardment with a wide blast. Four rounds per shell. Fires more slowly during a blackout. |
 | Cinder jet | 400 | 1×1 | 130 gold, 10 timber, 20 stone, 8 steel, 4 fuel, 2 workers | Atomizers | Short-range fire that sweeps a crowd. Shares one fuel per 12 bursts with fire crews. |
+| Lancer nest | 385 | 1×1 | 132 gold, 16 timber, 18 stone, 9 steel, 2 workers | Repeaters | A .50 caliber rifle punches through up to six infected in a straight line. Aim along a road or breach. |
+| Lookout | 180 | 1×1 | 58 gold, 26 timber, 6 stone, 1 worker | — | Spots infected across 16 tiles, gaining two per upgrade. Adds half a tile to fixed gun range. Does not stack. |
 
 ## Troops
 
@@ -57,7 +61,8 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 | Fire crew | 125 | 1×1 | 115 gold, 8 steel, 3 fuel, 1 food, 1 worker | Heat shields + Barracks | Burns clusters at close range. Draws fuel from the same supply as cinder jets. |
 | Rocketeer | 105 | 1×1 | 155 gold, 8 stone, 12 steel, 1 food, 1 worker | Shaped charges + Barracks | Slow explosive rockets blast large clusters. Three rounds per shot. |
 | Corpsman | 75 | 1×1 | 65 gold, 2 steel, 1 food, 1 worker | Field medicine + Barracks | Heals allies within 3.5 tiles every second. Fires a light pistol. |
-| Staghound | 510 | 1×1 | 285 gold, 5 timber, 22 stone, 25 steel, 10 fuel, 2 food, 3 workers | Mobile armor + Barracks | Armored mobile cannon. Costs three workers, two food and ten fuel to deploy. |
+| Staghound | 510 | 1×1 | 285 gold, 5 timber, 22 stone, 25 steel, 10 fuel, 2 food, 3 workers | Mobile armor + Motor pool | Armored mobile cannon. Costs three workers, two food and ten fuel to deploy. |
+| Bulwark | 290 | 1×1 | 185 gold, 6 stone, 16 steel, 2 food, 2 workers | Mobile armor + Motor pool | Slow assault infantry in a reinforced blast suit. Takes half bite damage and fires short automatic bursts. |
 
 ## Weapons at level one
 
@@ -78,6 +83,8 @@ These values describe a clear first day in Blackpine. The in-game catalog update
 | Scout | 4.6 | 1 | 0.75 | — | Single | Silent | — |
 | Corpsman | 3.3 | 1 | 0.8 | — | Single | 1 | 1 ammo |
 | Staghound | 5.9 | 3 | 0.4 | — | 0.95 | 6 | 2 ammo |
+| Lancer nest | 7.6 | 7 | 0.95 | — | Line of six | 6 | 2 ammo |
+| Bulwark | 3.8 | 2 | 0.3 | — | 0.62 | 5 | 2 ammo |
 
 Range and splash are in tiles. Without enough rounds a gun takes twice as long to reload. A power deficit shuts off arc weapons and tracking floods, then halves the firing rate of rotary guns and siege mortars. Both reload penalties can apply together.
 
@@ -100,11 +107,11 @@ Range and splash are in tiles. Without enough rounds a gun takes twice as long t
 | Modular housing | Signal lab | 26 | 95 | 5 | Open channel | Tenements |
 | Hydroponics | Signal lab | 21 | 90 | 2 | — | +5 food per farm level |
 | Field medicine | Signal lab | 28 | 110 | 4 | Hydroponics | Infirmary & corpsman |
-| Repeaters | Signal lab | 22 | 95 | 4 | — | Relay & range boost |
+| Repeaters | Signal lab | 22 | 95 | 4 | — | Relay, Lancer nest & range boost |
 | Scatter shells | Signal lab | 35 | 125 | 12 | Repeaters | Scatter barrage |
 | Flight control | Signal lab | 42 | 170 | 16 | Repeaters → Scatter shells | Flight deck & Skyhook |
 | Gel ignition | Signal lab | 55 | 235 | 30 | Repeaters → Scatter shells → Flight control | Firebreak air support |
-| Laminated steel | Foundry | 18 | 65 | 0 | — | Plate walls & pillboxes |
+| Laminated steel | Foundry | 18 | 65 | 0 | — | Plate walls, steel gates & pillboxes |
 | Microgrids | Foundry | 24 | 80 | 5 | — | Diesel & solar |
 | Prospecting | Foundry | 24 | 85 | 4 | — | Pumpjacks |
 | Pressure fuses | Foundry | 20 | 75 | 4 | Laminated steel | Proximity mines |
@@ -117,7 +124,7 @@ Range and splash are in tiles. Without enough rounds a gun takes twice as long t
 | Heat shields | Barracks | 28 | 105 | 6 | Suppressive fire | Fire crews |
 | Shaped charges | Barracks | 38 | 140 | 15 | Suppressive fire | Rocketeers |
 | Composite armor | Barracks | 30 | 125 | 10 | Field optics | Less bite damage |
-| Mobile armor | Barracks | 46 | 215 | 22 | Suppressive fire → Shaped charges | Staghounds |
+| Mobile armor | Barracks | 46 | 215 | 22 | Suppressive fire → Shaped charges | Staghounds, motor pool & Bulwarks |
 | Live drills | Barracks | 32 | 120 | 10 | Field optics → Composite armor | Faster troop fire |
 | Tungsten cores | Barracks | 44 | 180 | 20 | Field optics → Composite armor → Live drills | +1 ballistic damage |
 

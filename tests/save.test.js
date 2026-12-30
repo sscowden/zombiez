@@ -67,3 +67,58 @@ test('an invalid import cannot overwrite the current game', async () => {
     assert.equal(serialize(g), original)
   }
 })
+test('legacy prepaid queues credit only the waiting deposits once, preserving the active project', async () => {
+  const g = await createGame(bytes, 42, { mode: 1, fog: true })
+  assert.equal(g.call(111, -2, -4), 0)
+  for (const id of [1, 3, 5]) assert.equal(g.call(30, id), 0)
+  g.call(15, 12)
+  const data = JSON.parse(serialize(g))
+  const gold = data.s[0],
+    steel = data.s[R.steel]
+  data.s = [...data.s.slice(0, 120), ...data.s.slice(128, 136)]
+  for (const id of [3, 5]) {
+    data.s[0] -= g.projects[id][1]
+    data.s[R.steel] -= g.projects[id][2]
+  }
+  restore(g, JSON.stringify(data))
+  restore(g, serialize(g))
+  assert.equal(g.s[R.fog], 1)
+  assert.equal(g.s[R.funded], 1)
+  assert.equal(g.queue[3], 12)
+  assert.equal(g.s[0], gold)
+  assert.equal(g.s[R.steel], steel)
+  g.call(30, 3)
+  g.call(30, 5)
+  assert.equal(g.s[0], gold)
+  assert.equal(g.s[R.steel], steel)
+  g.call(30, 1)
+  assert.equal(g.s[0], gold + g.projects[1][1])
+  assert.equal(g.s[R.funded], 0)
+})
+test('a queued project waits for both funds and steel, then charges once across reloads', async () => {
+  const g = await createGame(bytes, 42, { mode: 3 })
+  assert.equal(g.call(111, -2, -4), 0)
+  g.s[0] = g.projects[1][1]
+  g.s[R.steel] = 0
+  assert.equal(g.call(30, 1), 0)
+  assert.equal(g.call(30, 5), 0)
+  assert.equal(g.s[0], 0)
+  g.queue[3] = 20 * g.projects[1][0] - 1
+  g.call(15, 2)
+  assert.equal(g.tech[1], 1)
+  assert.equal(g.s[R.funded], 0)
+  assert.equal(g.queue[0], 5)
+  restore(g, serialize(g))
+  g.s[0] = g.projects[5][1] + 1
+  g.call(15, 1)
+  assert.equal(g.queue[3], 0)
+  g.s[R.steel] = g.projects[5][2] + 1
+  g.call(15, 1)
+  assert.equal(g.s[R.funded], 1)
+  restore(g, serialize(g))
+  g.call(15, 1)
+  assert.equal(g.queue[3], 2)
+  assert.equal(g.s[0], 1)
+  assert.equal(g.s[R.steel], 1)
+  assert.equal(g.s[R.nights], 12)
+})

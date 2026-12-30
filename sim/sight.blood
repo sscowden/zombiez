@@ -2,8 +2,8 @@ namespace lastlight;
 
 // Unexplored, charted, or observed. Distant terrain remains legible after a
 // patrol returns, but only a live observer can reveal infected at that tile.
-priv const FOG:u64 = 125
-priv const CHARTED:u64 = 126
+priv const FOG:u64 = 133
+priv const CHARTED:u64 = 134
 
 priv fn observe(mut g:Game, x:f32, z:f32, radius:f32) {
     let r = radius.to_i32()+1
@@ -28,6 +28,7 @@ priv fn observe(mut g:Game, x:f32, z:f32, radius:f32) {
 // shooters see at least as far as their weapons, including upgraded optics.
 priv fn sight(g:Game, k:i32, level:i32) -> f32 {
     let day = g.s[9] > 0
+    if k == 42 { return 14.0+level.to_f32()*2.0 }
     if k == 34 { return if day { 11.0 } else { 9.0 } }
     if k == 38 && g.s[GRID] >= 0 { return 14.0 }
     if k == 24 && g.s[GRID] >= 0 { return 11.0+level.to_f32() }

@@ -7,7 +7,7 @@ import { scenarios, openScenario } from './scenarios.js'
 import { supportProfile } from './records.js'
 import { surveyed } from './visibility.js'
 import { rescueControls } from './rescue.js'
-import { rebuilt } from './art.js'
+import { upgradeArt } from './art.js'
 import { prefs, changeSetting } from './preferences.js'
 import { mountCatalog } from './handbook.js'
 import { radar } from './radar'
@@ -16,7 +16,20 @@ import './style.css'
 import { createGame, tile, order, barrier, stat as R, modes, regionNames } from './sim.js'
 import { makeWorld } from './world.js'
 import { initHUD, paint, $, icon, cost, renderTab } from './hud.js'
-import { names, desc, resources, errors, reason, research, tabs, tools, front, loot } from './catalog.js'
+import {
+  SUPPORT,
+  CLEAR,
+  names,
+  desc,
+  resources,
+  errors,
+  reason,
+  research,
+  tabs,
+  tools,
+  front,
+  loot,
+} from './catalog.js'
 import { panel, weather, objective, time, pad } from './panels.js'
 import { readSave, writeSave, clearSave, restore, serialize } from './saves.js'
 const bytes = await fetch(globalThis.lastlightAssets?.['/lastlight.wasm'] ?? '/lastlight.wasm')
@@ -173,12 +186,13 @@ function selectTool(k) {
     choose()
     return
   }
-  const code = k === 46 ? 0 : k >= 42 ? g.call(55, k - 42) : k < 40 ? g.call(29, k) : 0
+  const code =
+    k === CLEAR ? 0 : k >= SUPPORT + 2 ? g.call(55, k - SUPPORT - 2) : k < SUPPORT ? g.call(29, k) : 0
   if (code === 16 || code === 17 || code === 26) {
-    show('catalog', '', k < 40 ? 'b' + k : 'a' + (k - 40))
+    show('catalog', '', k < SUPPORT ? 'b' + k : 'a' + (k - SUPPORT))
     return
   }
-  if (k < 40 && !tabs[tab][1].includes(k)) setTab(tabs.findIndex(([, items]) => items.includes(k)))
+  if (k < SUPPORT && !tabs[tab][1].includes(k)) setTab(tabs.findIndex(([, items]) => items.includes(k)))
   sound('click')
   choose(k)
 }
@@ -267,12 +281,12 @@ function update() {
       locked = i >= 2 && [16, 26].includes(g.call(55, i - 2))
     btn.disabled = cd > 0
     btn.classList.toggle('blocked', locked)
-    btn.classList.toggle('active', tool === i + 40)
+    btn.classList.toggle('active', tool === i + SUPPORT)
     btn.style.setProperty('--progress', (cd / duration) * 100 + '%')
     btn.querySelector('em').textContent = cd ? Math.ceil(cd / 20) + 's' : ''
   }
-  $('#clearland').classList.toggle('active', tool === 46)
-  $('#clearland').setAttribute('aria-pressed', String(tool === 46))
+  $('#clearland').classList.toggle('active', tool === CLEAR)
+  $('#clearland').setAttribute('aria-pressed', String(tool === CLEAR))
   $('#noise').classList.toggle('active', noiseOverlay)
   $('#noise').setAttribute('aria-pressed', String(noiseOverlay))
   $('#noise-status').hidden = !noiseOverlay
@@ -413,10 +427,10 @@ function refreshContext() {
     html += '<button data-open="catalog" title="Catalog [K]">Details</button>'
     if (k) html += '<button data-action="11">Salvage</button>'
   } else if (tool) {
-    if (tool === 46)
+    if (tool === CLEAR)
       html =
         '<strong>Clear land</strong><span>Edge of trees or rubble · 3×3 · 35 gold · 3 workers · 8s by day</span>'
-    else if (tool >= 40) html = supportStatus(tool - 40)
+    else if (tool >= SUPPORT) html = supportStatus(tool - SUPPORT)
     else {
       const code = g.call(29, tool)
       html = `<strong>${names[tool]}</strong><span>${code ? reason(g, code, tool) : barrier(tool) ? 'Drag to lay a line' : 'Click to deploy · Shift to repeat'}</span><div class="cost">${cost(g, tool)}</div>`
@@ -434,7 +448,7 @@ function refreshContext() {
     context.dataset.html = html
     if (selected >= 0) {
       const kind = g.b[selected * 7],
-        alt = g.b[selected * 7 + 5] > 1 ? rebuilt[kind] : null
+        alt = upgradeArt(kind, g.b[selected * 7 + 5])
       context.querySelector('img').src = alt ? world.portrait(alt[0]) : world.pictures[kind]
       const priority = $('#priority')
       if (priority) {
@@ -452,7 +466,7 @@ function refreshContext() {
     if (upgrade) bindTip(upgrade, upgradeInfo)
   }
   if (selection) portraitHealth(selection, context, world)
-  if (tool >= 40 && tool < 46) refreshAim(tool - 40)
+  if (tool >= SUPPORT && tool < CLEAR) refreshAim(tool - SUPPORT)
 }
 
 function action(k, x, z) {
@@ -468,7 +482,7 @@ function action(k, x, z) {
   return true
 }
 function tileUnder(px, py) {
-  const off = tool && tool < 40 ? (g.spec[tool][6] - 1) / 2 : 0
+  const off = tool && tool < SUPPORT ? (g.spec[tool][6] - 1) / 2 : 0
   return world.point(px, py).map((n) => Math.round(n - off))
 }
 function highlight() {
@@ -478,10 +492,10 @@ function highlight() {
   }
   const [x, z] = tileUnder(...cursor)
   const ok =
-    tool === 46
+    tool === CLEAR
       ? !g.call(58, x, z)
-      : tool >= 40
-        ? !g.call(72 + tool - 40, x, z)
+      : tool >= SUPPORT
+        ? !g.call(72 + tool - SUPPORT, x, z)
         : !tool || !g.call(-tool, x, z)
   if (tool && ok) clearOrderError()
   world.hover(tool, x, z, ok, selected)
@@ -501,7 +515,7 @@ function unitAt(px, py) {
 }
 function selectAt(px, py, shift = false, right = false) {
   const [x, z] = tileUnder(px, py)
-  if (tool === 46) {
+  if (tool === CLEAR) {
     if (action(59, x, z)) {
       notice(paused ? 'Work assigned · Resume to clear' : 'Work party dispatched')
       if (!shift) choose()
@@ -509,7 +523,8 @@ function selectAt(px, py, shift = false, right = false) {
     return
   }
   if (tool) {
-    if (action(tool >= 40 ? tools[tool - 40][4] : order(tool), x, z) && (!shift || tool >= 40)) choose()
+    if (action(tool >= SUPPORT ? tools[tool - SUPPORT][4] : order(tool), x, z) && (!shift || tool >= SUPPORT))
+      choose()
     return
   }
   const unit = unitAt(px, py)
@@ -702,7 +717,7 @@ for (const btn of document.querySelectorAll('[data-tab]'))
     setTab(+btn.dataset.tab)
     choose()
   }
-$('#clearland').onclick = () => selectTool(46)
+$('#clearland').onclick = () => selectTool(CLEAR)
 $('#noise').onclick = () => {
   noiseOverlay = !noiseOverlay
   coverOverlay = false
@@ -792,7 +807,7 @@ $('#repairAll').onclick = () => {
 $('#losses').onclick = () => $('#repairAll').click()
 tools.forEach(([id, name, key, , cmd, slot, duration, help], i) => {
   const btn = $('#' + id)
-  btn.onclick = () => selectTool(40 + i)
+  btn.onclick = () => selectTool(SUPPORT + i)
   bindTip(btn, () => {
     const code = i < 2 ? 0 : g.call(55, i - 2)
     return info(
@@ -801,7 +816,7 @@ tools.forEach(([id, name, key, , cmd, slot, duration, help], i) => {
         ' Recharges in ' +
         duration / 20 +
         's.' +
-        (code ? `<div class="short">${reason(g, code, i + 40)}</div>` : ''),
+        (code ? `<div class="short">${reason(g, code, i + SUPPORT)}</div>` : ''),
     )
   })
 })
@@ -906,8 +921,8 @@ function restart({ json, seed, options, scenario = null } = {}) {
   return true
 }
 function featuredItem() {
-  if (tool && tool < 40) return 'b' + tool
-  if (tool >= 40 && tool < 46) return 'a' + (tool - 40)
+  if (tool && tool < SUPPORT) return 'b' + tool
+  if (tool >= SUPPORT && tool < CLEAR) return 'a' + (tool - SUPPORT)
   if (selected >= 0) return 'b' + g.b[selected * 7]
   if (squad) for (let i = 0; i < g.s[18]; i++) if (g.roster[i * 5 + 2]) return 'b' + g.roster[i * 5]
   return 'b6'
@@ -1078,7 +1093,7 @@ dialog.onclick = (e) => {
           ? errors[code]
           : cmd === 30
             ? queued
-              ? 'Project canceled and refunded'
+              ? 'Project canceled'
               : 'Queued · Close to resume research'
             : cmd === 31
               ? 'Trade complete'
@@ -1105,7 +1120,7 @@ dialog.onclick = (e) => {
       return
     }
     show('')
-    if (tool !== k + 40) selectTool(k + 40)
+    if (tool !== k + SUPPORT) selectTool(k + SUPPORT)
     return
   }
   if (d.scenario) return takeCommand(scenarios.find((m) => m.id === d.scenario))
@@ -1173,7 +1188,7 @@ window.onkeydown = (e) => {
     else show('menu')
   }
   if (k === ' ') setPause(!paused)
-  if (/^[1-8]$/.test(k)) buttons[+k - 1]?.click()
+  if (/^[1-9]$/.test(k)) buttons[+k - 1]?.click()
   if (k === 'r') $('#rally').click()
   if (k === 'l' && squad) context.querySelector('[data-find]')?.click()
   if (k === 'p' && squad) context.querySelector('[data-patrol]')?.click()
@@ -1274,7 +1289,7 @@ function eventSounds() {
     else if (kind === 12) sound('flame')
     else if (kind === 21) sound('hiss')
     else if (kind === 2 && a > 4) sound('blast')
-    else if ([1, 11, 13, 16, 18].includes(kind)) sound('tower')
+    else if ([1, 11, 13, 16, 18, 31].includes(kind)) sound('tower')
     else if ([0, 4, 14].includes(kind)) sound('shot')
   }
 }

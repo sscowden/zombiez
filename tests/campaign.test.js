@@ -37,3 +37,27 @@ for (const [region, name] of regionNames.entries()) {
     assert.ok(result.summary.at(-1).killed >= 24000)
   })
 }
+
+for (const [region, name] of regionNames.entries()) {
+  for (const difficulty of [1, 2]) {
+    test('Eclipse in ' + name + ' can be won on ' + (difficulty === 1 ? 'Keeper' : 'Dire'), async () => {
+      const fronts = []
+      const result = await trial({
+        mode: 3,
+        region,
+        difficulty,
+        seed: 42,
+        onSnapshot(tag, g) {
+          if (tag.startsWith('dusk')) fronts.push(g.s[10])
+        },
+      })
+      assert.equal(result.won, 1)
+      assert.equal(result.day, 12)
+      assert.equal(result.n, 0)
+      assert.equal(fronts.length, 12)
+      assert.ok(fronts.slice(0, -1).every((side) => side >= 0 && side < 4))
+      assert.equal(fronts[11], 4)
+      assert.ok(result.summary.at(-1).killed >= (difficulty === 1 ? 22500 : 24000))
+    })
+  }
+}

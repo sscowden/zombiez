@@ -42,6 +42,18 @@ export const scenarios = [
     summary: 'Take command mid-battle. Dust limits gun range as the horde bears down on the southern wall.',
     hint: 'South under attack · Check gun reach in the dust',
   },
+  {
+    id: 'eclipse',
+    name: 'Blackout line',
+    region: 0,
+    mode: 3,
+    point: 'dusk12',
+    fog: false,
+    phase: 'Night 12',
+    summary:
+      'Take command of a mechanized garrison. Keep the motor pool online as 22,500 infected close in from all sides.',
+    hint: 'All fronts · Direct the Bulwarks and call in support',
+  },
 ]
 export const scenarioPath = ({ id }) => '/scenarios/' + id + '.json'
 export async function openScenario(scenario) {

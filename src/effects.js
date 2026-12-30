@@ -30,15 +30,15 @@ function shaft() {
 const half = Math.SQRT1_2
 export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
   const beam = shaft(),
-    light = new Float32Array(59 * 59),
-    heat = new Uint8Array(59 * 59),
+    // Red channel is blast light. Green is the moving pool from each lamp.
+    lighting = new Uint8Array(2 * 59 * 59),
     stains = [],
     scorch = [],
     // Combat notices that carry ids instead of target coordinates must
     // never be interpreted as tracers.
     lifetime = [
       0.16, 0.18, 3.5, 3.5, 0.16, 0.18, 3.5, 0, 0.83, 0.23, 0.15, 0.63, 0.32, 0.16, 0.21, 0.15, 0.48, 0.19,
-      0.18, 0, 0.41, 0.46, 0.27, 0, 0.31, 0, 0.74,
+      0.18, 0, 0.41, 0.46, 0.27, 0, 0.31, 0, 0.74, 0, 0, 0, 0, 0.26,
     ],
     locks = new Map(),
     aim = new Map()
@@ -52,14 +52,13 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       for (let j = Math.max(-29, Math.ceil(z - radius)); j <= Math.min(29, z + radius); j++) {
         const f = 1 - ((x - i) ** 2 + (z - j) ** 2) / r2
         if (f <= 0) continue
-        const p = tile(i, j)
-        heat[p] = Math.max(heat[p], intensity * f * f)
+        const p = tile(i, j) * 2
+        lighting[p] = Math.max(lighting[p], intensity * f * f)
       }
   }
   function begin(size, now) {
     scale = size
-    light.fill(0)
-    heat.fill(0)
+    lighting.fill(0)
     for (const [id, a] of aim) if (g.s[15] - a.time > 23) aim.delete(id)
     for (const [id, lock] of locks) if (now - lock.time > 1.2) locks.delete(id)
     for (let j = 0; j < g.s[19] * 5; j += 5) {
@@ -93,7 +92,7 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
         const radius = kind === 3 ? 5 : kind === 26 ? tx * 1.8 : 3 + 1.5 * tx
         illuminate(x, z, radius, 249 * (1 - t / 0.89) ** 2)
       }
-      if ((kind === 1 || kind === 11 || kind === 16 || kind === 18) && t < 0.15)
+      if ((kind === 1 || kind === 11 || kind === 16 || kind === 18 || kind === 31) && t < 0.15)
         illuminate(x, z, 2.1, 91 * (1 - t / 0.15))
     }
     const fire = g.support[3],
@@ -116,12 +115,13 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     const [a, b] = project(x, z, gun ? gunY : lightY)
     return [a + (x < z ? -1 : 1) * (gun ? gunX : lightX) * scale, b]
   }
-  function searchlight(x, z, now, daylight, flood = false) {
-    const [a, b] = flood ? project(x, z, 1.235) : lamp(x, z),
+  function searchlight(x, z, now, daylight, flood = false, lookout = null) {
+    const [a, b] = lookout ?? (flood ? project(x, z, 1.235) : lamp(x, z)),
       lock = locks.get(tile(x, z))
     const phase = x * 2.48 + z * 3.17
-    const angle = Math.atan2(z + x, x - z) + 0.69 * Math.sin(0.59 * now + phase)
-    const reach = (flood ? 6.6 : 5.3) + 0.61 * Math.sin(now * 0.93 + phase)
+    const angle =
+      Math.atan2(z + x, x - z) + (lookout ? 1.28 : 0.69) * Math.sin((lookout ? 0.29 : 0.59) * now + phase)
+    const reach = (lookout ? 9.4 : flood ? 6.6 : 5.3) + 0.61 * Math.sin(now * 0.93 + phase)
     const u = reach * Math.cos(angle),
       v = reach * Math.sin(angle)
     let tx = x + (u + v) * half,
@@ -174,10 +174,10 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     // Fixed-size lookup keeps the cost per visible infected independent of tower count.
     for (let j = Math.max(-29, Math.floor(tz) - 2); j <= Math.min(29, tz + 2); j++) {
       for (let i = Math.max(-29, Math.floor(tx) - 2); i <= Math.min(29, tx + 2); i++) {
-        const idx = tile(i, j)
-        light[idx] = Math.max(
-          light[idx],
-          strength * 0.88 * Math.max(0, 1 - ((tx - i) ** 2 + (tz - j) ** 2) / 4),
+        const idx = tile(i, j) * 2 + 1
+        lighting[idx] = Math.max(
+          lighting[idx],
+          strength * 255 * Math.max(0, 1 - ((tx - i) ** 2 + (tz - j) ** 2) / 4),
         )
       }
     }
@@ -454,7 +454,17 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
           : project(
               x,
               z,
-              kind === 0 ? 1.8 : kind === 9 ? 1.59 : kind === 10 ? 0.99 : kind === 11 ? 0.84 : 0.54,
+              kind === 31
+                ? 0.64
+                : kind === 0
+                  ? 1.8
+                  : kind === 9
+                    ? 1.59
+                    : kind === 10
+                      ? 0.99
+                      : kind === 11
+                        ? 0.84
+                        : 0.54,
             )
     c.globalAlpha = 1 - f
     if (kind === 5) {
@@ -545,12 +555,12 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
       }
       return
     }
-    const heavy = kind === 1 || kind === 18 || kind === 13
-    const tracer = kind === 17 ? '#a4beac' : kind === 14 ? '#a7f0ff' : '#ffdf8b'
+    const heavy = kind === 1 || kind === 18 || kind === 13 || kind === 31
+    const tracer = kind === 31 ? '#ff9850' : kind === 17 ? '#a4beac' : kind === 14 ? '#a7f0ff' : '#ffdf8b'
     if (kind !== 17) flash(a, b, scale * (heavy ? 0.65 : 0.35), '#ffb64be0')
     for (let i = 0; i < (kind === 10 || kind === 15 ? 3 : 1); i++) {
       const head = Math.min(1, 0.48 + f * 1.8) - i * 0.19,
-        tail = Math.max(0, head - (kind === 14 ? 0.94 : 0.46) + f * 0.27)
+        tail = Math.max(0, head - (kind === 31 || kind === 14 ? 0.94 : 0.46) + f * 0.27)
       line(
         a + (dx - a) * tail,
         b + (dy - b) * tail,
@@ -617,9 +627,8 @@ export function battlefield(g, c, project, ellipse, flash, pitch, sprite) {
     searchlight,
     runningLights,
     damage,
-    light,
+    lighting,
     aim,
-    heat,
     salvo,
     draw,
     target,
