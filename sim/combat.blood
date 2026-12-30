@@ -360,6 +360,7 @@ priv fn hit_structure(mut g: Game, id:u64, amount:i32) {
     }
     if b.hp > loss { return }
     if id == 0 { g.s[13] = -1; return }
+    remember_site(mut g,id)
     demolish(mut g,id.to_i32())
     g.s[BREACHES] += 1
     let turned: i32 = 0

@@ -1,3 +1,4 @@
+import { plotSites } from './rebuild.js'
 import { gunMap } from './coverage.js'
 import { observationMap } from './visibility.js'
 import { drawRescue } from './rescue.js'
@@ -704,6 +705,7 @@ export async function makeWorld(canvas, g) {
     drawWeather(t, daylight, width, height)
     combat.draw(dt, alpha)
     coverage.draw(c)
+    plotSites(g, c, project, cell, scale)
     surveyWork(t)
     highlight()
     if (marked) {

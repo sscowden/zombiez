@@ -34,7 +34,7 @@ I reviewed the [public trailer](https://deadswell.com/media/trailer.mp4), the fi
 
 | Decision visible in the public material | Lastlight implementation |
 | --- | --- |
-| Plan a perimeter before each assault | Pausable days, early warning by direction, radar, attack alerts and a final encirclement |
+| Plan a perimeter before each assault | Pausable days, early warning by direction, radar, a fixed-gun coverage map with gap locations, attack alerts and a final encirclement |
 | Choose how to build out a colony | 31 placeable structures and defenses, an existing command post, three levels for most buildings, a workforce, electricity, manufacturing and trade |
 | Choose complementary weapons | Eight mobile roles, stationary guns, arc and flame weapons, traps, a tracking light, armor, six player-directed support tools and per-gun targeting priorities |
 | Prioritize production and research | 24 projects across three queues. Sites, power, steel, ammunition and fuel constrain the available choices |
@@ -42,6 +42,7 @@ I reviewed the [public trailer](https://deadswell.com/media/trailer.mp4), the fi
 | Recognize danger inside the perimeter | Fallen residences spread infection. An infirmary limits the outbreak and treats troops |
 | Prepare for a changing landscape | Four original, seeded environments with crossings, heating, visibility, extraction and salvage differences |
 | Read a chaotic night battle | Directional searchlights, captioned radio warnings, weapon-specific tracers and sound cues, numbered support patterns with a live count of visible targets, blast marks and lighting |
+| Respond to a loss | In daylight, inspect each breached site, replace individual buildings at base or previous level, or pay to restore a barrier line. Restored guns remember their orders. |
 | Continue between sessions | An automatic quicksave, dawn recovery, three local slots, portable JSON and four playable scenarios. Three run types and three difficulty settings |
 
 The public materials establish visible feature categories. They do not disclose the complete commercial catalog, internal combat formulas, model pipeline, source code, rendering API, hardware or game performance. This review did not inspect the private build. Lastlight has independent art, layouts, unit roles, map generation, difficulty curves and scoring. Its fixed isometric camera uses illustrated sprites. Its browser release does not include a desktop wrapper.

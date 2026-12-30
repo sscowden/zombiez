@@ -37,6 +37,7 @@ function lengths(s) {
     rounds: s[R.airborne] * 7,
     rescue: layout.rescue,
     vision: s[R.fog] ? layout.vision : 0,
+    ruins: s[R.ruins] ? layout.ruins : 0,
   }
 }
 export function serialize(g) {
@@ -194,6 +195,28 @@ function validate(g, data) {
       }
   }
   requireValue(owner.every((id, p) => id === expected[p]))
+  let plans = 0
+  for (let p = 0; p < data.ruins.length; p++) {
+    const plan = data.ruins[p]
+    if (!plan) continue
+    const k = plan & 63,
+      level = (plan >> 6) & 3,
+      priority = plan >> 8
+    requireValue(
+      k > 0 && k < 40 && !troop(k) && k !== 19 && k !== 20 && level >= 1 && priority >= 0 && priority <= 5,
+    )
+    requireValue(priority === 0 || [6, 21, 22, 23, 24, 25, 28].includes(k))
+    const n = g.spec[k][6]
+    requireValue((p % 59) + n <= 59 && Math.floor(p / 59) + n <= 59)
+    for (let a = 0; a < n; a++)
+      for (let b = 0; b < n; b++) {
+        const j = p + a + b * 59
+        requireValue(expected[j] === -1 && data.terrain[j] === 0)
+        expected[j] = -2
+      }
+    plans++
+  }
+  requireValue(plans === s[R.ruins])
   for (let i = 0; i < roster.length; i += 5) {
     const k = roster[i],
       j = (i / 5) * 6
@@ -237,6 +260,7 @@ export function restore(g, json) {
         units >= 0 &&
         units <= 256,
     )
+    if (data.ruins === undefined && !data.s[R.ruins]) data.ruins = []
     if (data.vision === undefined && !data.s[R.fog]) data.vision = []
     if (data.rescue === undefined) data.rescue = Array(4).fill(0)
     if (data.rounds === undefined) data.rounds = []

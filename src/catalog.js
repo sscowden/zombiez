@@ -407,7 +407,7 @@ export const errors = [
   'Support recharging',
   'Out of grenades · Craft more at the armory',
   'Empty group · Assign troops first',
-  'Mass repairs are only available by day',
+  'Repair and rebuild orders require daylight',
   'Not enough ammunition',
   'Aim within six tiles of a soldier',
   'Select trees, rock or urban rubble',

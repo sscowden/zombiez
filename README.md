@@ -41,6 +41,12 @@ Press **O** or select **Scenarios** to take over a colony at a particular moment
 
 Scenario autosaving is off. **Esc → Back to campaign** restores the colony you left, including unsaved orders, while this tab stays open. To continue a scenario as a regular campaign, save to a manual slot and load it, or export it and import it later. To open a scenario directly, add its URL ending after `Lastlight.html` in your browser.
 
+## Rebuilding after a breach
+
+At dawn, use the **Rebuild** button under the forecast or press **J**. Check each site's cost and location before ordering. Rebuilding a whole wall line takes one click and only succeeds if you can afford and place every section. You can also restore a single structure. The original level costs the normal build price plus each upgrade. The level-one option charges only the base price. Restored guns resume their previous targeting orders.
+
+Plans include permanent buildings and barriers destroyed by infected. Manually salvaged sites, spent mines and used wire leave no plans. Build over any part of an old footprint or choose **Dismiss plan** to remove a marker.
+
 ## Controls
 
 | Control | Action |
@@ -49,6 +55,7 @@ Scenario autosaving is off. **Esc → Back to campaign** restores the colony you
 | 1–8, click | Choose a tool from the open construction tab and deploy it |
 | Shift while placing, drag with a barrier selected | Repeat an order or lay a line of defenses |
 | Click a structure | Upgrade, repair, salvage or open the associated panel |
+| J, wrench | Repair standing buildings or rebuild lost sites in daylight. Locate jumps to an amber cross. |
 | Click a unit, Shift-drag, R | Select a soldier, a group or all troops |
 | Click the ground with troops selected | Move in formation. Right-click to move and keep the group selected |
 | Shift + A, then click | Advance. Troops switch to fire at will and stop in range until the area is clear. Hold fire switches them back to a quiet move. |
@@ -75,7 +82,7 @@ Automatic graphics mode lowers render resolution on slower devices during large 
 
 ## Move a colony to another computer
 
-Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve squad selection, patrols, advance orders, active escorts, targeting priorities, research queues and projectiles in flight. A fog-enabled game also preserves your charted territory. The local quicksave updates at dawn and when a running game goes into the background. Starting a new colony replaces the quicksave.
+Use **Esc → Export save** to download a JSON file. Open the game on the other machine, choose **Esc → Import save**, and select that file. Saves preserve plans for lost structures, squad selection, patrols, advance orders, active escorts, targeting priorities, research queues and projectiles in flight. A fog-enabled game also preserves your charted territory. The local quicksave updates at dawn and when a running game goes into the background. Starting a new colony replaces the quicksave.
 
 Choose **Esc → Saved colonies** to keep three separate manual saves. The **Latest dawn** checkpoint records the start of the newest day after a campaign night. You can reload it from the results screen after a defeat. Each save has a separate Export button. Stored colonies can be local to an origin or file path, and clearing browser data may remove them. If local storage is disabled, export a JSON file before leaving.
 

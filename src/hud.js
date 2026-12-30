@@ -223,6 +223,7 @@ export function initHUD(g, world) {
    <small id="escort-note"></small>
    <button id="assign"></button>
   </div>
+  <button id="losses" hidden title="Repair or rebuild [J]">${icon('wrench')}<span></span><small>J</small></button>
   <div id="crews"></div><div id="noise-status" hidden></div>
   <div id="cover-panel" hidden><strong id="cover-status"></strong>
    <div class="cover-key"><span>1 gun</span><span>Overlap</span><span>Gap ×</span></div>
@@ -241,7 +242,7 @@ export function initHUD(g, world) {
  </div>
  <div id="performance" hidden></div>
  <div id="mini" class="panel"><canvas id="radar" width="440" height="300" aria-label="Tactical map"></canvas><button hidden id="charted" data-open="intel" title="Map charted · Open field report">${icon('map')}<span></span></button>
- <div class="controls panel"><button id="plus" title="Zoom in">${icon('plus')}</button><button id="minus" title="Zoom out">${icon('minus')}</button><button id="center" title="Center colony [Home]">${icon('locate-fixed')}</button><button id="repairAll" title="Repair all by day">${icon('wrench')}</button></div></div>
+ <div class="controls panel"><button id="plus" title="Zoom in">${icon('plus')}</button><button id="minus" title="Zoom out">${icon('minus')}</button><button id="center" title="Center colony [Home]">${icon('locate-fixed')}</button><button id="repairAll" title="Repair or rebuild by day [J]">${icon('wrench')}</button></div></div>
  <div id="dock">
   <div id="context" hidden class="panel"></div>
   <div class="panel" id="drawer">

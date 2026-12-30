@@ -1,0 +1,98 @@
+namespace lastlight;
+
+priv const RUINS:u64 = 127
+
+// Only enemy-destroyed permanent sites leave a plan. Index it by the build
+// origin instead of the building slot, which can be reused before dawn.
+// Bits 0..5 kind, 6..7 level, 8..10 fire priority.
+priv fn remember_site(mut g:Game, id:u64) {
+    let b = g.buildings[id]
+    if b.kind == 0 || trap(b.kind) { return }
+    let offset = (SPECS[b.kind.to_u64()][6]-1).to_f32()*0.5
+    let p = pos(b.x-offset,b.z-offset)
+    if g.ruins[p] == 0 { g.s[RUINS] += 1 }
+    g.ruins[p] = b.kind + 64*b.level + 256*g.priority[id]
+}
+priv fn dismiss_site(mut g:Game, p:u64) {
+    if g.ruins[p] == 0 { return }
+    g.ruins[p] = 0
+    g.s[RUINS] -= 1
+}
+
+// A player can build a different structure over a plan. Check only the
+// neighborhood where a previous footprint (at most 3x3) can overlap.
+priv fn clear_sites(mut g:Game, x:i32, z:i32, n:i32) {
+    if g.s[RUINS] == 0 { return }
+    for row in std.num.max(0,z+27).to_u64()..(z+29+n).to_u64() {
+        for col in std.num.max(0,x+27).to_u64()..(x+29+n).to_u64() {
+            let p = row*59+col
+            if g.ruins[p] == 0 { continue }
+            let old = SPECS[(g.ruins[p]&63).to_u64()][6]
+            if col.to_i32()+old > x+29 && row.to_i32()+old > z+29 {
+                dismiss_site(mut g,p)
+            }
+        }
+    }
+}
+
+// Quote before charging so an unaffordable level-three rebuild can never
+// leave a partial site or change inventory. Restoring just level one uses
+// the normal build price. Both keep the previous targeting order.
+priv fn reconstruction(mut g:Game, command:i32, key:i32, levels:i32) -> i32 {
+    if key < 0 || key >= 3481 { return 1 }
+    if g.s[9] == 0 { return 30 }
+    let p = key.to_u64()
+    let plan = g.ruins[p]
+    if plan == 0 { return 1 }
+    if command == 83 { dismiss_site(mut g,p); return 0 }
+    let level = plan/64%4
+    if levels != 1 && levels != level { return 1 }
+    let k = (plan&63).to_u64()
+    let x = key%59-29
+    let z = key/59-29
+    let code = valid(g,k,x,z)
+    if code != 0 { return code }
+    let price = purchase(g,k,false,levels)
+    if price != 0 || command == 81 { return price }
+    for _ in 0..levels.to_u64() { charge(mut g,k) }
+    put(mut g,k,x,z)
+    let id = g.owner[p].to_u64()
+    g.buildings[id].hp *= levels
+    g.buildings[id].max_hp *= levels
+    g.buildings[id].level = levels
+    g.priority[id] = plan/256
+    disturb(mut g,x.to_f32(),z.to_f32(),if barrier(k.to_i32()) { 1 } else { 3 })
+    refresh(mut g)
+    0
+}
+
+// Restore a breached wall line as one purchase. Barriers never supply a
+// build radius or consume food, power or workers. Removing an overlapping
+// plan and modifying another quoted site in the same batch is impossible.
+priv fn rebuild_line(mut g:Game, apply:bool) -> i32 {
+    if g.s[9] == 0 { return 30 }
+    let required: [i32;8] = [0;8]
+    let count:i32 = 0
+    for p in 0..3481 {
+        let plan = g.ruins[p]
+        let k = plan&63
+        if !barrier(k) { continue }
+        let level = plan/64%4
+        let result = reconstruction(mut g,81,p.to_i32(),level)
+        if result != 0 { return result }
+        for i in 0..8 { required[i] += SPECS[k.to_u64()][i]*level }
+        count += 1
+    }
+    if count == 0 { return 1 }
+    for j in 0..3 { if g.s[j] < required[j] { return j.to_i32()+4 } }
+    if g.s[STEEL] < required[7] { return 13 }
+    let free = 1024-g.s[17]
+    for i in 1..g.s[17].to_u64() { if g.buildings[i].hp <= 0 { free += 1 } }
+    if free < count { return 25 }
+    if !apply { return 0 }
+    for p in 0..3481 {
+        let plan = g.ruins[p]
+        if barrier(plan&63) { let _ = reconstruction(mut g,82,p.to_i32(),plan/64%4) }
+    }
+    0
+}

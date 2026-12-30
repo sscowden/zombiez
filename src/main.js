@@ -1,3 +1,4 @@
+import { site } from './rebuild.js'
 import { members, squadPanel, portraitHealth } from './squad.js'
 import { mountArchive, checkpoint, download } from './archive.js'
 import { scenarios, openScenario } from './scenarios.js'
@@ -285,6 +286,9 @@ function update() {
       ? n + ' exposed tile' + (n === 1 ? '' : 's') + ' · Locate →'
       : 'No visible gaps'
   }
+  const losses = g.s[R.ruins]
+  $('#losses').hidden = !losses || !g.s[9]
+  if (losses) $('#losses span').textContent = `Rebuild · ${losses} site${losses === 1 ? '' : 's'}`
   const crews = $('#crews')
   for (let j = 0; j < 2; j++) {
     const slot = R.jobs + 2 * j,
@@ -772,9 +776,10 @@ $('#plus').onclick = () => world.zoomBy(1.24)
 $('#minus').onclick = () => world.zoomBy(1 / 1.24)
 $('#repairAll').onclick = () => {
   if (!g.s[9]) return notice(errors[30])
-  if (!g.call(34, 0)) return notice('All structures intact')
+  if (!g.s[R.ruins] && !g.call(34, 0)) return notice('All structures intact')
   show('repairs')
 }
+$('#losses').onclick = () => $('#repairAll').click()
 tools.forEach(([id, name, key, , cmd, slot, duration, help], i) => {
   const btn = $('#' + id)
   btn.onclick = () => selectTool(40 + i)
@@ -910,6 +915,9 @@ function show(mode, message = '', featured) {
   if (mode) {
     section.className = 'panel ' + mode
     section.innerHTML = panel(mode, g, world, stress, mission, !!previousColony)
+    if (mode === 'repairs')
+      for (const img of section.querySelectorAll('[data-site-art]'))
+        img.src = world.pictures[+img.dataset.siteArt]
     if (mode === 'archive') mountArchive(section.querySelector('#saved-slots'), g, restart)
     if (mode === 'catalog')
       mountCatalog(
@@ -961,6 +969,40 @@ dialog.onclick = (e) => {
   }
   const d = btn.dataset,
     opt = d.option
+  if (modal === 'repairs') {
+    if (d.locate !== undefined) {
+      const { x, z } = site(g, +d.locate)
+      choose()
+      show('')
+      world.focus((x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2)
+      world.mark(x, z)
+      return
+    }
+    if (d.rebuild !== undefined || d.forget !== undefined || d.line !== undefined || opt === 'fix') {
+      const p = +(d.rebuild ?? d.forget ?? 0)
+      const k = g.ruins[p] & 63
+      const [cmd, x, z, label] =
+        opt === 'fix'
+          ? [34, 1, 0, 'Repairs complete']
+          : d.line !== undefined
+            ? [84, 1, 0, 'Barriers rebuilt']
+            : d.forget !== undefined
+              ? [83, p, 0, 'Plan dismissed']
+              : [82, p, +d.level, names[k] + ' rebuilt']
+      const code = g.call(cmd, x, z)
+      if (code) return show('repairs', reason(g, code, k))
+      world.refresh()
+      sound(cmd === 83 ? 'click' : 'build')
+      if (g.s[R.ruins] || g.call(34, 0)) {
+        update()
+        show('repairs', label)
+      } else {
+        show('')
+        notice(label)
+      }
+      return
+    }
+  }
   if (d.quality || btn.hasAttribute('data-defaults')) {
     changeSetting(d.quality ? 'quality' : 'reset', d.quality)
     reflectSound()
@@ -1030,10 +1072,7 @@ dialog.onclick = (e) => {
       seed: g.seed,
       options: { region: g.s[R.region], mode: g.s[R.mode], difficulty: g.s[R.difficulty], fog: !!g.s[R.fog] },
     })
-  else if (opt === 'fix') {
-    show('')
-    if (action(34, 1, 0)) notice('Repairs complete')
-  } else if (opt === 'export') {
+  else if (opt === 'export') {
     download(serialize(g), g.seed, g.s[8])
   } else if (opt === 'import') $('#import').click()
   else if (opt === 'close') show('')
@@ -1097,6 +1136,7 @@ window.onkeydown = (e) => {
   if (k === 'f' && g.rescue[0]) $('#locate').click()
   if (k === 'n') $('#noise').click()
   if (k === 'u') $('#cover').click()
+  if (k === 'j') $('#repairAll').click()
   if (k === 'home') world.focus()
   if (k === 'f3') $('#performance').hidden = !$('#performance').hidden
 }

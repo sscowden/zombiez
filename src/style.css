@@ -2420,3 +2420,129 @@ section.archive {
     gap: 3px;
   }
 }
+
+#losses {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px;
+  margin: 7px 0 0;
+  gap: 6px;
+  background: #492f21;
+  color: #ffc989;
+  border: 1px solid #805634;
+  border-radius: 3px;
+  font: 600 16px 'Barlow Condensed';
+}
+#losses small {
+  margin-left: auto;
+  opacity: 0.8;
+}
+#losses:hover {
+  background: #744424;
+}
+#losses svg,
+.site-name svg {
+  width: 15px;
+  height: 15px;
+}
+section.repairs {
+  width: min(645px, 96vw);
+}
+.site-name,
+.offer,
+.all-walls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.site-name [data-locate] {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.site-name img {
+  object-fit: contain;
+  width: 60px;
+  height: 56px;
+  background: #0d131c;
+  border-radius: 3px;
+}
+.site-name small {
+  display: block;
+  font: 600 14px 'Barlow Condensed';
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #fba260;
+}
+.site-name strong {
+  font: 600 19px 'Barlow Condensed';
+}
+.site-name {
+  padding-bottom: 6px;
+}
+.damage-list article,
+.all-walls {
+  padding: 12px;
+  background: #141e22cd;
+  border-radius: 4px;
+  margin-top: 10px;
+  border: 1px solid #425055;
+}
+.all-walls {
+  background: #16383177;
+  border-color: #396b62;
+}
+.all-walls .inline {
+  background: #1d554a;
+  color: #aef7d3;
+}
+.offer {
+  margin-top: 6px;
+}
+.offer .inline {
+  min-width: 122px;
+}
+.repairs .short {
+  font-size: 14px;
+  color: #ff926d;
+}
+.repairs .cost {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.forget {
+  color: #b2beba;
+  font-size: 14px;
+  display: block;
+  margin: 3px 0 -6px auto;
+  padding: 6px;
+}
+.forget:hover {
+  color: #ffae84;
+}
+@media (max-width: 510px) {
+  .damage-list article {
+    padding: 8px;
+  }
+  .site-name img {
+    width: 38px;
+    height: 42px;
+  }
+  .site-name {
+    gap: 6px;
+  }
+  .site-name strong {
+    font-size: 16px;
+  }
+  .site-name .inline {
+    padding: 5px;
+  }
+  .repairs .offer {
+    gap: 5px;
+  }
+}

@@ -55,6 +55,7 @@ export const stat = Object.freeze({
   airborne: 124,
   fog: 125,
   charted: 126,
+  ruins: 127,
 })
 export const troop = (k) => k === 7 || (k >= 30 && k <= 36)
 export const barrier = (k) => k === 5 || (k >= 17 && k <= 20)
@@ -84,6 +85,7 @@ export const layout = {
   rescue: 4,
   vision: 3481,
   cover: 3481,
+  ruins: 3481,
 }
 
 export async function createGame(bytes, seed = 42, options = {}) {
