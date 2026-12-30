@@ -19,6 +19,15 @@ try {
   const click = (s) => page.locator(s).click(),
     txt = (s) => page.locator(s).innerText(),
     key = (k) => page.keyboard.press(k)
+  // The map shows per-tile coverage under the pointer. Move to the HUD
+  // before reading the colony total, even when screenshots are disabled.
+  const fixedGuns = async (total) => {
+    await page.mouse.move(30, 45)
+    await page.waitForFunction(
+      (n) => document.querySelector('#cover-status').textContent.startsWith(n + ' fixed gun'),
+      total,
+    )
+  }
   const shot = async (name) => {
     if (!process.env.SHOTS) return
     mkdirSync(process.env.SHOTS, { recursive: true })
@@ -29,7 +38,7 @@ try {
   await page.goto(url)
   await page.locator('#start').waitFor()
   await key('u')
-  assert.match(await txt('#cover-status'), /5 fixed guns/i)
+  await fixedGuns(5)
   assert.match(await txt('#next-gap'), /8 exposed/i)
   await shot('coverage')
   await click('#next-gap')
@@ -42,8 +51,9 @@ try {
   await key('Home')
   await click('[data-kind="6"]')
   await page.mouse.click(844, 534)
+  await page.waitForFunction(() => document.querySelector('#cover-status').textContent === '2 guns in range')
+  await fixedGuns(6)
   await shot('coverage-built')
-  assert.match(await txt('#cover-status'), /6 fixed guns/i)
   assert.match(await txt('#next-gap'), /6 exposed/i)
   await page.mouse.click(844, 492)
   await page.selectOption('#priority', '5')
@@ -54,7 +64,7 @@ try {
   assert.equal(await page.locator('[data-bank="6"] [data-gun]').count(), 5)
   await shot('mixed-orders')
   await page.selectOption('[data-battery="6"]', '5')
-  assert.match(await txt('#cover-status'), /1 fixed gun/)
+  await fixedGuns(1)
   assert.equal(
     await page.locator('[data-bank="6"] [data-gun] strong').filter({ hasText: 'Hold fire' }).count(),
     5,
@@ -64,7 +74,7 @@ try {
   await page.locator('[data-bank="6"] [data-gun]').last().click()
   assert.equal(await page.locator('#priority').inputValue(), '2')
   await page.selectOption('#priority', '5')
-  assert.match(await txt('#cover-status'), /5 fixed guns/i)
+  await fixedGuns(5)
   assert.match(await txt('#next-gap'), /8 exposed/i)
   await key('Escape')
   await key('o')
