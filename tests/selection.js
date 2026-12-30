@@ -85,7 +85,14 @@ export async function checkSelection(page, shot) {
   await keyboard.press('Home')
   await keyboard.press('h')
   const guide = await page.locator('section.guide').textContent()
-  for (const term of ['Left-drag', 'Shift-drag', 'Right-click', 'middle mouse', 'touchscreens'])
+  for (const term of [
+    'Left-drag',
+    'Shift-drag',
+    'Right-click',
+    'screen edge',
+    'middle mouse',
+    'touchscreens',
+  ])
     assert.ok(guide.includes(term), term)
   await keyboard.press('Escape')
 }

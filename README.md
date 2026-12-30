@@ -24,7 +24,7 @@ You begin paused on **Scout**, the easiest difficulty. Every new colony defaults
 
 Open the **[field catalog](CATALOG.md)** with **K** to search buildings, troops, support, research, supplies and infected. Select a building first to view its current level, then compare upgrades. Weapon stats reflect your weather, power and ammunition. Click a locked tool to follow the research path or place the facility it requires.
 
-**Try a [squad order](#command-a-squad) while paused.** Left-drag around the three rangers on the right of the starting colony. Right-click open ground to send them there when you resume. Pan with **WASD** or the middle mouse button. Press **H** for the field manual.
+**Try a [squad order](#command-a-squad) while paused.** Left-drag around the three rangers on the right of the starting colony. Rest the mouse against a screen edge to look beyond the walls. Right-click open ground to send the squad there when you resume. Press **H** for the field manual.
 
 1. Check the red arrow on the radar. Close the gaps with walls and keep a gate for returning troops. Walls, towers and buildings block movement, including diagonal shortcuts. Units reroute around new obstacles or stop if the path closes. Move troops off a construction site before building there. Inspect the watchtower on the threatened side to upgrade it.
 2. Build a foundry, quarry and ammo mill. Each cycle lasts five game seconds. The foundry makes steel from stone. An ammo mill uses steel for rounds or grenades. Keep a surplus of workers, food and power. Build turbines before expanding in cold climates.
@@ -77,7 +77,7 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | ![A selection box highlights three rangers beside the east gate](docs/hybrid/squad-select.png) | ![A second box overlaps a selected ranger and adds one more](docs/hybrid/squad-add.png) | ![Four routes lead to formation positions by the tower](docs/hybrid/squad-move.png) |
 | Check the count and glowing rings before releasing. Press **Esc** to cancel. | The **+1** counts only the new ranger. The three you already selected stay in the group. | The dotted lines show each route. The squad stays selected for your next order. |
 
-**Shift-click** a soldier to add or remove them. Press **Ctrl + 1** to save the squad, then **Alt + 1** to recall it. Left-click empty ground to deselect everyone without changing their orders.
+**Shift-click** a soldier to add or remove them. Press **Ctrl + 1** to save the squad, then **Alt + 1** to recall it. If your browser uses those shortcuts, click an empty numbered group button to save, click it again to recall or Ctrl-click to replace it. **L** centers the view on the selected troops. Left-click empty ground to deselect everyone without changing their orders.
 
 ## Controls
 
@@ -110,7 +110,8 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | K | Search the catalog or inspect the current selection |
 | E, Q, G | Mortar, Firestrike and grenade |
 | C, X, V | Scatter, Skyhook and Firebreak |
-| Middle mouse drag, WASD | Pan the camera |
+| Mouse at a screen edge or corner | Pan in that direction, including diagonally |
+| Middle mouse drag, WASD | Pan the camera manually |
 | Wheel, Home | Zoom or recenter on the command post |
 | Alt + drag, camera button beside radar | Turn and tilt the 3D camera |
 | [ and ], comma and period | Rotate in steps, lower or raise the camera |
@@ -120,6 +121,8 @@ Plans include permanent buildings and barriers destroyed by infected. Manually s
 | H, Esc, F3 | Field manual, cancel or open menu, detailed performance |
 | F8 | Open debug mode for wave replay, a manual checkpoint and undo |
 | Call horde | Skip the remaining daylight and its potential income |
+
+**Edge scrolling** is on by default, even during tactical pause. Rest the mouse just inside the game window. Move closer to the edge for a faster pan or move inward to stop. At the top, aim above the resources. Scrolling stops over controls, during a drag or when you leave the window. In **Esc → Sound & display → Camera**, change **Edge speed** or turn off **Pan at screen edges with the mouse**. The default 50% matches the speed of a single WASD key at the very edge. These settings stay on this device.
 
 **Touch controls** work without a mouse. Drag the map with one finger to pan and pinch to zoom. Tap a soldier or the all-troops button, then tap the destination to move. With a barrier tool active, drag to build a line. Cancel the tool before panning with one finger.
 
@@ -156,8 +159,8 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `npm run portable` | Rebuild the standalone `Lastlight.html` |
 | `blood check`, `blood lint`, `blood test` | Run the compiler checks and native test |
 | `npm test` | Rebuild and exercise the actual WASM with Node |
-| `npm run test:browser` | Generate the offline build and drive Chrome through squad selection, camera and touch controls, sound, saves, region selection, research, a rescue and a late siege |
-| `npm run test:engines` | Run additional offline checks in Playwright Firefox and WebKit using squad selection, the field catalog, coverage overlay and a mortar order during Last stand |
+| `npm run test:browser` | Generate the offline build and drive Chrome through squad selection, edge scrolling, camera preferences, touch controls, sound, saves, region selection, research, a rescue and a late siege |
+| `npm run test:engines` | Run additional offline checks in Playwright Firefox and WebKit using edge scrolling, squad selection, the field catalog, coverage overlay and a mortar order during Last stand |
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
 | `npm run scenarios` | Capture the five scenario starting positions from scripted campaigns |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
@@ -189,4 +192,4 @@ To run the twelve-night scripted campaign from the project root, use `npm run tr
 - `src/hybrid/` loads the [GLB](public/models/valley.glb) with Three.js and Meshoptimizer. The custom WebGL 2 passes draw terrain and instanced models, cache the static scene for panning, and share depth and lighting with the illustrated units. The camera, picking and animated hardware follow the same tile coordinates.
 - `src/renderer.js` batches indexed WebGL 2 sprites. The renderer groups four small sprite sheets per texture layer and averages premultiplied edges at a distance. `src/raster.js` is the Canvas 2D fallback. `src/world.js` projects the battlefield. `src/terrain.js`, `src/activity.js`, `src/effects.js` and `src/weather.js` handle scenery, lighting, weather and impacts. Overlapping sprites in dense hordes share screen space, while all infected remain in the simulation.
 - `src/main.js` handles the clock and input. `src/hud.js`, `src/panels.js` and `src/radar.js` provide the interface. `src/saves.js` validates and migrates save files. `src/archive.js` stores manual saves and the dawn checkpoint in IndexedDB.
-- [Research and scope](RESEARCH.md) and [art prompts](ART.md) document the references and original assets.
+- [Research and scope](RESEARCH.md), [RTS control recommendations](RESEARCH.md#rts-controls) and [art prompts](ART.md) document the references and original assets.

@@ -13,6 +13,8 @@ const defaults = {
   quality: 'auto',
   hybrid: true,
   fps: true,
+  edgeScroll: true,
+  edgeSpeed: 50,
   debug: false,
   volume: 90,
   effects: 100,
@@ -30,7 +32,12 @@ function read() {
       const value = data?.[id]
       if (id === 'quality' && Object.hasOwn(qualityLabels, value)) prefs.quality = value
       if (typeof prefs[id] === 'boolean' && typeof value === 'boolean') prefs[id] = value
-      if (typeof prefs[id] === 'number' && Number.isInteger(value) && value >= 0 && value <= 100)
+      if (
+        typeof prefs[id] === 'number' &&
+        Number.isInteger(value) &&
+        value >= (id === 'edgeSpeed' ? 10 : 0) &&
+        value <= 100
+      )
         prefs[id] = value
     }
   } catch {}
@@ -45,9 +52,9 @@ export function changeSetting(id, value) {
   } catch {}
 }
 export function optionsPanel({ available = true } = {}) {
-  return `<div class="tuning"><h3>Graphics</h3>
+  return `<div class="tuning"><div><h3>Graphics</h3>
   <label><input type="checkbox" id="hybrid" ${available ? (prefs.hybrid ? 'checked' : '') : 'disabled'}> 3D buildings and scenery</label>
-  <p>${available ? 'Turn off to use the original illustrations and fixed camera.' : '3D is unavailable on this device. The original illustrations are active.'}</p>
+  <p>${available ? 'Turn off for the original illustrations and a fixed viewing angle.' : '3D is unavailable on this device. The original illustrations are active.'}</p>
   <div class="modeset">${Object.entries(qualityLabels)
     .map(
       ([q, label]) => `<button data-quality="${q}" aria-pressed="${prefs.quality === q}">${label}</button>`,
@@ -56,7 +63,7 @@ export function optionsPanel({ available = true } = {}) {
   <p>Automatic adjusts resolution during heavy fighting. Full detail keeps edges smooth as you move.</p>
   <label><input type="checkbox" id="show-fps" ${prefs.fps ? 'checked' : ''}> Show FPS on the minimap</label>
   <label><input type="checkbox" id="gentle" ${prefs.gentle ? 'checked' : ''}> Reduce flashes and moving weather</label>
-  <h3>Sound</h3>
+  </div><div class="mixer"><h3>Sound</h3>
   ${Object.entries(volumeLabels)
     .map(
       ([id, label]) =>
@@ -64,6 +71,10 @@ export function optionsPanel({ available = true } = {}) {
     )
     .join('')}
   <label><input type="checkbox" id="mute-all" ${prefs.enabled ? '' : 'checked'}> Mute all sound</label>
-  </div>
+  </div><div class="camera-settings"><h3>Camera</h3>
+  <label><input type="checkbox" id="edge-scroll" ${prefs.edgeScroll ? 'checked' : ''}> Pan at screen edges with the mouse</label>
+  <label>Edge speed <input type="range" min="10" max="100" id="edge-speed" value="${prefs.edgeSpeed}" ${prefs.edgeScroll ? '' : 'disabled'}><output>${prefs.edgeSpeed}%</output></label>
+  <p>Move closer to an edge to pan faster. At 50%, top speed matches WASD.</p>
+  </div></div>
   <div class="pair"><button class="btn" data-defaults>Restore defaults</button><button class="btn primary" data-option="close">Return to colony</button></div>`
 }

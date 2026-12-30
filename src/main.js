@@ -10,6 +10,7 @@ import { surveyed } from './visibility.js'
 import { rescueControls } from './rescue.js'
 import { upgradeArt } from './art.js'
 import { prefs, changeSetting } from './preferences.js'
+import { edgeScroller, panSpeed } from './edge-scroll.js'
 import { mountCatalog } from './handbook.js'
 import { radar } from './radar'
 import { ambience, enable, sound, toggle, volume, dispatch, caption, clearRadio } from './sound'
@@ -42,6 +43,8 @@ initHUD(g, world)
 $('#boot').remove()
 
 const mini = radar($('#radar'), world, g),
+  edges = edgeScroller(),
+  topBar = $('header'),
   touchControls = matchMedia('(pointer: coarse)'),
   keys = new Set()
 const speeds = [...document.querySelectorAll('[data-speed]')]
@@ -640,6 +643,28 @@ for (const button of document.querySelectorAll('[data-view]'))
   button.onclick = () => adjustView(button.dataset.view)
 
 const touches = new Map()
+// The resource bar covers the entire top edge. Allow its bare margin, but
+// leave controls, the minimap and all captured gestures to their own handlers.
+window.addEventListener('pointermove', (e) => {
+  if (
+    !prefs.edgeScroll ||
+    modal ||
+    drag ||
+    touches.size ||
+    e.buttons ||
+    e.pointerType !== 'mouse' ||
+    (e.target !== canvas && e.target !== topBar) ||
+    document.hidden ||
+    !document.hasFocus()
+  )
+    return edges.stop()
+  edges.track(e.clientX, e.clientY, innerWidth, innerHeight, performance.now())
+})
+window.addEventListener('pointerdown', edges.stop, true)
+window.addEventListener('pointercancel', edges.stop)
+window.addEventListener('pointerout', (e) => {
+  if (!e.relatedTarget) edges.stop()
+})
 function gesture() {
   if (touches.size !== 2) return null
   const [[ax, ay], [bx, by]] = touches.values()
@@ -763,10 +788,12 @@ canvas.onpointerleave = () => {
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
+  edges.stop()
   world.zoomBy(Math.exp(-e.deltaY * 0.0012), e.clientX, e.clientY)
   highlight()
 }
 window.onresize = () => {
+  edges.stop()
   world.resize()
   highlight()
   mini.draw()
@@ -1030,6 +1057,7 @@ function featuredItem() {
 function show(mode, message = '', featured) {
   if (cinema) film(false)
   dialogVersion++
+  edges.stop()
   keys.clear()
   clearDrag()
   tip.hidden = true
@@ -1103,6 +1131,14 @@ dialog.oninput = (e) => {
   } else if (el.id === 'hybrid') {
     changeSetting('hybrid', el.checked)
     world.style()
+  } else if (el.id === 'edge-scroll') {
+    changeSetting('edgeScroll', el.checked)
+    $('#edge-speed').disabled = !el.checked
+    return
+  } else if (el.id === 'edge-speed') {
+    changeSetting('edgeSpeed', +el.value)
+    el.nextElementSibling.textContent = el.value + '%'
+    return
   } else if (el.id === 'show-fps') {
     changeSetting('fps', el.checked)
     update()
@@ -1324,6 +1360,7 @@ window.onkeydown = (e) => {
   }
   if (!e.ctrlKey && !e.altKey && !e.metaKey && Object.hasOwn(viewKeys, k)) {
     e.preventDefault()
+    edges.stop()
     if (!e.repeat) adjustView(viewKeys[k])
     return
   }
@@ -1337,6 +1374,8 @@ window.onkeydown = (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (k === ' ' || k === 'f3') e.preventDefault()
   if (e.repeat) return
+  // A jump should stay put even if the mouse is still against the edge.
+  if (k === 'home' || k === 'escape' || (k === 'l' && squad) || (k === 'f' && g.rescue[0])) edges.stop()
   if (k === 'a' && e.shiftKey && squad) {
     e.preventDefault()
     return context.querySelector('[data-advance]')?.click()
@@ -1376,10 +1415,12 @@ window.onkeydown = (e) => {
 }
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase())
 window.onblur = () => {
+  edges.stop()
   keys.clear()
   clearDrag()
 }
 document.onvisibilitychange = () => {
+  edges.stop()
   frames = 0
   sampleStart = performance.now()
   if (document.hidden && !g.s[13]) {
@@ -1485,8 +1526,15 @@ function frame(now) {
   const dx = +keys.has('d') - keys.has('a'),
     dy = +keys.has('s') - keys.has('w')
   if (dx || dy) {
-    world.pan(dx * dt * 650, dy * dt * 650)
+    edges.stop()
+    world.pan(dx * dt * panSpeed, dy * dt * panSpeed)
     highlight()
+  } else {
+    const movement = edges.delta(now, dt, prefs.edgeSpeed)
+    if (movement) {
+      world.pan(...movement)
+      highlight()
+    }
   }
   if (!modal && !paused && !graphicsLost) {
     acc += dt * 20 * speed

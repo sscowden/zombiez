@@ -4,6 +4,7 @@ import { tabs } from '../src/catalog.js'
 import { regionNames } from '../src/sim.js'
 import { mkdirSync } from 'node:fs'
 import { checkSelection } from './selection.js'
+import { checkEdgeScroll } from './edge-scroll.js'
 const dir = process.env.SHOTS
 if (dir) mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({
@@ -32,6 +33,7 @@ try {
   await page.goto(new URL('../Lastlight.html', import.meta.url).href)
   await page.locator('#start').waitFor({ timeout: 19000 })
   await checkSelection(page, shot)
+  await checkEdgeScroll(page)
   // Build four walls beside the east gate, leaving the squad's route open.
   await key('5')
   await page.mouse.move(822, 552)

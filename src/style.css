@@ -1890,6 +1890,43 @@ section.end .pair .btn {
   border-color: #b78a4b;
   background: #46331f;
 }
+.camera-settings label:has(:disabled) {
+  opacity: 0.6;
+}
+.camera-settings input:disabled {
+  cursor: default;
+}
+@media (min-width: 800px) {
+  section.options {
+    width: min(842px, 94vw);
+  }
+  .tuning,
+  .camera-settings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 34px;
+  }
+  .tuning h3 {
+    margin-top: 0;
+  }
+  .tuning .mixer label {
+    margin: 23px 0;
+  }
+  .camera-settings {
+    grid-column: 1 / -1;
+    border-top: 1px solid #ffffff21;
+    padding-top: 14px;
+  }
+  .camera-settings :is(h3, p) {
+    grid-column: 1 / -1;
+  }
+  .tuning .camera-settings label {
+    margin: 4px 0;
+  }
+  .camera-settings p {
+    margin: 5px 0 12px;
+  }
+}
 
 #context .selected-art {
   width: 52px;

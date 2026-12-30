@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { firefox, webkit } from 'playwright-core'
 import { entries } from '../src/records.js'
 import { checkSelection } from './selection.js'
+import { checkEdgeScroll } from './edge-scroll.js'
 const url = process.env.PORTABLE
   ? pathToFileURL(resolve(process.env.PORTABLE)).href
   : new URL('../Lastlight.html', import.meta.url).href
@@ -35,6 +36,7 @@ async function run(engine) {
       await page.goto(url)
       await page.locator('#start').waitFor()
       await checkSelection(page, capture)
+      await checkEdgeScroll(page)
       await key('F3')
       await page.waitForFunction(() => document.querySelector('#performance')?.textContent.includes('WASM'))
       const info = await txt('#performance')
@@ -83,7 +85,7 @@ async function run(engine) {
         name,
         browser.version(),
         info.match(/WebGL 2 · Hybrid 3D|Canvas 2D/)[0],
-        '· offline squad controls, catalog, day clock, defenses, mortar and final siege verified',
+        '· edge scrolling, squad controls, catalog, day clock, defenses, mortar and final siege verified',
       )
     } catch (e) {
       console.error(name, errors, (await page.locator('#boot').allTextContents()).join(' ').slice(0, 170))

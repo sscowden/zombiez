@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { checkEdgeScroll } from './edge-scroll.js'
 const executablePath = process.env.CHROME || '/usr/bin/google-chrome'
 const url = process.env.PORTABLE
   ? pathToFileURL(resolve(process.env.PORTABLE)).href
@@ -49,6 +50,7 @@ for (const webgl of process.env.GL_ONLY ? [true] : [false, true]) {
       )
     if (webgl) await glOK()
     if (!webgl) {
+      await checkEdgeScroll(page)
       await shot('fallback')
       assert.ok(
         await page.evaluate(() => {
@@ -82,8 +84,20 @@ for (const webgl of process.env.GL_ONLY ? [true] : [false, true]) {
     } else {
       await click('#menu')
       await click('[data-option="options"]')
+      assert.ok(
+        await page
+          .locator('section.options')
+          .evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth),
+        'settings fit a laptop screen',
+      )
       await click('[data-quality="fast"]')
       await click('#gentle')
+      assert.ok(await page.locator('#edge-scroll').isChecked())
+      assert.equal(await page.locator('#edge-speed').inputValue(), '50')
+      await page.locator('#edge-speed').fill('75')
+      assert.equal(await get('#edge-speed + output'), '75%')
+      await click('#edge-scroll')
+      assert.ok(await page.locator('#edge-speed').isDisabled())
       await page.locator('[data-volume="music"]').fill('22')
       await page.locator('[data-volume="effects"]').fill('58')
       await click('#mute-all')
@@ -93,11 +107,16 @@ for (const webgl of process.env.GL_ONLY ? [true] : [false, true]) {
       await visible('#start')
       assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'false')
       assert.ok(await page.evaluate(() => document.querySelector('#game').width < innerWidth * 0.8))
+      await checkEdgeScroll(page, { disabled: true })
       await click('#menu')
       await click('[data-option="options"]')
+      assert.ok(!(await page.locator('#edge-scroll').isChecked()))
+      assert.equal(await page.locator('#edge-speed').inputValue(), '75')
       assert.equal(await page.locator('[data-volume="music"]').inputValue(), '22')
       assert.equal(await page.locator('[data-volume="effects"]').inputValue(), '58')
       await click('[data-defaults]')
+      assert.ok(await page.locator('#edge-scroll').isChecked())
+      assert.equal(await page.locator('#edge-speed').inputValue(), '50')
       await click('.options .primary')
       assert.ok(await page.evaluate(() => document.querySelector('#game').width === innerWidth))
       await click('#start')

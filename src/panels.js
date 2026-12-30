@@ -182,7 +182,7 @@ const shortcuts = [
 ]
 const guide = `<div class="guide">
 <article><h3>First daylight</h3><p>Protect the command post. Wall off the side marked on the radar, leave a gate for troops and place guns behind it. Space pauses play for planning. Resume to aim or fire support.</p>
-<h3>Camera &amp; touch</h3><p>Pan with WASD or drag with the middle mouse button. Click the radar or an alert to jump. On touchscreens, drag to pan and pinch to zoom. Tap a soldier or the troop count, then tap the ground to move.</p>
+<h3>Camera &amp; touch</h3><p>Rest the mouse at a screen edge to pan, even while paused. Corners move diagonally. Adjust edge speed or turn it off in Esc → Sound &amp; display. You can also use WASD or drag with the middle mouse button. Click the radar or an alert to jump.</p><p>On touchscreens, drag to pan and pinch to zoom. Tap a soldier or the troop count, then tap the ground to move.</p>
 <h3>Run the colony</h3><p>Farms supply food. Homes add workers and gold. Shortages halve income. Turn stone into bullets with a quarry, foundry and ammo mill. Add turbines for power. Click the resource bar for five-second yields and night power.</p>
 <h3>Expand</h3><p>Build within seven tiles of most structures or thirteen of a relay. Drag a barrier to lay a line. Shift repeats placement. B clears trees or rubble. Click to repair, salvage or upgrade to level three. By day, J repairs buildings and rebuilds sites marked with amber crosses.</p>
 <h3>Fog of war</h3><p>Enable in New colony. Scouts, lookouts, watchtowers and powered relays reveal terrain. Dashed green rings show sight and gold rings show range.</p></article>
