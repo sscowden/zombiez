@@ -98,12 +98,13 @@ Rebuilding the simulation requires [Blood 0.0.26](https://github.com/anomalyco/b
 | `blood check`, `blood lint`, `blood test` | Run the compiler checks and native test |
 | `npm test` | Rebuild and exercise the actual WASM with Node |
 | `npm run test:browser` | Generate the offline build and drive Chrome through controls, sound, saves, region selection, research, a rescue and a late siege |
+| `npm run test:engines` | Run additional offline checks in Playwright Firefox and WebKit using the field catalog, coverage overlay and a mortar order during Last stand |
 | `npm run trial` | Play a full scripted campaign via the same paid commands as a player |
 | `npm run scenarios` | Capture the four scenario starting positions from scripted campaigns |
 | `npm run art` | Encode changed master PNGs as runtime WebP files using FFmpeg with libwebp |
 | `npm run catalog` | Regenerate the Markdown field catalog from the compiled release and interface records |
 
-For browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. To run a scripted campaign under fog of war use `npm run trial -- '{"fog":true}'`. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
+For the optional engine checks, install compatible Playwright builds with `npx playwright-core install firefox webkit` and ensure their system libraries are available. For the main browser tests set `CHROME` to override `/usr/bin/google-chrome`. Set `SHOTS` to an existing directory to collect screenshots. Open the game with `?swarm=20000` for an all-sides stress test. Press Space to start. To run a scripted campaign under fog of war use `npm run trial -- '{"fog":true}'`. The overlay reports live simulation population, a smoothed cost per tick and frame rate. Stress mode disables saving.
 
 ## Project map
 
