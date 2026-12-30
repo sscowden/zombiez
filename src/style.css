@@ -2708,3 +2708,159 @@ section.supplies {
     display: none;
   }
 }
+
+#fire-control {
+  border: 1px solid #91afab66;
+  border-radius: 3px;
+  background: #233a3b;
+  color: #b1eee4;
+  font: 600 15px 'Barlow Condensed';
+  padding: 5px 3px;
+}
+#fire-control:hover {
+  background: #285d55;
+}
+section .manage-guns {
+  display: flex;
+  width: 100%;
+  margin: 10px 0;
+  padding: 9px;
+  color: #ffce72;
+}
+section.batteries {
+  width: min(674px, 95vw);
+}
+.batteries-list {
+  display: grid;
+  gap: 5px;
+}
+.batteries .battery {
+  margin: 0;
+  padding: 7px;
+  background: #101a1d;
+  border: 1px solid #364648;
+  border-radius: 4px;
+}
+.battery-order {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 58px 1fr 145px 76px;
+  gap: 11px;
+}
+.battery-order img {
+  width: 56px;
+  height: 51px;
+  object-fit: contain;
+}
+.gun-name strong {
+  display: block;
+  font: 600 18px 'Barlow Condensed';
+}
+.gun-name small {
+  font-size: 12px;
+  color: #a7bdba;
+  letter-spacing: 0.6px;
+}
+.gun-health {
+  width: min(138px, 90%);
+  margin-top: 3px;
+  height: 3px;
+  background: #552922;
+}
+.gun-health i {
+  display: block;
+  height: 100%;
+}
+.batteries .drain {
+  color: #ff966a;
+}
+.battery-order select {
+  color: #f9d38d;
+  border: 1px solid #805f3e;
+  background: #33291e;
+  height: 36px;
+  padding: 4px 7px;
+  cursor: pointer;
+  border-radius: 3px;
+  font: 600 16px 'Barlow Condensed';
+}
+.battery-order .inline {
+  height: 36px;
+}
+.battery-order .inline[aria-expanded='true'] {
+  background: #304f47;
+  color: #9de1c5;
+}
+.gun-sites {
+  margin-top: 9px;
+  display: grid;
+  gap: 5px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.gun-sites button {
+  display: grid;
+  grid-template-columns: 22px 1fr 1fr 1fr;
+  gap: 9px;
+  align-items: center;
+  justify-items: start;
+  background: #1c282c;
+  padding: 7px 12px;
+  font-size: 15px;
+}
+.gun-sites button:hover {
+  background: #334b48;
+}
+.gun-sites button svg {
+  width: 17px;
+  height: 17px;
+  color: #90d7cb;
+}
+.gun-sites button span:last-child {
+  justify-self: end;
+}
+.gun-sites strong {
+  font-weight: 600;
+  color: #e7c791;
+}
+.target-key {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 24px;
+  row-gap: 8px;
+  color: #bebfb6;
+  font: 500 13px/1.4 Barlow;
+}
+@media (max-width: 570px) {
+  section.batteries {
+    padding: 10px;
+  }
+  .battery-order {
+    grid-template-columns: 1fr minmax(80px, 106px) 55px;
+    gap: 5px;
+  }
+  .battery-order img {
+    display: none;
+  }
+  .gun-name strong {
+    font-size: 15px;
+  }
+  .gun-name small {
+    font-size: 11px;
+  }
+  .battery-order select,
+  .battery-order .inline {
+    font-size: 14px;
+    padding: 4px;
+  }
+  .gun-sites button {
+    padding: 6px 4px;
+    gap: 4px;
+    font-size: 13px;
+    grid-template-columns: 18px 1fr 1fr 1fr;
+  }
+  .target-key {
+    grid-template-columns: 1fr;
+  }
+}

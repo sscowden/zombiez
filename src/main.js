@@ -1,3 +1,4 @@
+import { priorities } from './fire-control.js'
 import { delta, nightWarning } from './supplies.js'
 import { site } from './rebuild.js'
 import { members, squadPanel, portraitHealth } from './squad.js'
@@ -352,14 +353,6 @@ function upgradeInfo() {
     cost(g, k, true),
   )
 }
-const priorities = [
-  ['Nearest', 'Engage the closest infected within range.'],
-  ['Toughest', 'Prioritize the highest remaining health.'],
-  ['Crowds', 'Aim at the most crowded tile. Useful for explosive weapons.'],
-  ['Runners', 'Intercept runners first, then the closest threat.'],
-  ['Awake only', 'Save ammunition and skip sleeping targets. Loud attacks can still wake others.'],
-  ['Hold fire', 'Stay silent until you change this order.'],
-]
 // Keep the command buttons stationary while counts change under the cursor.
 function supportStatus(index) {
   const { delay, interval, hits } = supportProfile(g, index)
@@ -932,7 +925,7 @@ function show(mode, message = '', featured) {
   if (mode) {
     section.className = 'panel ' + mode
     section.innerHTML = panel(mode, g, world, stress, mission, !!previousColony)
-    if (mode === 'repairs')
+    if (mode === 'repairs' || mode === 'batteries')
       for (const img of section.querySelectorAll('[data-site-art]'))
         img.src = world.pictures[+img.dataset.siteArt]
     if (mode === 'archive') mountArchive(section.querySelector('#saved-slots'), g, restart)
@@ -953,6 +946,26 @@ function show(mode, message = '', featured) {
   }
   highlight()
   ambience(g, world.view, paused || modal)
+}
+dialog.onchange = (e) => {
+  if (modal !== 'batteries' || !e.target.matches('[data-battery]')) return
+  const k = Number(e.target.dataset.battery),
+    target = Number(e.target.value)
+  const expanded = Array.from(
+    dialog.querySelectorAll('[data-inspect][aria-expanded="true"]'),
+    (btn) => btn.dataset.inspect,
+  )
+  const code = g.call(86, k, target)
+  if (!code) {
+    sound('click')
+    update()
+  }
+  show(
+    'batteries',
+    code ? errors[code] : names[k] + ' · ' + priorities[target][0] + ' · ' + priorities[target][1],
+  )
+  for (const id of expanded) dialog.querySelector('[data-inspect="' + id + '"]')?.click()
+  dialog.querySelector('[data-battery="' + k + '"]')?.focus({ preventScroll: true })
 }
 dialog.oninput = (e) => {
   const el = e.target,
@@ -986,6 +999,25 @@ dialog.onclick = (e) => {
   }
   const d = btn.dataset,
     opt = d.option
+  if (modal === 'batteries') {
+    if (d.inspect !== undefined) {
+      const list = btn.closest('.battery').querySelector('.gun-sites')
+      list.hidden = !list.hidden
+      btn.setAttribute('aria-expanded', String(!list.hidden))
+      btn.textContent = list.hidden ? 'Inspect' : 'Hide'
+      return
+    }
+    if (d.gun !== undefined) {
+      const id = Number(d.gun)
+      const x = g.bf[id * 7 + 1],
+        z = g.bf[id * 7 + 2]
+      choose(0, id)
+      show('')
+      world.focus((x - z) * Math.SQRT1_2, (x + z) * Math.SQRT1_2)
+      world.mark(x, z)
+      return
+    }
+  }
   if (modal === 'repairs') {
     if (d.locate !== undefined) {
       const { x, z } = site(g, +d.locate)

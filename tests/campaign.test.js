@@ -25,3 +25,15 @@ test('an unattended Keeper settlement falls before its final siege', async () =>
   assert.ok(result.day < 10)
   assert.ok(result.breaches > 0)
 })
+
+for (const [region, name] of regionNames.entries()) {
+  test('Dire can be won with player orders against the 24,000 final horde in ' + name, async () => {
+    const result = await trial({ region, difficulty: 2, seed: 42 })
+    assert.equal(result.day, 10)
+    assert.equal(result.won, 1)
+    assert.ok(result.hp > 0)
+    assert.equal(result.n, 0)
+    assert.equal(result.summary.length, 10)
+    assert.ok(result.summary.at(-1).killed >= 24000)
+  })
+}

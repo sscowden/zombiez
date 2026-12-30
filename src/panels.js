@@ -1,3 +1,4 @@
+import { fireControl } from './fire-control.js'
 import { supplies } from './supplies.js'
 import { repairs } from './rebuild.js'
 import { scenarios } from './scenarios.js'
@@ -18,6 +19,7 @@ export const labels = {
   armory: 'Armory',
   intel: 'Field report',
   supplies: 'Supplies & power',
+  batteries: 'Fire control',
   guide: 'Field manual',
   catalog: 'Field catalog',
   menu: 'Lastlight',
@@ -127,6 +129,7 @@ function armory(g, world) {
  <article><small>Instant orders</small><h3>Field supplies</h3>
  <button class="inline" data-recipe="1">${art[R.ammo]}60 rounds · 3 steel</button>
  <button class="inline" data-recipe="2">${art[R.shells]}1 grenade · 4 steel</button></article></div>
+ <button class="inline manage-guns" data-option="batteries">Manage fixed guns & lights</button>
  <small>Support readiness</small>
  <div class="tools-list">${tools
    .map(([id, name, key, symbol, cmd, index, ticks, detail], i) => {
@@ -153,7 +156,7 @@ const guide = `<div class="guide">
 <article><h3>Into the field</h3><p>R selects everyone. Click a unit or Shift-drag a box to select a squad. Click the ground to move. Right-click to retain control. Groups use Ctrl + 1–4 to assign and Alt + 1–4 to recall. Click an empty group to assign. In a mixed squad click a portrait to select that role or Shift-click to remove it. L centers the squad. Use Advance (Shift + A) then click to fire at will, stopping to fight before resuming the route. Press P then mark a patrol endpoint. The squad returns to its starting positions and repeats until you move or stop it. Use Hold fire to slip past sleepers. N shows noise. Red tiles wake them. U maps fixed gun coverage. Select Locate to jump to a gap.</p>
 <h3>Fog of war</h3><p>Enable it in New colony. Explore with scouts, watchtowers or powered relays. Dashed green rings show sight. Gold rings show weapon reach.</p>
 <h3>Ruin caches</h3><p>Send troops to gold markers for resources. Scouts recover double and use silent bolts. On rescue days, F finds the call. Hold the signal for four seconds, then guide the pair to the command post before dusk. The fallen return as infected if a residence is breached. A powered infirmary cuts those losses.</p>
-<h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select any gun to set targeting. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
+<h3>Know the infected</h3><p>Runners in orange rush the perimeter. Brutes absorb bullets and hit harder. Green carriers spit acid from behind the pack. Sharpshooters focus on high-health targets. Select a gun to set targeting. Use Fire control in the armory or coverage map to issue an order by weapon type. Awake only spares sleepers. Crowds aims at dense groups.</p></article>
 <article><h3>Command keys</h3>
 ${[['Space', 'Pause or resume'], ['1–8', 'Build from the open tab'], ['WASD', 'Pan · drag the map'], ['Wheel', 'Zoom or pinch · Home centers'], ['Esc', 'Cancel or open menu'], ['O', 'Play a scenario'], ['T / I / M', 'Research, armory, trade'], ['B / N', 'Clear land, show noise'], ['U', 'Gun coverage'], ['J', 'Repair and rebuild'], ['Y', 'Supplies and power'], ['K', 'Field catalog'], ['F3', 'Performance'], ['H', 'Manual'], ...tools.map((t) => [t[2], t[1]])].map(([a, b]) => `<div class="pair"><kbd>${a}</kbd>${b}</div>`).join('')}
 <p>Click the radar to jump. Click an alert to inspect an attack.</p></article></div>`
@@ -219,6 +222,7 @@ export function panel(mode, g, world, stress, mission, canReturn) {
   else if (mode === 'guide') content = guide + button('catalog', 'Browse the field catalog  ·  K', true)
   else if (mode === 'intel') content = intel(g)
   else if (mode === 'supplies') content = supplies(g)
+  else if (mode === 'batteries') content = fireControl(g)
   else if (mode === 'repairs') content = repairs(g)
   else if (mode === 'confirm')
     content =

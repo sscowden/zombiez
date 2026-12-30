@@ -121,6 +121,7 @@ export async function createGame(bytes, seed = 42, options = {}) {
     return game.balance
   }
   game.capacity = (id) => (id === 0 ? 0 : call(35, id))
+  game.fixedKinds = new Set(Array.from({ length: 40 }, (_, k) => k).filter((k) => call(87, k)))
   game.spec = Array.from({ length: 40 }, (_, k) => Array.from({ length: 12 }, (_, j) => call(16, k, j)))
   game.weapon = (kind, level = 1) => {
     const read = (field) => call(61, kind, level * 10 + field)

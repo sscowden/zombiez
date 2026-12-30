@@ -229,6 +229,7 @@ export function initHUD(g, world) {
   <div id="cover-panel" hidden><strong id="cover-status"></strong>
    <div class="cover-key"><span>1 gun</span><span>Overlap</span><span>Gap ×</span></div>
    <button id="next-gap" title="Locate the next uncovered approach"></button>
+   <button id="fire-control" data-open="batteries">Set targeting</button>
   </div>
  </div>
  <div id="operations">

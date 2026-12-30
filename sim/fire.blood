@@ -78,10 +78,27 @@ priv fn gun_stat(g: Game, k: i32, key: i32) -> i32 {
 
 // Nearest, toughest, densest cell, runners, awake only and hold fire.
 // In the two specialist modes, distance breaks ties and supplies the fallback.
+priv fn targetable(k:i32) -> bool {
+    k >= 0 && k < 40 && !troop(k.to_u64()) && (gun_for(k) != 15 || k == 24)
+}
+
+// Change only existing emplacements of the requested kind. Keep orders on
+// separate kinds and the on-foot roster independent. Offline guns remember.
+priv fn group_fire(mut g:Game, k:i32, mode:i32) -> i32 {
+    if g.s[13] != 0 || !targetable(k) || mode < 0 || mode > 5 { return 1 }
+    let result:i32 = 1
+    for i in 0..g.s[17].to_u64() {
+        if g.buildings[i].kind != k || g.buildings[i].hp <= 0 { continue }
+        g.priority[i] = mode
+        result = 0
+    }
+    result
+}
+
 priv fn target_order(mut g:Game, id:i32, mode:i32) -> i32 {
     if id < 0 || id >= g.s[17] || mode < 0 || mode > 5 { return 1 }
     let b = g.buildings[id.to_u64()]
-    if b.hp <= 0 || (gun_for(b.kind) == 15 && b.kind != 24) { return 1 }
+    if b.hp <= 0 || !targetable(b.kind) { return 1 }
     g.priority[id.to_u64()] = mode
     0
 }

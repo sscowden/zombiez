@@ -81,7 +81,7 @@ export async function trial({
   fog = false,
   defense = true,
   support = true,
-  targeting = region === 1 ? { 23: 1 } : {},
+  targeting = region === 1 ? { 23: 1 } : difficulty === 2 && region >= 2 ? { 6: 2, 23: 2 } : {},
   reserves = 12,
   log = false,
   out = '',
@@ -214,12 +214,10 @@ export async function trial({
         if (code) break
       }
     }
-    // The ice fronts have long sight lines. Engage armored enemies before
-    // they hit a crossing. The other regions default to local defense.
-    for (let id = 0; id < s[17]; id++) {
-      const priority = targeting[b[id * 7]]
-      if (priority !== undefined && priority !== g.priority[id] && b[id * 7 + 3] > 0) call(62, id, priority)
-    }
+    // Frostline's mortars use Toughest to catch armored enemies on ice.
+    // Crowds helps hold the narrow southern approaches on Dire. Use the
+    // same order as the Fire control panel so newly built guns join in.
+    for (const [kind, priority] of Object.entries(targeting)) call(86, +kind, priority)
     for (const [lane, ids] of researchOrder.entries()) {
       if (g.queue[lane * 4]) continue
       const id = ids.find((k) => !g.tech[k])

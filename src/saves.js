@@ -205,7 +205,7 @@ function validate(g, data) {
     requireValue(
       k > 0 && k < 40 && !troop(k) && k !== 19 && k !== 20 && level >= 1 && priority >= 0 && priority <= 5,
     )
-    requireValue(priority === 0 || [6, 21, 22, 23, 24, 25, 28].includes(k))
+    requireValue(priority === 0 || g.fixedKinds.has(k))
     const n = g.spec[k][6]
     requireValue((p % 59) + n <= 59 && Math.floor(p / 59) + n <= 59)
     for (let a = 0; a < n; a++)

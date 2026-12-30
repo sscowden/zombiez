@@ -48,6 +48,22 @@ try {
   await page.mouse.click(844, 492)
   await page.selectOption('#priority', '5')
   await shot('coverage-silent')
+  await click('#fire-control')
+  assert.equal(await txt('[data-battery="6"] option:checked'), 'Mixed orders')
+  await click('[data-inspect="6"]')
+  assert.equal(await page.locator('[data-bank="6"] [data-gun]').count(), 5)
+  await shot('mixed-orders')
+  await page.selectOption('[data-battery="6"]', '5')
+  assert.match(await txt('#cover-status'), /1 fixed gun/)
+  assert.equal(
+    await page.locator('[data-bank="6"] [data-gun] strong').filter({ hasText: 'Hold fire' }).count(),
+    5,
+  )
+  assert.equal(await page.locator('[data-battery="0"]').inputValue(), '0')
+  await page.selectOption('[data-battery="6"]', '2')
+  await page.locator('[data-bank="6"] [data-gun]').last().click()
+  assert.equal(await page.locator('#priority').inputValue(), '2')
+  await page.selectOption('#priority', '5')
   assert.match(await txt('#cover-status'), /5 fixed guns/i)
   assert.match(await txt('#next-gap'), /8 exposed/i)
   await key('Escape')
@@ -56,6 +72,23 @@ try {
   await page.waitForFunction(() => +document.querySelector('#dayNum').textContent === 10)
   assert.equal(await page.locator('#next-gap').isDisabled(), true)
   await shot('coverage-late')
+  await key('i')
+  await click('.manage-guns')
+  assert.equal(await page.locator('.battery').count(), 8)
+  await page.selectOption('[data-battery="23"]', '2')
+  await page.selectOption('[data-battery="6"]', '2')
+  await shot('fire-control')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('[data-inspect="23"]')
+  assert.equal(await page.locator('[data-bank="23"] [data-gun]').count(), 10)
+  assert.equal(
+    await page.locator('[data-bank="23"] [data-gun] strong').filter({ hasText: 'Crowds' }).count(),
+    10,
+  )
+  assert.ok(await page.locator('.batteries').evaluate((el) => el.scrollWidth === el.clientWidth))
+  await shot('fire-control-mobile')
+  await key('Escape')
+  await page.setViewportSize({ width: 1440, height: 900 })
   await key('u')
   await key('o')
   await click('[data-scenario="dust"]')
@@ -108,7 +141,7 @@ try {
   await shot('power')
   assert.deepEqual(errors, [])
   console.log(
-    'Fixed gun coverage, hold fire, paid reconstruction, supply flows and grid reserves verified in Chrome',
+    'Gun coverage, fire control, paid reconstruction, supply flows and grid reserves verified in Chrome',
   )
 } finally {
   await browser.close()

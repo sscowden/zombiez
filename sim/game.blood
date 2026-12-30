@@ -258,6 +258,8 @@ pub fn root(mut g: Game, command: i32, x: i32, z: i32) -> i32 {
     else if command >= 81 && command <= 83 { return reconstruction(mut g,command,x,z) }
     else if command == 84 { return rebuild_line(mut g,x == 1) }
     else if command == 85 { account(mut g); return 0 }
+    else if command == 86 { return group_fire(mut g,x,z) }
+    else if command == 87 { return if targetable(x) { 1 } else { 0 } }
     else if command >= 50 && command <= 53 { return call_in(mut g,(command-50).to_u64(),x,z) }
     else if command == 54 { return SUPPORT[x.to_u64()][z.to_u64()] }
     else if command == 55 { return available(g,x.to_u64()) }
